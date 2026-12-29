@@ -72,6 +72,22 @@ For free-text fields this is accepted; no module stores data where that loses un
 (`SyncSummaries.of`). "Synced" is only shown when online and nothing awaits server confirmation. Offline is never a
 failure; changes simply wait. A failure is always shown until dismissed.
 
+## Adding a synchronised module (shared plumbing)
+Each module (reminders, bucket items, ...) plugs into the same infrastructure, using Hilt multibindings so nothing
+can be forgotten:
+
+- `SyncModule` — one per Firestore collection (`@Binds @IntoSet`). `SyncCoordinator` runs every registered module for the
+  active space and cancels them together.
+- `PendingChangeSource` — one per Room table (`@Provides @IntoSet`). `SyncStatusRepository` sums them, so the status
+  bar can never say "Synced" while any module still has unconfirmed changes.
+- `core/sync/RemoteWrite.kt` holds the shared helpers: `Query.snapshotFlow()`, `retryWithBackoff`, `WriteTracker`.
+- `MemberDirectory` maps uid to display name for "Added by ..." labels.
+- Per-module code lives in `domain/` (model, validation, queries, repository interface), `data/<module>/` (mapping,
+  remote, sync, repository) and `feature/<module>/` (ViewModels and screens).
+
+The database is versioned with explicit migrations in `data/local/Migrations.kt` (v1 reminders, v2 + bucket_items).
+Each migration's SQL is copied from the exported schema so Room's validation passes, and existing rows are kept.
+
 ## Dependency injection
 Hilt. `AppModule` provides the Room database, DAOs, an application `CoroutineScope` and `Clock`;
 `FirebaseModule` provides Auth/Firestore/`FirestorePaths`; `RepositoryModule` binds interfaces to implementations.

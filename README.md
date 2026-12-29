@@ -7,8 +7,9 @@ integration, and no paid service is required.
 
 > **Status:** work in progress. Done: project foundation, theme, navigation shell, sign-in, couple creation and
 > invite-based pairing, security rules, the Room + Firestore offline-first foundation with a sync-status indicator,
-> and the complete **Reminders** module (personal and shared, repeating, filters, local notifications). Still to
-> come: the other six modules, the dashboard and backup/restore. Sections that are not built yet say so on screen.
+> the complete **Reminders** module (personal and shared, repeating, filters, local notifications) and the
+> **Bucket List & Wishlist** module (categories, priorities, date-only targets, progress). Still to come: the other
+> five modules, the dashboard and backup/restore. Sections that are not built yet say so on screen.
 
 ## Requirements
 
@@ -32,7 +33,7 @@ integration, and no paid service is required.
 
 ```
 ./gradlew assembleDebug testDebugUnitTest lintDebug
-cd rules-tests && npm install && npm test     # Firestore rules on the local emulator (45 tests)
+cd rules-tests && npm install && npm test     # Firestore rules on the local emulator (67 tests)
 ```
 
 ## Documentation

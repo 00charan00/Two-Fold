@@ -1,6 +1,6 @@
 # Two Fold — Firestore schema
 
-Status: covers **authentication, pairing and reminders**. Module collections are added as each module is built.
+Status: covers **authentication, pairing, reminders and the bucket list**. Module collections are added as each module is built.
 Paths are defined once in `core/firestore/FirestorePaths.kt`. All timestamps are Firestore server timestamps (UTC).
 
 ## `users/{uid}`
@@ -56,6 +56,33 @@ Document ID: a client-generated UUID (stable, makes creates idempotent).
 Access: `shared` — either partner reads/edits/deletes; `personal` — owner only (the partner cannot read it).
 Clients must query `scope == 'shared'` or `scope == 'personal' && ownerUid == me`; unfiltered queries are rejected.
 
+## `couples/{coupleId}/bucketItems/{itemId}`
+
+Bucket-list and wishlist entries. Document ID: a client-generated UUID.
+
+| Field | Type | Notes |
+|---|---|---|
+| `kind` | string | `bucket` (something to do) or `wish` (something to get) |
+| `title` | string | 1–120 characters |
+| `description` | string | 0–1000 characters |
+| `notes` | string | 0–2000 characters |
+| `category` | string | 1–30 characters: a built-in key (`experiences`, `travel`, `food`, `activities`, `purchases`, `personal_goals`, `relationship_milestones`) or a custom name |
+| `priority` | string | `low`, `medium` or `high` |
+| `targetDate` | string \| null | **date-only** `YYYY-MM-DD` (never a timestamp, so it cannot shift with the time zone) |
+| `completed` | bool | |
+| `completedAt` | timestamp \| null | |
+| `scope` | string | `shared` or `personal`; immutable |
+| `ownerUid` | string | creator's uid; immutable |
+| `createdBy` | string | creator's uid ("added by"); immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+Access and querying are identical to reminders: shared items are visible to both partners, personal items only to
+their owner, and clients must query `scope == 'shared'` or `scope == 'personal' && ownerUid == me`.
+
+**Date-only convention (all modules):** a calendar date with no time of day is stored as an ISO `YYYY-MM-DD` string in
+Firestore and Room and handled as `LocalDate` in code. Only real moments in time use timestamps.
+
 ## `invites/{code}`
 
 Document ID: 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`.
@@ -74,8 +101,8 @@ Document ID: 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`.
 ## Indexes
 
 None required yet (`firestore.indexes.json` is empty). The "active invite" lookup filters on `createdBy` only and
-does the rest locally to avoid a composite index. The two reminder queries use only equality filters, which
-Firestore serves from automatic single-field indexes.
+does the rest locally to avoid a composite index. The two reminder queries and the two bucket-item queries
+use only equality filters, which Firestore serves from automatic single-field indexes.
 
 ## Deploying the rules
 

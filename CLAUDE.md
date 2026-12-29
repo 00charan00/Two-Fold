@@ -44,10 +44,23 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    looked like "complete does not work". Fixed with a snackbar after every tick ("marked as done" or "done for now, next
    one is <date>") with **Undo**, plus a "Mark done and stop repeating" button in the edit screen. Non-repeating shared
    reminders complete normally (verified).
-6. **Quality:** 93 JVM unit tests, 45 rules tests, lint clean at last run. Docs written for all of the above.
+6. **Module 2 Bucket List & Wishlist: built** — kind (bucket/wish), built-in + custom categories (stored as one string),
+   priority, optional **date-only** target date (`YYYY-MM-DD`, `LocalDate`, never a timestamp), completion, personal vs
+   shared, "Added by <name>" (`MemberDirectory`), progress card, filters (kind, scope, status, category, priority),
+   add/edit/delete, snackbar + Undo on completion. Room v2 with a real migration (verified: app upgraded over existing
+   v1 data and started normally). Rules + 22 emulator tests written.
+   **Not yet verified live end-to-end** because the user must publish the new rules first (the app shows "Can't reach the
+   server. Retrying…" until then — that is the correct honest behaviour). After they publish: create/complete/delete an
+   item on the emulator and, ideally, on a second device.
+7. **Shared plumbing is now pluggable:** `SyncModule` and `PendingChangeSource` are Hilt `@IntoSet` multibindings, so a new
+   module can no longer forget to start its sync or to count its pending changes. Shared helpers in
+   `core/sync/RemoteWrite.kt` (`snapshotFlow`, `retryWithBackoff`, `WriteTracker`); shared form widgets in
+   `ui/components/FormFields.kt` (`ClickableField`, `DropdownField`). New modules use `ItemScope`/`ScopeFilter`
+   (`domain/model/Scope.kt`); reminders still use their older identical `ReminderScope`.
+8. **Quality:** 136 JVM unit tests, 67 rules tests, lint clean at last run. Docs written for all of the above.
 
 ### Next (in order)
-- **Module 2: Bucket List & Wishlist** (categories, priority, target date, status, notes, personal vs shared, progress stats).
+- Verify Module 2 live once rules are published (see item 6), then continue.
 - Module 3 Travel Planner (trips, itinerary, packing lists + templates, budget/expenses).
 - Module 4 Office Schedule & Leave (manual only; weekly patterns, exceptions, holidays, leave, combined calendar,
   shared free-day detection, reminders).
@@ -66,13 +79,16 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 
 ## Checklist for adding a new synced module (follow the Reminders pattern)
 1. Domain: model, validation object (mirror rule limits), exceptions, repository interface, pure logic + unit tests.
-2. Room: entity + DAO; **bump `TwoFoldDatabase` version and write an explicit migration** (no destructive fallback);
-   commit the new `app/schemas/*.json`.
+2. Room: entity + DAO; **bump `TwoFoldDatabase` version and write an explicit migration** in `Migrations.kt` (no
+   destructive fallback; build once so Room exports `<version>.json`, then copy its `createSql` into the migration);
+   add the migration to `ALL_MIGRATIONS`; commit the new `app/schemas/*.json`. Verify by installing over the old build.
 3. Data: mapping (`toDomain`, `toFirestoreCreate`, `<x>Changes` field diff, `DocumentSnapshot.toEntity`), a `Remote` interface
    returning `RemoteWrite`, a sync class with **scope-correct queries**, repository impl, Hilt bindings.
-4. **Wire it into the shared infrastructure** (easy to forget):
-   - `SyncCoordinator` currently runs only `FirestoreReminderSync`; start the new sync there.
-   - `SyncStatusRepository` currently counts pending rows from `ReminderDao` only; **sum pending counts across all tables**.
+4. **Register with the shared infrastructure** (Hilt multibindings, nothing to edit in the coordinator):
+   - `@Binds @IntoSet abstract fun bindXSync(impl: FirestoreXSync): SyncModule` in `RepositoryModule`.
+   - `@Provides @IntoSet fun xPendingSource(dao: XDao): PendingChangeSource = PendingChangeSource { dao.observePendingCount() }`
+     in `AppModule`, plus the DAO provider.
+   - Use `WriteTracker` (provided in `AppModule`) in the repository and `snapshotFlow`/`retryWithBackoff` in the sync class.
    - Notifications (if any) go through `data/notifications/` (one channel layer, one scheduler pattern).
 5. `firestore.rules`: members-only, validate every field, immutable identity fields, server timestamps; personal data must
    require filtered queries. Add emulator tests in `rules-tests/tests/`. Update FIRESTORE_SCHEMA.md / SECURITY.md.
@@ -80,7 +96,9 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 7. Build + unit tests + lint + rules tests, test on the emulator, commit + push.
 8. Tell the user to **re-publish the rules** (copy `firestore.rules` into Firebase console → Firestore → Rules → Publish,
    or `firebase deploy --only firestore:rules --project two-fold-aa1b8`). Rules are NOT deployed automatically.
-9. When a second collection exists, consider extracting the generic parts of `FirestoreReminderSync`/repository (rule of three).
+9. A third synchronised collection now justifies extracting the near-identical scope-split listener code in
+   `FirestoreReminderSync` / `FirestoreBucketSync` and the repository save/track logic into generic helpers (rule of three).
+10. Date-only values (no time of day) are `LocalDate` in code and `YYYY-MM-DD` strings in Room/Firestore — never timestamps.
 
 ## Environment and tooling notes (Windows, Android Studio agent)
 - Firebase project id: `two-fold-aa1b8`. `app/google-services.json` is git-ignored; never commit it.

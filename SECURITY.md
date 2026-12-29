@@ -47,12 +47,12 @@ Properties enforced by the rules (and covered by `rules-tests/tests/pairing.test
 
 ## Personal vs shared records
 
-Reminders carry a `scope`. `personal` records are readable and writable only by their owner — the partner's
+Reminders and bucket-list/wishlist items carry a `scope`. `personal` records are readable and writable only by their owner — the partner's
 requests are refused by the rules, not just hidden in the UI. `shared` records are open to both members.
 `scope`, `ownerUid`, `createdBy` and `createdAt` cannot be changed after creation, `createdBy`/`ownerUid` must equal the
 caller on create, and `updatedAt` must be the server's time. Because rules are not filters, an unfiltered
 collection query is rejected outright (it could return the partner's personal records); the app issues exactly two
-filtered queries. This is covered by `rules-tests/tests/reminders.test.js`.
+filtered queries. This is covered by `rules-tests/tests/reminders.test.js` and `rules-tests/tests/bucket.test.js`.
 
 ## Android components and permissions
 
