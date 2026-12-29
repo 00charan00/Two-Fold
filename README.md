@@ -1,0 +1,50 @@
+# Two Fold
+
+A private shared space for exactly two partners: reminders, bucket list, travel planning, office schedule and
+leave, places, watchlist and subscriptions. Native Android (Kotlin, Jetpack Compose, Material 3, Hilt, Room,
+Firebase Auth + Firestore on the free Spark plan). No images are stored, there is no Google Calendar
+integration, and no paid service is required.
+
+> **Status:** work in progress. Phases 1–2 are done (project foundation, theme, navigation shell, sign-in,
+> couple creation and invite-based pairing, security rules). The seven feature modules, dashboard, offline sync and
+> backup/restore are still to come. Tabs for unbuilt sections say so on screen.
+
+## Requirements
+
+- Android Studio with JDK 17+ (the project uses AGP 9.5, Kotlin 2.4, `minSdk 31`, `targetSdk 37`)
+- A Firebase project on the **Spark** plan
+- For the rules tests only: Node.js 20+ and Java 21+
+
+## Firebase setup
+
+1. [Firebase console](https://console.firebase.google.com) → create a project (disable Google Analytics).
+2. Add an Android app with package name **`com.twofold.app`**, download `google-services.json` and place it in
+   `app/`. It is git-ignored; never commit it.
+3. **Authentication** → Sign-in method → enable **Email/Password**.
+4. **Firestore Database** → create a Standard database in production mode and choose a region (cannot be changed
+   later).
+5. Publish the security rules: see [FIRESTORE_SCHEMA.md](FIRESTORE_SCHEMA.md#deploying-the-rules).
+   The app cannot create profiles or couples until the rules are published.
+6. Do not upgrade to Blaze. Nothing in this project needs it.
+
+## Build and test
+
+```
+./gradlew assembleDebug testDebugUnitTest lintDebug
+cd rules-tests && npm install && npm test     # Firestore rules on the local emulator
+```
+
+## Documentation
+
+- [SECURITY.md](SECURITY.md) — authentication, pairing, rules, known limitations
+- [FIRESTORE_SCHEMA.md](FIRESTORE_SCHEMA.md) — collections and fields
+- ARCHITECTURE.md and BACKUP_FORMAT.md will be added with the data layer and backup phases.
+
+## Package layout (`com.twofold.app`)
+
+- `core/` — dependency injection, Firestore path definitions
+- `domain/` — models, repository interfaces, pure logic (invite codes, validation)
+- `data/` — Firebase Auth / Firestore implementations, session assembly
+- `feature/` — screens and ViewModels per feature (`auth`, `profile`, `couple`, `more`)
+- `navigation/` — session-based root routing and the bottom-navigation shell
+- `ui/` — theme and shared components

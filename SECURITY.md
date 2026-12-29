@@ -1,0 +1,70 @@
+# Two Fold — Security
+
+Two Fold has **no backend server** (Firebase Spark plan, no Cloud Functions). All access control is enforced by
+Firestore Security Rules in [`firestore.rules`](firestore.rules); the app's UI checks are for usability only.
+The rules are tested against the Firebase Emulator in [`rules-tests/`](rules-tests/).
+
+## Authentication
+
+- Firebase Authentication, **email + password**. Each partner has their own account.
+- Passwords are handled entirely by Firebase Auth; the app never stores them.
+- Sign-in errors for unknown email and wrong password are reported identically by Firebase
+  (email-enumeration protection), and the password-reset message is the same whether or not an account exists.
+
+## Data model relevant to security
+
+| Path | Purpose |
+|---|---|
+| `users/{uid}` | Own profile. `coupleId` is `null` until the user belongs to a space. |
+| `couples/{coupleId}` | `memberIds` (array) and `memberCount` (1 or 2). |
+| `couples/{coupleId}/members/{uid}` | One document per member (display name, join time). |
+| `invites/{code}` | The document ID **is** the secret code. |
+
+See [FIRESTORE_SCHEMA.md](FIRESTORE_SCHEMA.md) for fields.
+
+## Pairing and the two-member limit
+
+1. **Create**: one batch/transaction creates the couple (`memberIds == [me]`, `memberCount == 1`), my member
+   document, and sets my `users/{uid}.coupleId`. Rejected if I already have a `coupleId`.
+2. **Invite**: a member of a one-member space creates `invites/{code}` (10 chars from a 31-symbol alphabet, about
+   49.5 bits, generated with `SecureRandom`; valid 24 h, the rules accept up to 25 h for clock skew).
+   Once the space has two members no new invite can be created.
+3. **Join**: the joiner commits one transaction that (a) flips the invite to `used = true, usedBy = me`,
+   (b) appends me to `memberIds` and sets `memberCount = 2`, (c) creates my member document containing the code,
+   (d) sets my `coupleId`. The rules check each document against the **after-state of the others**
+   (`getAfter`/`existsAfter`), so no partial join is possible, and they require the invite to exist, be unused and
+   unexpired, belong to that couple, and the couple to still have exactly one member.
+
+Properties enforced by the rules (and covered by `rules-tests/tests/pairing.test.js`):
+
+- Unauthenticated users can read or write nothing.
+- Only members can read a couple or its members. Users can read only their own profile.
+- A space can never exceed two members, and `memberIds` can only change via the single legitimate join.
+- An invite is single-use and cannot be consumed after expiry.
+- A user already in a couple cannot create or join another. A creator cannot join their own space.
+- Members can rename only themselves; membership, couples and members cannot be deleted.
+- Invites can be fetched by ID but not enumerated; a creator can list only their own invites.
+
+## Known limitations (no trusted backend)
+
+These are inherent to a serverless design; they are documented rather than hidden.
+
+1. **No brute-force throttling of invite codes.** The rules cannot count failed guesses. Protection relies on code
+   entropy (~2^49), a 24-hour lifetime and single use. Guessing a *valid* code within its lifetime is
+   impractical, but it is not rate-limited.
+2. **Anyone holding a valid code can join** while it is valid. Treat codes like passwords: share them privately.
+   Codes cannot currently be revoked from the UI (the rules allow the creator to delete one).
+3. **No leaving or re-pairing.** Members cannot leave, and spaces and members cannot be deleted by clients.
+   This deliberately prevents unilateral removal of the other partner. A future migration would need an
+   explicit two-party flow.
+4. **Clock skew.** Expiry is validated against the server time in the rules; the client sets `expiresAt` from its
+   own clock, so a device with a badly wrong clock may fail to create invites.
+5. **Display names are user-chosen** and visible to the partner. They are length-checked but not otherwise moderated.
+6. **Pairing needs connectivity.** These operations use transactions, which fail offline instead of being queued,
+   so a "join" can never be applied unexpectedly later.
+7. Rules protect Firestore data only. Data cached on a device is protected by the Android sandbox and the
+   device's own lock screen / encryption.
+
+## Reporting
+
+This is a private project; report issues to the repository owner.
