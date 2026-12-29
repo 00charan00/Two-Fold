@@ -175,6 +175,49 @@ class ReminderRepositoryImplTest {
     }
 
     @Test
+    fun completingARepeatingReminder_rollsItForward_andKeepsItOpen() = runTest {
+        val repo = repo()
+        val id = repo.create(
+            ReminderDraft(ReminderScope.SHARED, edit().copy(recurrence = Recurrence.DAILY)),
+        ).getOrThrow()
+
+        repo.setCompleted(id, true).getOrThrow()
+
+        val row = dao.rows.value.getValue(id)
+        assertEquals("still open", false, row.completed)
+        assertNull(row.completedAtMs)
+        assertEquals("next day, same time", due.plusSeconds(86_400).toEpochMilli(), row.dueAtMs)
+        assertEquals("series anchor is unchanged", due.toEpochMilli(), row.anchorAtMs)
+        assertEquals(setOf(ReminderFields.DUE_AT), remote.updates.single().second.keys)
+    }
+
+    @Test
+    fun completingALateRepeatingReminder_skipsMissedOccurrences() = runTest {
+        val repo = repo()
+        // Due 5 days before "now" and repeating daily: completing it must land after now, not on yesterday.
+        val longOverdue = now.minusSeconds(5 * 86_400).plusSeconds(3600)
+        val id = repo.create(
+            ReminderDraft(ReminderScope.SHARED, edit().copy(dueAt = longOverdue, recurrence = Recurrence.DAILY)),
+        ).getOrThrow()
+
+        repo.setCompleted(id, true).getOrThrow()
+
+        val newDue = Instant.ofEpochMilli(dao.rows.value.getValue(id).dueAtMs)
+        assertTrue("next occurrence must be in the future", newDue.isAfter(now))
+        assertTrue("and within one period", newDue.isBefore(now.plusSeconds(86_400 + 1)))
+    }
+
+    @Test
+    fun completingANonRepeatingReminder_marksItCompleted() = runTest {
+        val repo = repo()
+        val id = repo.create(ReminderDraft(ReminderScope.PERSONAL, edit())).getOrThrow()
+        repo.setCompleted(id, true).getOrThrow()
+        val row = dao.rows.value.getValue(id)
+        assertEquals(true, row.completed)
+        assertEquals(due.toEpochMilli(), row.dueAtMs)
+    }
+
+    @Test
     fun delete_removesLocallyAndSendsDelete() = runTest {
         val repo = repo()
         val id = repo.create(ReminderDraft(ReminderScope.SHARED, edit())).getOrThrow()

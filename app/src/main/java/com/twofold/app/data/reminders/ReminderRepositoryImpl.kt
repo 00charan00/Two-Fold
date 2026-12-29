@@ -6,6 +6,9 @@ import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.data.local.ReminderDao
 import com.twofold.app.data.local.ReminderEntity
+import com.twofold.app.domain.RecurrenceCalculator
+import com.twofold.app.domain.model.Recurrence
+import com.twofold.app.domain.model.RecurrenceUnit
 import com.twofold.app.domain.model.Reminder
 import com.twofold.app.domain.model.ReminderDraft
 import com.twofold.app.domain.model.ReminderEdit
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -109,12 +113,31 @@ class ReminderRepositoryImpl @Inject constructor(
         val space = holder.space.value ?: return Result.failure(ReminderException.NoActiveSpace())
         val existing = dao.get(id) ?: return Result.failure(ReminderException.NotFound())
         val now = clock.millis()
-        val updated = existing.copy(
-            completed = completed,
-            completedAtMs = if (completed) now else null,
-            updatedAtMs = now,
-        )
+        val nextOccurrence = if (completed && !existing.completed) nextOccurrenceOf(existing) else null
+        val updated = if (nextOccurrence != null) {
+            // Completing one occurrence of a repeating reminder rolls it forward to the next future one; it
+            // stays open (only a non-repeating reminder, or a series that cannot continue, becomes completed).
+            existing.copy(dueAtMs = nextOccurrence.toEpochMilli(), updatedAtMs = now)
+        } else {
+            existing.copy(
+                completed = completed,
+                completedAtMs = if (completed) now else null,
+                updatedAtMs = now,
+            )
+        }
         return save(space, existing, updated)
+    }
+
+    private fun nextOccurrenceOf(entity: ReminderEntity): Instant? {
+        val unit = RecurrenceUnit.entries.firstOrNull { it.name == entity.recurrenceUnit } ?: return null
+        // Skip occurrences that were already missed: the next one must be after both now and the current due date.
+        val after = maxOf(clock.instant(), Instant.ofEpochMilli(entity.dueAtMs))
+        return RecurrenceCalculator.nextAfter(
+            anchor = Instant.ofEpochMilli(entity.anchorAtMs),
+            recurrence = Recurrence(unit, entity.recurrenceInterval),
+            after = after,
+            zone = clock.zone,
+        )
     }
 
     override suspend fun delete(id: String): Result<Unit> {

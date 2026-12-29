@@ -31,7 +31,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideClock(): Clock = Clock.systemUTC()
+    // Uses the device's time zone (recurrence and "today" are calendar concepts); instants are still UTC.
+    fun provideClock(): Clock = Clock.systemDefaultZone()
 
     @Provides
     @Singleton
