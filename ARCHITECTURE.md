@@ -1,8 +1,8 @@
 # Two Fold — Architecture
 
 Native Android, Kotlin, Jetpack Compose (Material 3), MVVM, Hilt, Room, Firebase Auth + Firestore (Spark plan).
-Status: foundation, authentication/pairing and the **reminders data layer** are implemented. Other modules follow
-the same pattern.
+Status: foundation, authentication/pairing and the **Reminders module** (data, screens, notifications) are
+implemented. Other modules follow the same pattern.
 
 ## Layers and packages (`com.twofold.app`)
 
@@ -34,7 +34,9 @@ Two stores cooperate, with Firestore as the source of truth:
   left enabled.
 
 ### Read path
-`SyncCoordinator` observes the session. When the user becomes `Paired` it sets the `ActiveSpace` and runs
+`SyncCoordinator` observes the session. The local database is kept across app restarts and wiped only when it stops
+belonging to the signed-in user/space (`ActiveSpaceStore` remembers who it belongs to). When the user becomes `Paired` it
+sets the `ActiveSpace` and runs
 `FirestoreReminderSync`, which keeps two live queries open and writes every change into Room:
 
 - `scope == "shared"`
@@ -78,9 +80,28 @@ Hilt. `AppModule` provides the Room database, DAOs, an application `CoroutineSco
 `TwoFoldDatabase` (version 1). Schemas are exported to `app/schemas/`. Destructive migration is **not** enabled:
 every schema change needs a version bump and an explicit, tested migration.
 
-## Notifications (planned)
-A single notification layer will schedule local alarms from Room data on each device (no push, no Cloud Functions),
-rescheduling after reboot, time-zone change and record changes. Not implemented yet.
+## Notifications
+Local, per-device, no push and no Cloud Functions: each phone builds its own alarms from its own Room copy, so a
+shared reminder notifies both partners independently. One layer serves every module (`data/notifications/`).
+
+- **Planning is a pure function** (`ReminderAlarmPlanner`): given a reminder, the time, the zone and what this device
+  already notified, it returns `None`, `ArmAt(time)` or `FireNow`. It is safe to re-run at any moment.
+- **No duplicates:** exactly one alarm per reminder (the PendingIntent is keyed by the reminder ID and replaced on
+  re-arm), plus a per-reminder "last notified trigger" marker (`NotifiedStore`).
+- **Repeating reminders** keep notifying each future occurrence even if the user never ticks the current one off.
+- **Missed notifications** (phone was off) are shown once, now, if the time passed within the last 12 hours.
+- **When it re-syncs:** whenever the local database changes (`ReminderNotificationCoordinator`, debounced), when an
+  alarm fires, and after boot, app update, time change and time-zone change (`RescheduleReceiver`). Signing out wipes
+  the database, which cancels every alarm.
+- **Permissions:** `POST_NOTIFICATIONS` is requested in context (a card on the Reminders screen explains it and, if
+  Android no longer shows the dialog, opens the system settings). `SCHEDULE_EXACT_ALARM` is optional: with it reminders
+  fire at the exact minute; without it the app falls back to inexact alarms that can be a few minutes late, and the
+  card says so. `RECEIVE_BOOT_COMPLETED` rebuilds alarms after a reboot.
+- **Channel:** one `reminders` channel created at start-up (`NotificationChannels`).
+
+Time zones: repeating reminders repeat on the calendar in the device's current zone (09:00 stays 09:00 across daylight
+saving), always computed from the original anchor so month-ends do not drift. Limitation: if you travel across zones,
+the series keeps the wall-clock time it had when it was last advanced.
 
 ## Testing
 - JVM unit tests: domain rules, mapping/diff logic, repository behaviour against fakes, session assembly.

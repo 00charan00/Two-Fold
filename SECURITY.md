@@ -54,6 +54,16 @@ caller on create, and `updatedAt` must be the server's time. Because rules are n
 collection query is rejected outright (it could return the partner's personal records); the app issues exactly two
 filtered queries. This is covered by `rules-tests/tests/reminders.test.js`.
 
+## Android components and permissions
+
+- Permissions requested: `ACCESS_NETWORK_STATE` (online/offline indicator), `POST_NOTIFICATIONS` (reminders),
+  `SCHEDULE_EXACT_ALARM` (optional, on-time reminders) and `RECEIVE_BOOT_COMPLETED` (rebuild alarms after a reboot).
+  Internet access comes from the Firebase SDK. No storage, location, contacts or camera permissions.
+- `ReminderAlarmReceiver` is **not exported**; it is reachable only through the app's own PendingIntents.
+- `RescheduleReceiver` is exported so the system can deliver boot/time-change broadcasts. It ignores any other action
+  and reads nothing from the intent; a forged broadcast can at most trigger a harmless re-sync of local alarms.
+- Notification content (reminder titles/notes) is shown on the lock screen according to the user's system settings.
+
 ## Known limitations (no trusted backend)
 
 These are inherent to a serverless design; they are documented rather than hidden.

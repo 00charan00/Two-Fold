@@ -7,8 +7,8 @@ integration, and no paid service is required.
 
 > **Status:** work in progress. Done: project foundation, theme, navigation shell, sign-in, couple creation and
 > invite-based pairing, security rules, the Room + Firestore offline-first foundation with a sync-status indicator,
-> and the reminders *data layer*. Still to come: reminders screens and notifications, the other six modules, the
-> dashboard and backup/restore. Tabs for unbuilt sections say so on screen.
+> and the complete **Reminders** module (personal and shared, repeating, filters, local notifications). Still to
+> come: the other six modules, the dashboard and backup/restore. Sections that are not built yet say so on screen.
 
 ## Requirements
 
