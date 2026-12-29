@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">Two Fold</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_planner">Planner</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_watchlist">Watchlist</string>
+    <string name="nav_more">More</string>
+
+    <string name="under_construction">This section is not built yet.</string>
 </resources>
