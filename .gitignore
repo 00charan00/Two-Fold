@@ -23,5 +23,6 @@ google-services.json
 # Rules-test tooling
 node_modules/
 firebase-debug.log
+rules-tests/rt.log
 firestore-debug.log
 ui-debug.log

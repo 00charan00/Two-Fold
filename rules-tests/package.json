@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Firestore security rules tests for Two Fold (run against the local emulator; no cloud usage).",
   "scripts": {
-    "test": "firebase emulators:exec --config ../firebase.json --only firestore --project demo-twofold \"node --test tests/*.test.js\""
+    "test": "firebase emulators:exec --config ../firebase.json --only firestore --project demo-twofold \"node --test --test-concurrency=1 tests/*.test.js\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",

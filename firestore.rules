@@ -149,6 +149,65 @@ service cloud.firestore {
 
         allow delete: if false;
       }
+
+      // -------------------------------------------------------------- reminders
+      //
+      // scope 'shared':   both partners may read, edit, complete and delete.
+      // scope 'personal': only the owner may do anything (the partner cannot even read it).
+      // Clients must therefore query `scope == 'shared'` or `scope == 'personal' && ownerUid == me`;
+      // an unfiltered query is rejected because it could return the partner's personal records.
+
+      match /reminders/{reminderId} {
+        function canSeeReminder(data) {
+          return isMember(coupleId)
+            && (data.scope == 'shared' || data.ownerUid == request.auth.uid);
+        }
+
+        function validReminder(d) {
+          return d.keys().hasOnly([
+              'title', 'description', 'dueAt', 'anchorAt', 'recurrenceUnit', 'recurrenceInterval',
+              'remindBeforeMinutes', 'completed', 'completedAt', 'scope', 'ownerUid', 'createdBy',
+              'createdAt', 'updatedAt'
+            ])
+            && d.keys().hasAll([
+              'title', 'description', 'dueAt', 'anchorAt', 'recurrenceUnit', 'recurrenceInterval',
+              'remindBeforeMinutes', 'completed', 'completedAt', 'scope', 'ownerUid', 'createdBy',
+              'createdAt', 'updatedAt'
+            ])
+            && d.title is string && d.title.size() >= 1 && d.title.size() <= 120
+            && d.description is string && d.description.size() <= 1000
+            && d.dueAt is timestamp
+            && d.anchorAt is timestamp
+            && d.recurrenceUnit in ['NONE', 'DAY', 'WEEK', 'MONTH']
+            && d.recurrenceInterval is int && d.recurrenceInterval >= 1 && d.recurrenceInterval <= 365
+            && d.remindBeforeMinutes is int && d.remindBeforeMinutes >= 0 && d.remindBeforeMinutes <= 10080
+            && d.completed is bool
+            && (d.completedAt == null || d.completedAt is timestamp)
+            && d.scope in ['personal', 'shared']
+            && d.ownerUid is string
+            && d.createdBy is string;
+        }
+
+        allow read: if canSeeReminder(resource.data);
+
+        allow create: if isMember(coupleId)
+          && validReminder(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        // Identity fields are immutable; updatedAt is always the server time.
+        allow update: if canSeeReminder(resource.data)
+          && validReminder(request.resource.data)
+          && request.resource.data.scope == resource.data.scope
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if canSeeReminder(resource.data);
+      }
     }
 
     // ------------------------------------------------------------------ invites
