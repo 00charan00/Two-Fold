@@ -105,6 +105,11 @@
     <string name="common_save">Save</string>
     <string name="common_delete">Delete</string>
     <string name="common_ok">OK</string>
+    <string name="common_undo">Undo</string>
+    <string name="reminders_snack_done">\"%1$s\" marked as done</string>
+    <string name="reminders_snack_rolled">\"%1$s\" done for now. It repeats, so the next one is %2$s.</string>
+    <string name="reminder_finish_series">Mark done and stop repeating</string>
+    <string name="reminder_finish_series_hint">Ticking a repeating reminder only completes this time. Use this to finish it for good.</string>
 
     <!-- Planner -->
     <string name="planner_reminders_subtitle">Things to remember, alone or together</string>

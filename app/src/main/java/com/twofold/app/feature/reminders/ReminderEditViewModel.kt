@@ -139,6 +139,19 @@ class ReminderEditViewModel @Inject constructor(
         }
     }
 
+    /** Completes a repeating reminder for good (it stops repeating and moves to Completed). */
+    fun finishSeries() {
+        val id = reminderId ?: return
+        if (_state.value.isSaving) return
+        _state.update { it.copy(isSaving = true, errorRes = null) }
+        viewModelScope.launch {
+            val result = repository.finishSeries(id)
+            _state.update {
+                if (result.isSuccess) it.copy(isSaving = false, finished = true) else it.copy(isSaving = false, errorRes = result.exceptionOrNull().errorRes())
+            }
+        }
+    }
+
     fun delete() {
         val id = reminderId ?: return
         if (_state.value.isSaving) return

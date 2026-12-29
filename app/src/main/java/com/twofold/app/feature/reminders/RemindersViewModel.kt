@@ -8,16 +8,20 @@ import com.twofold.app.domain.ReminderSections
 import com.twofold.app.domain.model.Reminder
 import com.twofold.app.domain.repository.ReminderRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.Instant
 import javax.inject.Inject
 
 data class RemindersUiState(
@@ -28,6 +32,15 @@ data class RemindersUiState(
     val isLoading: Boolean = true,
 )
 
+/** One-off messages shown after ticking a reminder, so the result is never a silent surprise. */
+sealed interface RemindersEvent {
+    /** A one-time reminder was moved to Completed. */
+    data class Done(val id: String, val title: String) : RemindersEvent
+
+    /** A repeating reminder stayed open and rolled forward to [nextDue]; [previousDue] is kept for Undo. */
+    data class RolledForward(val id: String, val title: String, val previousDue: Instant, val nextDue: Instant) : RemindersEvent
+}
+
 @HiltViewModel
 class RemindersViewModel @Inject constructor(
     private val repository: ReminderRepository,
@@ -36,6 +49,8 @@ class RemindersViewModel @Inject constructor(
 
     private val scopeFilter = MutableStateFlow(ReminderScopeFilter.ALL)
     private val showCompleted = MutableStateFlow(false)
+    private val eventChannel = Channel<RemindersEvent>(Channel.BUFFERED)
+    val events: Flow<RemindersEvent> = eventChannel.receiveAsFlow()
 
     /** Re-evaluates "overdue" / "today" once a minute without any data changing. */
     private val minuteTicker = flow {
@@ -63,6 +78,27 @@ class RemindersViewModel @Inject constructor(
     fun setShowCompleted(show: Boolean) = showCompleted.update { show }
 
     fun toggleCompleted(reminder: Reminder) {
-        viewModelScope.launch { repository.setCompleted(reminder.id, !reminder.completed) }
+        viewModelScope.launch {
+            val completing = !reminder.completed
+            repository.setCompleted(reminder.id, completing)
+            if (!completing) return@launch
+            val after = repository.get(reminder.id) ?: return@launch
+            eventChannel.send(
+                if (after.completed) {
+                    RemindersEvent.Done(after.id, after.title)
+                } else {
+                    RemindersEvent.RolledForward(after.id, after.title, previousDue = reminder.dueAt, nextDue = after.dueAt)
+                },
+            )
+        }
+    }
+
+    fun undo(event: RemindersEvent) {
+        viewModelScope.launch {
+            when (event) {
+                is RemindersEvent.Done -> repository.setCompleted(event.id, false)
+                is RemindersEvent.RolledForward -> repository.restoreDueDate(event.id, event.previousDue)
+            }
+        }
     }
 }

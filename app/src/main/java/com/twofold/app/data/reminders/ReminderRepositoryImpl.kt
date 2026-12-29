@@ -128,6 +128,29 @@ class ReminderRepositoryImpl @Inject constructor(
         return save(space, existing, updated)
     }
 
+    override suspend fun restoreDueDate(id: String, dueAt: Instant): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(ReminderException.NoActiveSpace())
+        val existing = dao.get(id) ?: return Result.failure(ReminderException.NotFound())
+        return save(space, existing, existing.copy(dueAtMs = dueAt.toEpochMilli(), updatedAtMs = clock.millis()))
+    }
+
+    override suspend fun finishSeries(id: String): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(ReminderException.NoActiveSpace())
+        val existing = dao.get(id) ?: return Result.failure(ReminderException.NotFound())
+        val now = clock.millis()
+        return save(
+            space,
+            existing,
+            existing.copy(
+                recurrenceUnit = RecurrenceUnit.NONE.name,
+                recurrenceInterval = 1,
+                completed = true,
+                completedAtMs = now,
+                updatedAtMs = now,
+            ),
+        )
+    }
+
     private fun nextOccurrenceOf(entity: ReminderEntity): Instant? {
         val unit = RecurrenceUnit.entries.firstOrNull { it.name == entity.recurrenceUnit } ?: return null
         // Skip occurrences that were already missed: the next one must be after both now and the current due date.

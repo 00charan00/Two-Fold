@@ -214,6 +214,18 @@ fun ReminderEditScreen(
                     Text(stringResource(R.string.common_save))
                 }
             }
+            if (!form.isNew && form.repeat.choice != RepeatChoice.NONE) {
+                OutlinedButton(
+                    onClick = viewModel::finishSeries,
+                    enabled = !form.isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.reminder_finish_series)) }
+                Text(
+                    text = stringResource(R.string.reminder_finish_series_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (!form.isNew) {
                 OutlinedButton(
                     onClick = { confirmDelete = true },

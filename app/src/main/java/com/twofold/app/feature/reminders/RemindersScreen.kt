@@ -27,10 +27,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -54,9 +62,28 @@ fun RemindersScreen(
     viewModel: RemindersViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // After a tick, say what happened (a repeating reminder rolls forward instead of completing) and offer Undo.
+    var event by remember { mutableStateOf<RemindersEvent?>(null) }
+    LaunchedEffect(viewModel) { viewModel.events.collect { event = it } }
+    event?.let { current ->
+        val message = when (current) {
+            is RemindersEvent.Done -> stringResource(R.string.reminders_snack_done, current.title)
+            is RemindersEvent.RolledForward ->
+                stringResource(R.string.reminders_snack_rolled, current.title, current.nextDue.formatDateTime())
+        }
+        val undoLabel = stringResource(R.string.common_undo)
+        LaunchedEffect(current) {
+            val result = snackbarHostState.showSnackbar(message, undoLabel, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) viewModel.undo(current)
+            event = null
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0), // the app shell already applies the system-bar insets
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 windowInsets = WindowInsets(0), // already applied by the app shell

@@ -24,7 +24,17 @@ interface ReminderRepository {
     /** Writes only the fields that actually changed; a no-op edit performs no write. */
     suspend fun update(id: String, edit: ReminderEdit): Result<Unit>
 
+    /**
+     * Completing a repeating reminder does not complete it: it rolls forward to its next occurrence and stays open.
+     * Compare the reminder before and after to tell which happened.
+     */
     suspend fun setCompleted(id: String, completed: Boolean): Result<Unit>
+
+    /** Puts a reminder back on [dueAt] (used to undo a roll-forward). The repeat series itself is untouched. */
+    suspend fun restoreDueDate(id: String, dueAt: java.time.Instant): Result<Unit>
+
+    /** Completes a repeating reminder for good: it stops repeating and moves to Completed. */
+    suspend fun finishSeries(id: String): Result<Unit>
 
     suspend fun delete(id: String): Result<Unit>
 }

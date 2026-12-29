@@ -210,6 +210,53 @@ class ReminderRepositoryImplTest {
     }
 
     @Test
+    fun restoreDueDate_undoesARollForward_withoutTouchingTheSeriesAnchor() = runTest {
+        val repo = repo()
+        val id = repo.create(
+            ReminderDraft(ReminderScope.SHARED, edit().copy(recurrence = Recurrence.DAILY)),
+        ).getOrThrow()
+        repo.setCompleted(id, true).getOrThrow()
+        assertEquals(due.plusSeconds(86_400).toEpochMilli(), dao.rows.value.getValue(id).dueAtMs)
+
+        repo.restoreDueDate(id, due).getOrThrow()
+
+        val row = dao.rows.value.getValue(id)
+        assertEquals(due.toEpochMilli(), row.dueAtMs)
+        assertEquals(due.toEpochMilli(), row.anchorAtMs)
+        assertEquals(false, row.completed)
+    }
+
+    @Test
+    fun finishSeries_stopsRepeatingAndCompletes() = runTest {
+        val repo = repo()
+        val id = repo.create(
+            ReminderDraft(ReminderScope.SHARED, edit().copy(recurrence = Recurrence.MONTHLY)),
+        ).getOrThrow()
+
+        repo.finishSeries(id).getOrThrow()
+
+        val row = dao.rows.value.getValue(id)
+        assertEquals(true, row.completed)
+        assertEquals(now.toEpochMilli(), row.completedAtMs)
+        assertEquals("NONE", row.recurrenceUnit)
+        assertEquals(1, row.recurrenceInterval)
+        assertEquals(
+            setOf(
+                ReminderFields.COMPLETED, ReminderFields.COMPLETED_AT,
+                ReminderFields.RECURRENCE_UNIT, // interval is already 1, so it is not re-sent
+            ),
+            remote.updates.single().second.keys,
+        )
+    }
+
+    @Test
+    fun restoreAndFinish_onUnknownId_areNotFound() = runTest {
+        val repo = repo()
+        assertTrue(repo.restoreDueDate("nope", due).exceptionOrNull() is ReminderException.NotFound)
+        assertTrue(repo.finishSeries("nope").exceptionOrNull() is ReminderException.NotFound)
+    }
+
+    @Test
     fun completingANonRepeatingReminder_marksItCompleted() = runTest {
         val repo = repo()
         val id = repo.create(ReminderDraft(ReminderScope.PERSONAL, edit())).getOrThrow()
