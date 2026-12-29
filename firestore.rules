@@ -208,6 +208,65 @@ service cloud.firestore {
 
         allow delete: if canSeeReminder(resource.data);
       }
+
+      // ------------------------------------------------------------ bucket items
+      //
+      // Bucket-list and wishlist entries. Same visibility model as reminders:
+      //   scope 'shared':   both partners may read, edit, complete and delete.
+      //   scope 'personal': only the owner may do anything (the partner cannot even read it).
+      // Clients must query `scope == 'shared'` or `scope == 'personal' && ownerUid == me`.
+      // targetDate is a date-only string (YYYY-MM-DD) so it can never shift with the time zone.
+
+      match /bucketItems/{itemId} {
+        function canSeeItem(data) {
+          return isMember(coupleId)
+            && (data.scope == 'shared' || data.ownerUid == request.auth.uid);
+        }
+
+        function validBucketItem(d) {
+          return d.keys().hasOnly([
+              'kind', 'title', 'description', 'notes', 'category', 'priority', 'targetDate', 'completed',
+              'completedAt', 'scope', 'ownerUid', 'createdBy', 'createdAt', 'updatedAt'
+            ])
+            && d.keys().hasAll([
+              'kind', 'title', 'description', 'notes', 'category', 'priority', 'targetDate', 'completed',
+              'completedAt', 'scope', 'ownerUid', 'createdBy', 'createdAt', 'updatedAt'
+            ])
+            && d.kind in ['bucket', 'wish']
+            && d.title is string && d.title.size() >= 1 && d.title.size() <= 120
+            && d.description is string && d.description.size() <= 1000
+            && d.notes is string && d.notes.size() <= 2000
+            && d.category is string && d.category.size() >= 1 && d.category.size() <= 30
+            && d.priority in ['low', 'medium', 'high']
+            && (d.targetDate == null
+                || (d.targetDate is string && d.targetDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')))
+            && d.completed is bool
+            && (d.completedAt == null || d.completedAt is timestamp)
+            && d.scope in ['personal', 'shared']
+            && d.ownerUid is string
+            && d.createdBy is string;
+        }
+
+        allow read: if canSeeItem(resource.data);
+
+        allow create: if isMember(coupleId)
+          && validBucketItem(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        // Identity fields are immutable; updatedAt is always the server time.
+        allow update: if canSeeItem(resource.data)
+          && validBucketItem(request.resource.data)
+          && request.resource.data.scope == resource.data.scope
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if canSeeItem(resource.data);
+      }
     }
 
     // ------------------------------------------------------------------ invites
