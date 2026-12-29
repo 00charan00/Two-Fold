@@ -18,11 +18,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.twofold.app.R
+import com.twofold.app.domain.model.SessionState
+import com.twofold.app.feature.more.MoreScreen
 import com.twofold.app.ui.components.UnderConstructionScreen
 
-/** App shell: bottom navigation + the top-level NavHost. */
+/** App shell for a fully paired couple: bottom navigation + the top-level NavHost. */
 @Composable
-fun TwoFoldApp() {
+fun TwoFoldApp(session: SessionState.Paired, onSignOut: () -> Unit) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -68,7 +70,7 @@ fun TwoFoldApp() {
                 UnderConstructionScreen(stringResource(R.string.nav_watchlist))
             }
             composable(TopLevelDestination.More.route) {
-                UnderConstructionScreen(stringResource(R.string.nav_more))
+                MoreScreen(session = session, onSignOut = onSignOut)
             }
         }
     }
