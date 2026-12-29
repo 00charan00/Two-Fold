@@ -7,6 +7,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.twofold.app.core.firestore.FirestorePaths
 import com.twofold.app.core.sync.ActiveSpace
+import com.twofold.app.core.sync.SyncModule
 import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.data.local.ReminderDao
 import com.twofold.app.data.local.ReminderEntity
@@ -40,9 +41,9 @@ class FirestoreReminderSync @Inject constructor(
     private val db: TwoFoldDatabase,
     private val dao: ReminderDao,
     private val status: SyncReporter,
-) {
+) : SyncModule {
     /** Runs until cancelled (when the space changes or the user signs out). */
-    suspend fun run(space: ActiveSpace): Unit = coroutineScope {
+    override suspend fun run(space: ActiveSpace): Unit = coroutineScope {
         for (scope in ReminderScope.entries) {
             launch {
                 snapshots(space, scope)

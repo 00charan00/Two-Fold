@@ -2,6 +2,7 @@ package com.twofold.app.core.di
 
 import android.content.Context
 import androidx.room.Room
+import com.twofold.app.core.sync.PendingChangeSource
 import com.twofold.app.data.local.ReminderDao
 import com.twofold.app.data.local.TwoFoldDatabase
 import dagger.Module
@@ -9,6 +10,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,4 +43,10 @@ object AppModule {
 
     @Provides
     fun provideReminderDao(db: TwoFoldDatabase): ReminderDao = db.reminderDao()
+
+    // Each module with local data registers how to count its unconfirmed changes (see PendingChangeSource).
+    @Provides
+    @IntoSet
+    fun provideReminderPendingSource(dao: ReminderDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
 }

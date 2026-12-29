@@ -2,9 +2,11 @@ package com.twofold.app.core.di
 
 import com.twofold.app.data.auth.FirebaseAuthRepository
 import com.twofold.app.data.couple.FirestoreCoupleRepository
+import com.twofold.app.core.sync.SyncModule
 import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.core.sync.SyncStatusRepository
 import com.twofold.app.data.reminders.FirestoreReminderRemote
+import com.twofold.app.data.reminders.FirestoreReminderSync
 import com.twofold.app.data.reminders.ReminderRemote
 import com.twofold.app.data.reminders.ReminderRepositoryImpl
 import com.twofold.app.data.session.DefaultSessionRepository
@@ -16,6 +18,7 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
 import javax.inject.Singleton
 
 @Module
@@ -43,4 +46,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindSyncReporter(impl: SyncStatusRepository): SyncReporter
+
+    // Each synchronised collection registers itself here; SyncCoordinator runs every module in this set.
+    @Binds
+    @IntoSet
+    abstract fun bindReminderSync(impl: FirestoreReminderSync): SyncModule
 }

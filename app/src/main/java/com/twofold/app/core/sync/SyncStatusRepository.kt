@@ -3,13 +3,13 @@ package com.twofold.app.core.sync
 import android.util.Log
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
-import com.twofold.app.data.local.ReminderDao
 import com.twofold.app.domain.model.SyncFailure
 import com.twofold.app.domain.model.SyncStatus
 import com.twofold.app.domain.model.SyncSummaries
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,13 +34,20 @@ interface SyncReporter {
 @Singleton
 class SyncStatusRepository @Inject constructor(
     connectivity: ConnectivityMonitor,
-    reminderDao: ReminderDao,
+    pendingSources: Set<@JvmSuppressWildcards PendingChangeSource>,
 ) : SyncReporter {
     private val failure = MutableStateFlow<SyncFailure?>(null)
 
+    private val pendingTotal: Flow<Int> =
+        if (pendingSources.isEmpty()) {
+            flowOf(0)
+        } else {
+            combine(pendingSources.map { it.observePendingCount() }) { counts -> counts.sum() }
+        }
+
     val status: Flow<SyncStatus> = combine(
         connectivity.isOnline,
-        reminderDao.observePendingCount(),
+        pendingTotal,
         failure,
     ) { online, pending, failure ->
         SyncStatus(SyncSummaries.of(online, pending, failure), pending, failure)
