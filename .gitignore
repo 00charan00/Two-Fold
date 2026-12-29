@@ -19,3 +19,9 @@ google-services.json
 *.keystore
 *.jks
 .claude/
+
+# Rules-test tooling
+node_modules/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

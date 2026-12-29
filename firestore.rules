@@ -1,0 +1,192 @@
+rules_version = '2';
+
+// Two Fold security rules. Keep in sync with SECURITY.md and FIRESTORE_SCHEMA.md.
+//
+// Model: users/{uid}; couples/{coupleId} (memberIds, memberCount); couples/{coupleId}/members/{uid};
+// invites/{code} (document ID is the secret code).
+//
+// Everything that pairs two people is a multi-document write whose documents validate each other
+// through getAfter()/existsAfter(), so a join is only possible as one consistent change set.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------ helpers
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function couplePath(coupleId) {
+      return /databases/$(database)/documents/couples/$(coupleId);
+    }
+
+    function memberPath(coupleId, uid) {
+      return /databases/$(database)/documents/couples/$(coupleId)/members/$(uid);
+    }
+
+    function invitePath(code) {
+      return /databases/$(database)/documents/invites/$(code);
+    }
+
+    function isMember(coupleId) {
+      return signedIn()
+        && exists(couplePath(coupleId))
+        && request.auth.uid in get(couplePath(coupleId)).data.memberIds;
+    }
+
+    function validName(value) {
+      return value is string && value.size() >= 1 && value.size() <= 40;
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // The joiner's member document is only valid together with a consistent invite + couple change.
+    function joinAllowed(coupleId, code) {
+      let invite = get(invitePath(code)).data;
+      let inviteAfter = getAfter(invitePath(code)).data;
+      let coupleAfter = getAfter(couplePath(coupleId)).data;
+      return invite.coupleId == coupleId
+        && invite.used == false
+        && invite.expiresAt > request.time
+        && inviteAfter.used == true
+        && inviteAfter.usedBy == request.auth.uid
+        && coupleAfter.memberCount == 2
+        && coupleAfter.memberIds.hasAll([request.auth.uid]);
+    }
+
+    // ------------------------------------------------------------------ users
+
+    match /users/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['displayName', 'coupleId', 'createdAt'])
+        && request.resource.data.keys().hasAll(['displayName', 'coupleId', 'createdAt'])
+        && validName(request.resource.data.displayName)
+        && request.resource.data.coupleId == null
+        && request.resource.data.createdAt == request.time;
+
+      // coupleId may only change once, from null to a couple the user is actually a member of afterwards.
+      allow update: if signedIn() && request.auth.uid == userId
+        && changedKeys().hasOnly(['displayName', 'coupleId'])
+        && validName(request.resource.data.displayName)
+        && (
+          request.resource.data.coupleId == resource.data.coupleId
+          || (
+            resource.data.coupleId == null
+            && request.resource.data.coupleId is string
+            && existsAfter(memberPath(request.resource.data.coupleId, userId))
+            && request.auth.uid in getAfter(couplePath(request.resource.data.coupleId)).data.memberIds
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------ couples
+
+    match /couples/{coupleId} {
+      allow read: if isMember(coupleId);
+
+      // Creating a space: the creator is the only member.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['createdBy', 'memberIds', 'memberCount', 'createdAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.memberCount == 1
+        && request.resource.data.createdAt == request.time
+        && get(userPath(request.auth.uid)).data.coupleId == null
+        && existsAfter(memberPath(coupleId, request.auth.uid));
+
+      // The only permitted change: a second person joins a one-member space. Never more than two.
+      allow update: if signedIn()
+        && !(request.auth.uid in resource.data.memberIds)
+        && resource.data.memberCount == 1
+        && changedKeys().hasOnly(['memberIds', 'memberCount'])
+        && request.resource.data.memberIds == resource.data.memberIds.concat([request.auth.uid])
+        && request.resource.data.memberCount == 2
+        && get(userPath(request.auth.uid)).data.coupleId == null
+        && existsAfter(memberPath(coupleId, request.auth.uid));
+
+      allow delete: if false;
+
+      // -------------------------------------------------------------- members
+
+      match /members/{memberId} {
+        allow read: if isMember(coupleId);
+
+        allow create: if signedIn() && request.auth.uid == memberId
+          && request.resource.data.keys().hasOnly(['displayName', 'joinedAt', 'inviteCode'])
+          && request.resource.data.keys().hasAll(['displayName', 'joinedAt'])
+          && validName(request.resource.data.displayName)
+          && request.resource.data.joinedAt == request.time
+          && (
+            // Creator: the couple document does not exist yet and is created in the same write set.
+            (
+              !exists(couplePath(coupleId))
+              && !('inviteCode' in request.resource.data.keys())
+              && getAfter(couplePath(coupleId)).data.createdBy == request.auth.uid
+            )
+            // Joiner: a valid, unused, unexpired invite is consumed in the same write set.
+            || (
+              exists(couplePath(coupleId))
+              && request.resource.data.inviteCode is string
+              && joinAllowed(coupleId, request.resource.data.inviteCode)
+            )
+          );
+
+        // A member may rename themselves; nothing else about a member can change.
+        allow update: if signedIn() && request.auth.uid == memberId
+          && isMember(coupleId)
+          && changedKeys().hasOnly(['displayName'])
+          && validName(request.resource.data.displayName);
+
+        allow delete: if false;
+      }
+    }
+
+    // ------------------------------------------------------------------ invites
+
+    match /invites/{code} {
+      // The code is the secret: it can be fetched by ID but not enumerated.
+      allow get: if signedIn();
+
+      // Creators may list (only) their own invites, via a query filtered on createdBy.
+      allow list: if signedIn() && resource.data.createdBy == request.auth.uid;
+
+      allow create: if signedIn()
+        && code.matches('[A-HJKMNP-Z2-9]{10}')
+        && request.resource.data.keys().hasOnly(['coupleId', 'createdBy', 'createdAt', 'expiresAt', 'used', 'usedBy'])
+        && request.resource.data.keys().hasAll(['coupleId', 'createdBy', 'createdAt', 'expiresAt', 'used', 'usedBy'])
+        && request.resource.data.createdBy == request.auth.uid
+        && isMember(request.resource.data.coupleId)
+        && get(couplePath(request.resource.data.coupleId)).data.memberCount == 1
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.used == false
+        && request.resource.data.usedBy == null
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(25, 'h');
+
+      // Consuming an invite: one-way flip of used/usedBy, by a user who is not in a couple yet.
+      allow update: if signedIn()
+        && resource.data.used == false
+        && resource.data.expiresAt > request.time
+        && changedKeys().hasOnly(['used', 'usedBy'])
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == request.auth.uid
+        && get(userPath(request.auth.uid)).data.coupleId == null
+        && existsAfter(memberPath(resource.data.coupleId, request.auth.uid));
+
+      // The creator may revoke an invite.
+      allow delete: if signedIn() && resource.data.createdBy == request.auth.uid;
+    }
+
+    // Everything else is denied by default.
+  }
+}
