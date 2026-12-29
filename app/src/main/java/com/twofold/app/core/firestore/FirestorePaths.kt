@@ -1,0 +1,29 @@
+package com.twofold.app.core.firestore
+
+import com.google.firebase.firestore.CollectionReference
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.FirebaseFirestore
+
+/**
+ * The single place that knows Firestore collection names and paths.
+ * Keep in sync with `firestore.rules` and FIRESTORE_SCHEMA.md.
+ */
+class FirestorePaths(private val db: FirebaseFirestore) {
+    fun users(): CollectionReference = db.collection(USERS)
+    fun user(uid: String): DocumentReference = users().document(uid)
+
+    fun couples(): CollectionReference = db.collection(COUPLES)
+    fun couple(coupleId: String): DocumentReference = couples().document(coupleId)
+    fun members(coupleId: String): CollectionReference = couple(coupleId).collection(MEMBERS)
+    fun member(coupleId: String, uid: String): DocumentReference = members(coupleId).document(uid)
+
+    fun invites(): CollectionReference = db.collection(INVITES)
+    fun invite(code: String): DocumentReference = invites().document(code)
+
+    companion object {
+        const val USERS = "users"
+        const val COUPLES = "couples"
+        const val MEMBERS = "members"
+        const val INVITES = "invites"
+    }
+}
