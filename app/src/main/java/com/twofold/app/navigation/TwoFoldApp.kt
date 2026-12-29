@@ -25,6 +25,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.twofold.app.R
 import com.twofold.app.domain.model.SessionState
+import com.twofold.app.feature.bucket.BucketEditScreen
+import com.twofold.app.feature.bucket.BucketEditViewModel
+import com.twofold.app.feature.bucket.BucketScreen
 import com.twofold.app.feature.more.MoreScreen
 import com.twofold.app.feature.planner.PlannerScreen
 import com.twofold.app.feature.reminders.ReminderEditScreen
@@ -36,8 +39,13 @@ import com.twofold.app.ui.components.UnderConstructionScreen
 /** Routes inside the Planner tab (a nested graph whose route is [TopLevelDestination.Planner]). */
 private object PlannerRoutes {
     const val HUB = "planner/hub"
+    const val BUCKET = "planner/bucket"
+    const val BUCKET_EDIT = "planner/bucket/edit?${BucketEditViewModel.ARG_ITEM_ID}={${BucketEditViewModel.ARG_ITEM_ID}}"
     const val REMINDERS = "planner/reminders"
     const val REMINDER_EDIT = "planner/reminders/edit?${ReminderEditViewModel.ARG_REMINDER_ID}={${ReminderEditViewModel.ARG_REMINDER_ID}}"
+
+    fun bucketEdit(id: String?): String =
+        if (id == null) "planner/bucket/edit" else "planner/bucket/edit?${BucketEditViewModel.ARG_ITEM_ID}=$id"
 
     fun reminderEdit(id: String?): String =
         if (id == null) "planner/reminders/edit" else "planner/reminders/edit?${ReminderEditViewModel.ARG_REMINDER_ID}=$id"
@@ -89,7 +97,29 @@ fun TwoFoldApp(
                 }
                 navigation(route = TopLevelDestination.Planner.route, startDestination = PlannerRoutes.HUB) {
                     composable(PlannerRoutes.HUB) {
-                        PlannerScreen(onOpenReminders = { navController.navigate(PlannerRoutes.REMINDERS) })
+                        PlannerScreen(
+                            onOpenReminders = { navController.navigate(PlannerRoutes.REMINDERS) },
+                            onOpenBucket = { navController.navigate(PlannerRoutes.BUCKET) },
+                        )
+                    }
+                    composable(PlannerRoutes.BUCKET) {
+                        BucketScreen(
+                            onBack = { navController.popBackStack() },
+                            onAdd = { navController.navigate(PlannerRoutes.bucketEdit(null)) },
+                            onEdit = { id -> navController.navigate(PlannerRoutes.bucketEdit(id)) },
+                        )
+                    }
+                    composable(
+                        route = PlannerRoutes.BUCKET_EDIT,
+                        arguments = listOf(
+                            navArgument(BucketEditViewModel.ARG_ITEM_ID) {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                        ),
+                    ) {
+                        BucketEditScreen(onClose = { navController.popBackStack() })
                     }
                     composable(PlannerRoutes.REMINDERS) {
                         RemindersScreen(
