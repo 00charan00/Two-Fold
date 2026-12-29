@@ -1,4 +1,4 @@
-package com.example.twofold
+package com.twofold.app
 
 import org.junit.Test
 

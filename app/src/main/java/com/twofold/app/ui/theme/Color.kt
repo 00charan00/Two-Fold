@@ -1,4 +1,4 @@
-package com.example.twofold.ui.theme
+package com.twofold.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
