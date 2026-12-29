@@ -1,0 +1,94 @@
+# Two Fold — handoff for a new session
+
+Read this first. It is the source of truth for **what is done, what is next, and how to work here**.
+Design details live in README.md, ARCHITECTURE.md, SECURITY.md, FIRESTORE_SCHEMA.md (keep them in sync with the code).
+
+## The product (from the original spec)
+Native Android app (Kotlin, Compose, Material 3, MVVM, Hilt, Room, Firebase Auth + Firestore) for **exactly two partners**
+sharing one private space. Seven modules: Reminders, Bucket List & Wishlist, Travel Planner, Office Schedule & Leave,
+Places Explorer, Movie/Entertainment Watchlist, Subscription Tracker, plus a shared Home dashboard and JSON backup/restore.
+
+**Hard constraints (never violate):** Firebase Spark plan only (Auth + Firestore); no Cloud Functions, no Storage,
+no image storage of any kind, no paid APIs, no custom backend; **no Google Calendar or any external calendar
+integration** (Office Schedule is fully manual); no analytics/ads SDKs; no placeholder buttons or fake data presented as
+working; security enforced by Firestore rules, not by hiding UI. Package: `com.twofold.app`. minSdk 31, targetSdk 37.
+
+## How to work with this user (important)
+- The user is a **beginner**: "I don't know anything". Always give **step-by-step instructions** with what they should
+  see after each step. Never assume Android Studio / Firebase / terminal knowledge.
+- **Commit and push after each logical change** to https://github.com/00charan00/Two-Fold.git (branch `main`).
+  **Never add Co-Authored-By lines** (or any co-author/"Generated with" trailer).
+- Work **phase by phase**; keep the project building after each step. Report honestly (failures, skipped things,
+  what was and was not verified). Do not claim device behaviour you did not observe.
+- Do not edit files through shell commands (IDE buffers); use the IDE write/replace tools.
+- Test accounts exist in the user's real Firebase project (made-up emails). Do not put credentials in the repo.
+
+## Status
+
+### Done
+1. **Foundation:** package rename, Gradle/version catalog, Hilt, Material 3 theme (light+dark, purple/lavender/blush/cream/gold),
+   launcher icon from the user's logo, 5-tab bottom navigation shell (Home, Planner, Explore, Watchlist, More).
+2. **Auth + pairing:** email/password, profile name, create space, invite code (10 chars, 24 h, single use), join, session routing
+   (`SessionState`), More tab with account + sign-out. Password/name state is cleared between users.
+3. **Firestore rules** (`firestore.rules`) for users, couples, members, invites, reminders, with **45 emulator tests**
+   (`rules-tests/`, run serially).
+4. **Data foundation:** Room DB (v1, schema exported to `app/schemas`) + Firestore offline queue, field-level merge conflict
+   policy (delete wins, same-field last-write-wins), `pendingSync` flag cleared only by server confirmation, sync status bar
+   (Offline / Syncing / Synced / Failed), `SyncCoordinator` (wipes local DB only when user/space changes), `ActiveSpaceHolder`.
+5. **Module 1 Reminders: complete** — personal/shared, recurrence (daily/weekly/monthly/custom, anchor-based so no month-end
+   drift, DST-safe), roll-forward on completing a repeating reminder, filters, add/edit/complete/delete screens, local
+   notifications (alarm planner, one alarm per reminder, missed-notification grace 12 h, boot/time/timezone reschedule,
+   permission guidance card). Verified on the emulator: create, complete (rolls forward), persistence across restart,
+   real notification delivered in background.
+6. **Quality:** 93 JVM unit tests, 45 rules tests, lint clean at last run. Docs written for all of the above.
+
+### Next (in order)
+- **Module 2: Bucket List & Wishlist** (categories, priority, target date, status, notes, personal vs shared, progress stats).
+- Module 3 Travel Planner (trips, itinerary, packing lists + templates, budget/expenses).
+- Module 4 Office Schedule & Leave (manual only; weekly patterns, exceptions, holidays, leave, combined calendar,
+  shared free-day detection, reminders).
+- Module 5 Places, Module 6 Watchlist (+ random picker), Module 7 Subscriptions (cost maths, renewal reminders).
+- **Home dashboard** (currently a placeholder tab) driven by real data, no whole-collection fetches.
+- **Backup/Restore** (SAF, versioned JSON, validation, write `BACKUP_FORMAT.md`), More tab Settings.
+- Final polish/verification phase (dark theme pass, accessibility, offline tests, all navigation, final build).
+
+### Known gaps / TODO (not yet done)
+- **Two-phone live test of Reminders sync** and "Just me" privacy not yet seen live; reboot / time-zone alarm rebuild untested on device.
+- No instrumented tests yet (Room DAO/migrations, Firestore error-code mapping, Compose UI tests).
+- Themed (monochrome) launcher icon missing (needs a single-colour vector silhouette; lint warns).
+- Invites cannot be revoked from the UI (rules allow it); "Generate a new code" leaves the old one valid until expiry.
+- Home, Explore, Watchlist tabs and the other Planner entries are honest placeholders ("not built yet").
+- Firestore SDK's own on-device cache is not cleared on sign-out (documented in SECURITY.md).
+
+## Checklist for adding a new synced module (follow the Reminders pattern)
+1. Domain: model, validation object (mirror rule limits), exceptions, repository interface, pure logic + unit tests.
+2. Room: entity + DAO; **bump `TwoFoldDatabase` version and write an explicit migration** (no destructive fallback);
+   commit the new `app/schemas/*.json`.
+3. Data: mapping (`toDomain`, `toFirestoreCreate`, `<x>Changes` field diff, `DocumentSnapshot.toEntity`), a `Remote` interface
+   returning `RemoteWrite`, a sync class with **scope-correct queries**, repository impl, Hilt bindings.
+4. **Wire it into the shared infrastructure** (easy to forget):
+   - `SyncCoordinator` currently runs only `FirestoreReminderSync`; start the new sync there.
+   - `SyncStatusRepository` currently counts pending rows from `ReminderDao` only; **sum pending counts across all tables**.
+   - Notifications (if any) go through `data/notifications/` (one channel layer, one scheduler pattern).
+5. `firestore.rules`: members-only, validate every field, immutable identity fields, server timestamps; personal data must
+   require filtered queries. Add emulator tests in `rules-tests/tests/`. Update FIRESTORE_SCHEMA.md / SECURITY.md.
+6. UI: screens + ViewModels (immutable state), empty/loading/offline states, strings in `strings.xml`, content descriptions.
+7. Build + unit tests + lint + rules tests, test on the emulator, commit + push.
+8. Tell the user to **re-publish the rules** (copy `firestore.rules` into Firebase console → Firestore → Rules → Publish,
+   or `firebase deploy --only firestore:rules --project two-fold-aa1b8`). Rules are NOT deployed automatically.
+9. When a second collection exists, consider extracting the generic parts of `FirestoreReminderSync`/repository (rule of three).
+
+## Environment and tooling notes (Windows, Android Studio agent)
+- Firebase project id: `two-fold-aa1b8`. `app/google-services.json` is git-ignored; never commit it.
+- **Kotlin must stay at 2.4.0**: Firebase Auth needs metadata ≥ 2.4.0 and Hilt 2.61 cannot read 2.5.0. Revisit when Hilt updates.
+- Build/test/lint (PowerShell, run from repo root, redirect to a git-ignored log then read it):
+  `.\gradlew.bat assembleDebug testDebugUnitTest lintDebug --console=plain *> gradle-out.log; "exit=$LASTEXITCODE"`
+  Use `pty=false`, `waitMsBeforeAsync≈5000`, then `interact_shell wait` (the tool times out on long foreground commands).
+  Check `BUILD SUCCESSFUL` / failures with grep on the log; exit code alone has been misleading under PowerShell.
+- Rules tests: `cd rules-tests; npm.cmd test *> rt.log` (use `npm.cmd`; PowerShell blocks `npm.ps1`). Needs Node 20+ and Java 21+.
+  The test files share one emulator DB, so they run with `--test-concurrency=1` (already in package.json).
+- `git push` in PowerShell prints a scary `NativeCommandError`; it is harmless. Success shows `main -> main`.
+- Emulator: "Medium Phone API 37.0" (`emulator-5554`). Deploy with the deploy tool (module `Two_Fold.app`, default activity).
+  The emulator shows **no soft keyboard**, so do not press BACK to "hide" it (it closes the screen). The Android Studio
+  project model sometimes shows stale red errors until **File → Sync Project with Gradle Files**; trust the command-line build.
+- Device clock on the emulator can run differently from the host clock; poll screenshots rather than trusting `Start-Sleep`.
