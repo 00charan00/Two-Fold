@@ -1,0 +1,87 @@
+# Two Fold — Architecture
+
+Native Android, Kotlin, Jetpack Compose (Material 3), MVVM, Hilt, Room, Firebase Auth + Firestore (Spark plan).
+Status: foundation, authentication/pairing and the **reminders data layer** are implemented. Other modules follow
+the same pattern.
+
+## Layers and packages (`com.twofold.app`)
+
+| Package | Responsibility |
+|---|---|
+| `ui/` | Theme and shared Compose components (no business logic) |
+| `navigation/` | `RootScreen` (routes by session state), bottom-navigation shell |
+| `feature/<name>/` | Screens + ViewModels (immutable UI state exposed as `StateFlow`) |
+| `domain/` | Models, repository **interfaces**, pure rules (validation, invite codes, sync summary) |
+| `data/` | Implementations: Firebase Auth, Firestore, Room, session assembly |
+| `core/` | DI modules, Firestore path definitions, sync infrastructure |
+
+Composables never touch Firestore. ViewModels depend on repository interfaces. All Firestore paths are defined in
+`core/firestore/FirestorePaths.kt`.
+
+## Session and routing
+
+`DefaultSessionRepository` combines the auth user, the `users/{uid}` profile and the couple space into one
+`SessionState` (`Loading`, `SignedOut`, `NeedsProfile`, `NeedsCouple`, `AwaitingPartner`, `Paired`, `Error`).
+`RootScreen` renders the matching screen; only `Paired` shows the app. See SECURITY.md for the pairing flow.
+
+## Offline-first data and synchronisation
+
+Two stores cooperate, with Firestore as the source of truth:
+
+- **Room** is what the UI reads: queryable, instant, works with no connection. It is a cache and is wiped on sign-out
+  or when the couple space changes (`SyncCoordinator`).
+- **Firestore's SDK** provides the durable write queue, retries and live listeners. Its on-device cache is
+  left enabled.
+
+### Read path
+`SyncCoordinator` observes the session. When the user becomes `Paired` it sets the `ActiveSpace` and runs
+`FirestoreReminderSync`, which keeps two live queries open and writes every change into Room:
+
+- `scope == "shared"`
+- `scope == "personal" && ownerUid == me` (the rules reject any query that could return the partner's personal data)
+
+Each document is stored with `pendingSync = metadata.hasPendingWrites`. A record that disappears from a
+**server-confirmed** snapshot (not a cache snapshot) and has nothing pending is deleted locally.
+Transient session states (`Loading`, `Error`) never restart sync or wipe data.
+
+### Write path
+`ReminderRepositoryImpl` (1) writes Room with `pendingSync = true`, (2) hands the change to Firestore
+(`set` for create, `update` of **only the changed fields** for edit, `delete`), and (3) watches the returned task in
+an application-scoped coroutine. Firestore applies the write locally at once, persists it, and retries until the
+server answers. `pendingSync` is cleared only by the listener when the server confirms; the repository never clears it.
+A no-op edit performs no write.
+
+### Conflict policy (deliberate)
+| Situation | Result |
+|---|---|
+| Partners edit **different fields** of one record | Both edits survive (field-level merge) |
+| Both edit the **same field** | Last write wins on the server (applies to titles, dates, notes) |
+| One edits a record the other **deleted** | Delete wins; the edit is refused and reported ("Your partner deleted something you edited") |
+| One deletes, other completes offline | Same as above |
+| Server rejects a write (rules/validation) | Firestore rolls the local view back, the listener restores server state in Room, and "Sync failed" is shown |
+| Same record created twice (retry) | Impossible to duplicate: IDs are client-generated UUIDs and the create is idempotent |
+
+Documented limitation: for the same field, last-writer-wins can overwrite a partner's concurrent change to that field.
+For free-text fields this is accepted; no module stores data where that loses unrecoverable information.
+
+### Sync status
+`SyncStatusRepository` combines connectivity (`ConnectivityMonitor`), the number of records with
+`pendingSync = 1`, and the latest failure into `OFFLINE`, `SYNCING`, `SYNCED` or `FAILED`
+(`SyncSummaries.of`). "Synced" is only shown when online and nothing awaits server confirmation. Offline is never a
+failure; changes simply wait. A failure is always shown until dismissed.
+
+## Dependency injection
+Hilt. `AppModule` provides the Room database, DAOs, an application `CoroutineScope` and `Clock`;
+`FirebaseModule` provides Auth/Firestore/`FirestorePaths`; `RepositoryModule` binds interfaces to implementations.
+
+## Room
+`TwoFoldDatabase` (version 1). Schemas are exported to `app/schemas/`. Destructive migration is **not** enabled:
+every schema change needs a version bump and an explicit, tested migration.
+
+## Notifications (planned)
+A single notification layer will schedule local alarms from Room data on each device (no push, no Cloud Functions),
+rescheduling after reboot, time-zone change and record changes. Not implemented yet.
+
+## Testing
+- JVM unit tests: domain rules, mapping/diff logic, repository behaviour against fakes, session assembly.
+- Firestore rules tests against the local emulator (`rules-tests/`), run serially (they share one emulator database).

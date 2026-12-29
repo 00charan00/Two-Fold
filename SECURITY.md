@@ -45,6 +45,15 @@ Properties enforced by the rules (and covered by `rules-tests/tests/pairing.test
 - Members can rename only themselves; membership, couples and members cannot be deleted.
 - Invites can be fetched by ID but not enumerated; a creator can list only their own invites.
 
+## Personal vs shared records
+
+Reminders carry a `scope`. `personal` records are readable and writable only by their owner — the partner's
+requests are refused by the rules, not just hidden in the UI. `shared` records are open to both members.
+`scope`, `ownerUid`, `createdBy` and `createdAt` cannot be changed after creation, `createdBy`/`ownerUid` must equal the
+caller on create, and `updatedAt` must be the server's time. Because rules are not filters, an unfiltered
+collection query is rejected outright (it could return the partner's personal records); the app issues exactly two
+filtered queries. This is covered by `rules-tests/tests/reminders.test.js`.
+
 ## Known limitations (no trusted backend)
 
 These are inherent to a serverless design; they are documented rather than hidden.
@@ -64,6 +73,12 @@ These are inherent to a serverless design; they are documented rather than hidde
    so a "join" can never be applied unexpectedly later.
 7. Rules protect Firestore data only. Data cached on a device is protected by the Android sandbox and the
    device's own lock screen / encryption.
+8. **Local data on sign-out.** The app wipes its Room database on sign-out or when the couple space changes. The
+   Firestore SDK's own on-device cache is not cleared (clearing it requires terminating the client, which would
+   need an app restart). Another person using the same unlocked Android profile cannot read it through the app,
+   but it is not wiped from storage until app data is cleared or the app is uninstalled.
+9. **Last-writer-wins per field.** If both partners change the *same* field at nearly the same time, the later
+   server write wins. Different fields merge; delete beats edit. See ARCHITECTURE.md.
 
 ## Reporting
 

@@ -5,9 +5,10 @@ leave, places, watchlist and subscriptions. Native Android (Kotlin, Jetpack Comp
 Firebase Auth + Firestore on the free Spark plan). No images are stored, there is no Google Calendar
 integration, and no paid service is required.
 
-> **Status:** work in progress. Phases 1–2 are done (project foundation, theme, navigation shell, sign-in,
-> couple creation and invite-based pairing, security rules). The seven feature modules, dashboard, offline sync and
-> backup/restore are still to come. Tabs for unbuilt sections say so on screen.
+> **Status:** work in progress. Done: project foundation, theme, navigation shell, sign-in, couple creation and
+> invite-based pairing, security rules, the Room + Firestore offline-first foundation with a sync-status indicator,
+> and the reminders *data layer*. Still to come: reminders screens and notifications, the other six modules, the
+> dashboard and backup/restore. Tabs for unbuilt sections say so on screen.
 
 ## Requirements
 
@@ -31,14 +32,15 @@ integration, and no paid service is required.
 
 ```
 ./gradlew assembleDebug testDebugUnitTest lintDebug
-cd rules-tests && npm install && npm test     # Firestore rules on the local emulator
+cd rules-tests && npm install && npm test     # Firestore rules on the local emulator (45 tests)
 ```
 
 ## Documentation
 
 - [SECURITY.md](SECURITY.md) — authentication, pairing, rules, known limitations
 - [FIRESTORE_SCHEMA.md](FIRESTORE_SCHEMA.md) — collections and fields
-- ARCHITECTURE.md and BACKUP_FORMAT.md will be added with the data layer and backup phases.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — layers, offline-first sync strategy, conflict policy
+- BACKUP_FORMAT.md will be added with the backup phase.
 
 ## Package layout (`com.twofold.app`)
 

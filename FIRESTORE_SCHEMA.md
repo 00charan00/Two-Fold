@@ -1,6 +1,6 @@
 # Two Fold — Firestore schema
 
-Status: covers **authentication and pairing** (Phase 2). Module collections are added as each module is built.
+Status: covers **authentication, pairing and reminders**. Module collections are added as each module is built.
 Paths are defined once in `core/firestore/FirestorePaths.kt`. All timestamps are Firestore server timestamps (UTC).
 
 ## `users/{uid}`
@@ -32,6 +32,30 @@ Readable by members. After creation the only allowed change is the join (`member
 | `joinedAt` | timestamp | server time |
 | `inviteCode` | string | only on the joiner's document; the code consumed to join |
 
+## `couples/{coupleId}/reminders/{reminderId}`
+
+Document ID: a client-generated UUID (stable, makes creates idempotent).
+
+| Field | Type | Notes |
+|---|---|---|
+| `title` | string | 1–120 characters |
+| `description` | string | 0–1000 characters |
+| `dueAt` | timestamp | UTC instant |
+| `anchorAt` | timestamp | first due date; later occurrences are computed from it |
+| `recurrenceUnit` | string | `NONE`, `DAY`, `WEEK` or `MONTH` |
+| `recurrenceInterval` | int | 1–365 ("every N units"); 1 when `NONE` |
+| `remindBeforeMinutes` | int | 0–10080 |
+| `completed` | bool | |
+| `completedAt` | timestamp \| null | |
+| `scope` | string | `shared` or `personal`; immutable |
+| `ownerUid` | string | creator's uid; immutable |
+| `createdBy` | string | creator's uid; immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+Access: `shared` — either partner reads/edits/deletes; `personal` — owner only (the partner cannot read it).
+Clients must query `scope == 'shared'` or `scope == 'personal' && ownerUid == me`; unfiltered queries are rejected.
+
 ## `invites/{code}`
 
 Document ID: 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`.
@@ -50,7 +74,8 @@ Document ID: 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`.
 ## Indexes
 
 None required yet (`firestore.indexes.json` is empty). The "active invite" lookup filters on `createdBy` only and
-does the rest locally to avoid a composite index.
+does the rest locally to avoid a composite index. The two reminder queries use only equality filters, which
+Firestore serves from automatic single-field indexes.
 
 ## Deploying the rules
 
