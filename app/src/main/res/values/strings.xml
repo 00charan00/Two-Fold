@@ -185,6 +185,17 @@
     <string name="reminder_err_not_found">This reminder no longer exists.</string>
     <string name="reminder_err_no_space">Your couple space isn\'t ready yet. Please try again.</string>
 
+    <!-- Notifications -->
+    <string name="notif_channel_reminders">Reminders</string>
+    <string name="notif_channel_reminders_description">Notifications for your personal and shared reminders</string>
+    <string name="notif_due_at">Due at %1$s</string>
+    <string name="perm_notifications_title">Notifications are off</string>
+    <string name="perm_notifications_body">Reminders can only alert you if the app is allowed to show notifications.</string>
+    <string name="perm_notifications_action">Turn on notifications</string>
+    <string name="perm_exact_title">Reminders may arrive a few minutes late</string>
+    <string name="perm_exact_body">Allow \"Alarms &amp; reminders\" so they arrive right on time. Reminders still work without it.</string>
+    <string name="perm_exact_action">Allow exact timing</string>
+
     <!-- More / account -->
     <string name="more_account">Account</string>
     <string name="more_signed_in_as">You: %1$s</string>

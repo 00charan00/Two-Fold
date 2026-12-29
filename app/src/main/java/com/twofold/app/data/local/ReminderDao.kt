@@ -10,6 +10,13 @@ interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE coupleId = :coupleId ORDER BY dueAtMs ASC, id ASC")
     fun observeAll(coupleId: String): Flow<List<ReminderEntity>>
 
+    /** Everything held locally (one couple space at a time); used by the notification scheduler. */
+    @Query("SELECT * FROM reminders")
+    fun observeEverything(): Flow<List<ReminderEntity>>
+
+    @Query("SELECT * FROM reminders")
+    suspend fun getEverything(): List<ReminderEntity>
+
     @Query("SELECT * FROM reminders WHERE id = :id")
     fun observe(id: String): Flow<ReminderEntity?>
 

@@ -1,0 +1,25 @@
+package com.twofold.app.data.notifications
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import com.twofold.app.R
+
+/** The single place notification channels are defined (every module's notifications go through here). */
+object NotificationChannels {
+    const val REMINDERS = "reminders"
+
+    /** Safe to call repeatedly; the system ignores an existing channel. */
+    fun create(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.createNotificationChannel(
+            NotificationChannel(
+                REMINDERS,
+                context.getString(R.string.notif_channel_reminders),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = context.getString(R.string.notif_channel_reminders_description)
+            },
+        )
+    }
+}

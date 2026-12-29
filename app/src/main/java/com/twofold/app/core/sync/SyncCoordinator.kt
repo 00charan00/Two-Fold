@@ -18,17 +18,20 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Starts synchronisation when the user is fully paired and stops it (and wipes the local copy) otherwise.
+ * Starts synchronisation when the user is fully paired and stops it otherwise.
  *
- * Wiping on sign-out or when the space changes means the next person to use the device never sees the
- * previous user's cached data. Transient session states (Loading, Error) change nothing, so a brief hiccup
- * never throws away the local database or restarts the listeners.
+ * The local database is wiped **only when it stops belonging to the current user/space**: on sign-out, or when
+ * a different account or couple space becomes active. A normal app restart keeps it, so the app opens with
+ * its data instantly (even offline) and does not re-download everything. This also means the next person to
+ * use the device never sees the previous user's cached data. Transient session states (Loading, Error) change
+ * nothing, so a brief hiccup never discards data or restarts listeners.
  */
 @Singleton
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncCoordinator @Inject constructor(
     private val session: SessionRepository,
     private val holder: ActiveSpaceHolder,
+    private val store: ActiveSpaceStore,
     private val database: TwoFoldDatabase,
     private val reminderSync: FirestoreReminderSync,
     @ApplicationScope private val scope: CoroutineScope,
@@ -50,7 +53,11 @@ class SyncCoordinator @Inject constructor(
                 .distinctUntilChanged()
                 .collectLatest { space ->
                     holder.set(null)
-                    withContext(Dispatchers.IO) { database.withTransaction { database.clearAllTables() } }
+                    if (store.current() != space) {
+                        // The data on disk belongs to someone else (or to nobody who is signed in): remove it.
+                        withContext(Dispatchers.IO) { database.withTransaction { database.clearAllTables() } }
+                        store.save(space)
+                    }
                     if (space != null) {
                         holder.set(space)
                         reminderSync.run(space)

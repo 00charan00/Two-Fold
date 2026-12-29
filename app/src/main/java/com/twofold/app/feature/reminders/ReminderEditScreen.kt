@@ -52,6 +52,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -80,6 +84,7 @@ fun ReminderEditScreen(
         contentWindowInsets = WindowInsets(0), // the app shell already applies the system-bar insets
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0), // already applied by the app shell
                 title = {
                     Text(
                         stringResource(if (form.isNew) R.string.reminder_new else R.string.reminder_edit),
@@ -278,7 +283,13 @@ fun ReminderEditScreen(
 private fun ClickableField(label: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier = modifier) {
         OutlinedTextField(value = value, onValueChange = {}, readOnly = true, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Box(Modifier.matchParentSize().clickable(onClick = onClick))
+        Box(
+            Modifier
+                .matchParentSize()
+                // The invisible tap target needs a name, or screen readers cannot announce or use it.
+                .semantics { contentDescription = "$label: $value"; role = Role.Button }
+                .clickable(onClick = onClick),
+        )
     }
 }
 
@@ -302,7 +313,12 @@ private fun <T> DropdownField(
             trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, contentDescription = null) },
             modifier = Modifier.fillMaxWidth(),
         )
-        Box(Modifier.matchParentSize().clickable { expanded = true })
+        Box(
+            Modifier
+                .matchParentSize()
+                .semantics { contentDescription = "$label: $value"; role = Role.Button }
+                .clickable { expanded = true },
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(

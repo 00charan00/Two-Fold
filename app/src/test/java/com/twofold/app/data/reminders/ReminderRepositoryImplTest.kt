@@ -36,6 +36,8 @@ class ReminderRepositoryImplTest {
         val rows = MutableStateFlow<Map<String, ReminderEntity>>(emptyMap())
         override fun observeAll(coupleId: String): Flow<List<ReminderEntity>> =
             rows.map { m -> m.values.filter { it.coupleId == coupleId }.sortedBy { it.dueAtMs } }
+        override fun observeEverything(): Flow<List<ReminderEntity>> = rows.map { it.values.toList() }
+        override suspend fun getEverything(): List<ReminderEntity> = rows.value.values.toList()
         override fun observe(id: String): Flow<ReminderEntity?> = rows.map { it[id] }
         override suspend fun get(id: String): ReminderEntity? = rows.value[id]
         override suspend fun upsert(entity: ReminderEntity) {

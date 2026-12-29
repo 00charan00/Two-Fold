@@ -59,6 +59,7 @@ fun RemindersScreen(
         contentWindowInsets = WindowInsets(0), // the app shell already applies the system-bar insets
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0), // already applied by the app shell
                 title = { Text(stringResource(R.string.reminders_title), style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -74,6 +75,7 @@ fun RemindersScreen(
         },
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            ReminderPermissionsCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             Filters(
                 scope = state.scopeFilter,
                 showCompleted = state.showCompleted,

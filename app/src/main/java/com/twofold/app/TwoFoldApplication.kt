@@ -2,6 +2,8 @@ package com.twofold.app
 
 import android.app.Application
 import com.twofold.app.core.sync.SyncCoordinator
+import com.twofold.app.data.notifications.NotificationChannels
+import com.twofold.app.data.notifications.ReminderNotificationCoordinator
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -11,8 +13,13 @@ class TwoFoldApplication : Application() {
     @Inject
     lateinit var syncCoordinator: SyncCoordinator
 
+    @Inject
+    lateinit var reminderNotifications: ReminderNotificationCoordinator
+
     override fun onCreate() {
         super.onCreate()
+        NotificationChannels.create(this)
         syncCoordinator.start()
+        reminderNotifications.start()
     }
 }

@@ -2,6 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Network state: shown as the Online/Offline sync indicator (no data leaves the device through it). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Reminder notifications (a runtime permission on Android 13+; the app explains and requests it). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Lets reminders fire at the exact minute. Optional: without it they use inexact timing (see ARCHITECTURE.md). -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Alarms are cleared by a reboot, so they are rebuilt from the local database afterwards. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:name=".TwoFoldApplication"
         android:allowBackup="true"
@@ -24,6 +33,23 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Fired by AlarmManager through our own PendingIntents only. -->
+        <receiver
+            android:name=".data.notifications.ReminderAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Receives system broadcasts only; it ignores all other actions and reads nothing from the intent. -->
+        <receiver
+            android:name=".data.notifications.RescheduleReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>
