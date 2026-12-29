@@ -20,6 +20,9 @@ class FirestorePaths(private val db: FirebaseFirestore) {
     fun reminders(coupleId: String): CollectionReference = couple(coupleId).collection(REMINDERS)
     fun reminder(coupleId: String, id: String): DocumentReference = reminders(coupleId).document(id)
 
+    fun bucketItems(coupleId: String): CollectionReference = couple(coupleId).collection(BUCKET_ITEMS)
+    fun bucketItem(coupleId: String, id: String): DocumentReference = bucketItems(coupleId).document(id)
+
     fun invites(): CollectionReference = db.collection(INVITES)
     fun invite(code: String): DocumentReference = invites().document(code)
 
@@ -28,6 +31,7 @@ class FirestorePaths(private val db: FirebaseFirestore) {
         const val COUPLES = "couples"
         const val MEMBERS = "members"
         const val REMINDERS = "reminders"
+        const val BUCKET_ITEMS = "bucketItems"
         const val INVITES = "invites"
     }
 }

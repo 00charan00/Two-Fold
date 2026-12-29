@@ -5,12 +5,17 @@ import com.twofold.app.data.couple.FirestoreCoupleRepository
 import com.twofold.app.core.sync.SyncModule
 import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.core.sync.SyncStatusRepository
+import com.twofold.app.data.bucket.BucketRemote
+import com.twofold.app.data.bucket.BucketRepositoryImpl
+import com.twofold.app.data.bucket.FirestoreBucketRemote
+import com.twofold.app.data.bucket.FirestoreBucketSync
 import com.twofold.app.data.reminders.FirestoreReminderRemote
 import com.twofold.app.data.reminders.FirestoreReminderSync
 import com.twofold.app.data.reminders.ReminderRemote
 import com.twofold.app.data.reminders.ReminderRepositoryImpl
 import com.twofold.app.data.session.DefaultSessionRepository
 import com.twofold.app.domain.repository.AuthRepository
+import com.twofold.app.domain.repository.BucketRepository
 import com.twofold.app.domain.repository.CoupleRepository
 import com.twofold.app.domain.repository.ReminderRepository
 import com.twofold.app.domain.repository.SessionRepository
@@ -46,6 +51,18 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindSyncReporter(impl: SyncStatusRepository): SyncReporter
+
+    @Binds
+    @Singleton
+    abstract fun bindBucketRepository(impl: BucketRepositoryImpl): BucketRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBucketRemote(impl: FirestoreBucketRemote): BucketRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindBucketSync(impl: FirestoreBucketSync): SyncModule
 
     // Each synchronised collection registers itself here; SyncCoordinator runs every module in this set.
     @Binds

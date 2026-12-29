@@ -1,0 +1,26 @@
+package com.twofold.app.data.local
+
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+/**
+ * Explicit migrations. The SQL is copied from the exported schema (`app/schemas/.../<version>.json`) so Room's
+ * validation on open passes. Existing data is preserved; the destructive fallback is deliberately not enabled.
+ */
+
+/** v1 -> v2: adds the `bucket_items` table (bucket list & wishlist). Reminders are untouched. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `bucket_items` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, " +
+                "`scope` TEXT NOT NULL, `ownerUid` TEXT NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                "`description` TEXT NOT NULL, `notes` TEXT NOT NULL, `category` TEXT NOT NULL, " +
+                "`priority` TEXT NOT NULL, `targetDate` TEXT, `completed` INTEGER NOT NULL, " +
+                "`completedAtMs` INTEGER, `createdBy` TEXT NOT NULL, `createdAtMs` INTEGER NOT NULL, " +
+                "`updatedAtMs` INTEGER NOT NULL, `pendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_bucket_items_coupleId` ON `bucket_items` (`coupleId`)")
+    }
+}
+
+val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)

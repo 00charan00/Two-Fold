@@ -2,6 +2,7 @@ package com.twofold.app.data.reminders
 
 import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.ActiveSpaceHolder
+import com.twofold.app.core.sync.RemoteWrite
 import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.data.local.ReminderDao
 import com.twofold.app.data.local.ReminderEntity

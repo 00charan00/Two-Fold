@@ -2,15 +2,11 @@ package com.twofold.app.data.reminders
 
 import com.twofold.app.core.firestore.FirestorePaths
 import com.twofold.app.core.sync.ActiveSpace
+import com.twofold.app.core.sync.RemoteWrite
 import com.twofold.app.data.local.ReminderEntity
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
-
-/** A write that has been handed to the SDK (and applied locally). [await] completes when the server confirms it. */
-fun interface RemoteWrite {
-    suspend fun await()
-}
 
 /** Remote side of reminder writes. An interface so repository logic can be tested without Firebase. */
 interface ReminderRemote {

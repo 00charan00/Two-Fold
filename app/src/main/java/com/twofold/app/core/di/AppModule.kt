@@ -3,6 +3,10 @@ package com.twofold.app.core.di
 import android.content.Context
 import androidx.room.Room
 import com.twofold.app.core.sync.PendingChangeSource
+import com.twofold.app.core.sync.SyncReporter
+import com.twofold.app.core.sync.WriteTracker
+import com.twofold.app.data.local.ALL_MIGRATIONS
+import com.twofold.app.data.local.BucketItemDao
 import com.twofold.app.data.local.ReminderDao
 import com.twofold.app.data.local.TwoFoldDatabase
 import dagger.Module
@@ -39,12 +43,27 @@ object AppModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): TwoFoldDatabase =
-        Room.databaseBuilder(context, TwoFoldDatabase::class.java, "twofold.db").build()
+        Room.databaseBuilder(context, TwoFoldDatabase::class.java, "twofold.db")
+            .addMigrations(*ALL_MIGRATIONS)
+            .build()
 
     @Provides
     fun provideReminderDao(db: TwoFoldDatabase): ReminderDao = db.reminderDao()
 
+    @Provides
+    fun provideBucketItemDao(db: TwoFoldDatabase): BucketItemDao = db.bucketItemDao()
+
+    @Provides
+    @Singleton
+    fun provideWriteTracker(reporter: SyncReporter, @ApplicationScope scope: CoroutineScope): WriteTracker =
+        WriteTracker(reporter, scope)
+
     // Each module with local data registers how to count its unconfirmed changes (see PendingChangeSource).
+    @Provides
+    @IntoSet
+    fun provideBucketPendingSource(dao: BucketItemDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
     @Provides
     @IntoSet
     fun provideReminderPendingSource(dao: ReminderDao): PendingChangeSource =

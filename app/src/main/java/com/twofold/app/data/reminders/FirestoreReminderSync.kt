@@ -9,16 +9,13 @@ import com.twofold.app.core.firestore.FirestorePaths
 import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.SyncModule
 import com.twofold.app.core.sync.SyncReporter
+import com.twofold.app.core.sync.retryWithBackoff
+import com.twofold.app.core.sync.snapshotFlow
 import com.twofold.app.data.local.ReminderDao
 import com.twofold.app.data.local.ReminderEntity
 import com.twofold.app.data.local.TwoFoldDatabase
 import com.twofold.app.domain.model.ReminderScope
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -46,12 +43,9 @@ class FirestoreReminderSync @Inject constructor(
     override suspend fun run(space: ActiveSpace): Unit = coroutineScope {
         for (scope in ReminderScope.entries) {
             launch {
-                snapshots(space, scope)
-                    .retryWhen { cause, attempt ->
-                        status.reportListenerFailure(cause)
-                        delay(minOf(60_000L, 1_000L shl minOf(attempt, 6L).toInt()))
-                        true
-                    }
+                query(space, scope)
+                    .snapshotFlow()
+                    .retryWithBackoff(status)
                     .collect { snapshot ->
                         status.listenerRecovered()
                         apply(space, scope, snapshot)
@@ -68,13 +62,6 @@ class FirestoreReminderSync @Inject constructor(
                 .whereEqualTo(ReminderFields.SCOPE, ReminderScope.PERSONAL.key)
                 .whereEqualTo(ReminderFields.OWNER_UID, space.uid)
         }
-    }
-
-    private fun snapshots(space: ActiveSpace, scope: ReminderScope): Flow<QuerySnapshot> = callbackFlow {
-        val registration = query(space, scope).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-            if (error != null) close(error) else if (snapshot != null) trySend(snapshot)
-        }
-        awaitClose { registration.remove() }
     }
 
     private suspend fun apply(space: ActiveSpace, scope: ReminderScope, snapshot: QuerySnapshot) {
