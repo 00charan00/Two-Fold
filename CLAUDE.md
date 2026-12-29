@@ -40,6 +40,10 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    notifications (alarm planner, one alarm per reminder, missed-notification grace 12 h, boot/time/timezone reschedule,
    permission guidance card). Verified on the emulator: create, complete (rolls forward), persistence across restart,
    real notification delivered in background.
+   UX note (user-reported): ticking a *repeating* reminder only completes that occurrence and rolls it forward, which
+   looked like "complete does not work". Fixed with a snackbar after every tick ("marked as done" or "done for now, next
+   one is <date>") with **Undo**, plus a "Mark done and stop repeating" button in the edit screen. Non-repeating shared
+   reminders complete normally (verified).
 6. **Quality:** 93 JVM unit tests, 45 rules tests, lint clean at last run. Docs written for all of the above.
 
 ### Next (in order)
