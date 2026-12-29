@@ -100,6 +100,91 @@
     <string name="sync_failed_unreadable">Some items couldn\'t be read. Tap to dismiss.</string>
     <string name="sync_failed_other">Sync failed. Tap to dismiss.</string>
 
+    <!-- Common additions -->
+    <string name="common_back">Back</string>
+    <string name="common_save">Save</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_ok">OK</string>
+
+    <!-- Planner -->
+    <string name="planner_reminders_subtitle">Things to remember, alone or together</string>
+    <string name="planner_bucket_list">Bucket list &amp; wishlist</string>
+    <string name="planner_travel">Travel planner</string>
+    <string name="planner_office">Office schedule &amp; leave</string>
+    <string name="planner_not_built">Not built yet</string>
+
+    <!-- Reminders list -->
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_add">Add reminder</string>
+    <string name="reminders_empty_upcoming">Nothing coming up. Tap + to add a reminder.</string>
+    <string name="reminders_empty_completed">No completed reminders yet.</string>
+    <string name="reminders_section_overdue">Overdue</string>
+    <string name="reminders_section_today">Today</string>
+    <string name="reminders_section_later">Upcoming</string>
+    <string name="reminders_mark_done">Mark %1$s as done</string>
+    <string name="reminders_mark_open">Mark %1$s as not done</string>
+    <string name="reminders_waiting_to_sync">Waiting to sync</string>
+    <string name="filter_all">All</string>
+    <string name="filter_shared">Shared</string>
+    <string name="filter_mine">Just me</string>
+    <string name="filter_upcoming">Upcoming</string>
+    <string name="filter_completed">Completed</string>
+    <string name="scope_shared">Shared</string>
+    <string name="scope_mine">Just me</string>
+    <string name="scope_shared_hint">Both of you can see and edit this reminder.</string>
+    <string name="scope_mine_hint">Only you can see this reminder.</string>
+
+    <!-- Reminder form -->
+    <string name="reminder_new">New reminder</string>
+    <string name="reminder_edit">Edit reminder</string>
+    <string name="reminder_field_title">Title</string>
+    <string name="reminder_field_description">Notes (optional)</string>
+    <string name="reminder_field_date">Date</string>
+    <string name="reminder_field_time">Time</string>
+    <string name="reminder_field_repeat">Repeat</string>
+    <string name="reminder_field_every">Every</string>
+    <string name="reminder_field_unit">Unit</string>
+    <string name="reminder_field_remind">Remind me</string>
+    <string name="reminder_delete_title">Delete this reminder?</string>
+    <string name="reminder_delete_body">This can\'t be undone. If it is shared, it is deleted for both of you.</string>
+    <string name="repeat_none">Does not repeat</string>
+    <string name="repeat_daily">Every day</string>
+    <string name="repeat_weekly">Every week</string>
+    <string name="repeat_monthly">Every month</string>
+    <string name="repeat_custom">Custom…</string>
+    <plurals name="repeat_every_days">
+        <item quantity="one">Every %1$d day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="repeat_every_weeks">
+        <item quantity="one">Every %1$d week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <plurals name="repeat_every_months">
+        <item quantity="one">Every %1$d month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <string name="unit_days">Days</string>
+    <string name="unit_weeks">Weeks</string>
+    <string name="unit_months">Months</string>
+    <string name="remind_at_time">At the time</string>
+    <string name="remind_5_min">5 minutes before</string>
+    <string name="remind_15_min">15 minutes before</string>
+    <string name="remind_30_min">30 minutes before</string>
+    <string name="remind_1_hour">1 hour before</string>
+    <string name="remind_1_day">1 day before</string>
+    <plurals name="remind_minutes_before">
+        <item quantity="one">%1$d minute before</item>
+        <item quantity="other">%1$d minutes before</item>
+    </plurals>
+    <string name="reminder_err_title_empty">Give the reminder a title.</string>
+    <string name="reminder_err_title_long">The title can be at most 120 characters.</string>
+    <string name="reminder_err_description_long">The notes can be at most 1000 characters.</string>
+    <string name="reminder_err_remind_range">Choose a reminder time of up to one week before.</string>
+    <string name="reminder_err_interval">Enter a repeat interval between 1 and 365.</string>
+    <string name="reminder_err_not_found">This reminder no longer exists.</string>
+    <string name="reminder_err_no_space">Your couple space isn\'t ready yet. Please try again.</string>
+
     <!-- More / account -->
     <string name="more_account">Account</string>
     <string name="more_signed_in_as">You: %1$s</string>

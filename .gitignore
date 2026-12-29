@@ -24,5 +24,6 @@ google-services.json
 node_modules/
 firebase-debug.log
 rules-tests/rt.log
+gradle-out.log
 firestore-debug.log
 ui-debug.log

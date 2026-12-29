@@ -16,17 +16,34 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.twofold.app.R
 import com.twofold.app.domain.model.SessionState
 import com.twofold.app.feature.more.MoreScreen
+import com.twofold.app.feature.planner.PlannerScreen
+import com.twofold.app.feature.reminders.ReminderEditScreen
+import com.twofold.app.feature.reminders.ReminderEditViewModel
+import com.twofold.app.feature.reminders.RemindersScreen
 import com.twofold.app.ui.components.SyncStatusBar
 import com.twofold.app.ui.components.UnderConstructionScreen
 
-/** App shell for a fully paired couple: bottom navigation + the top-level NavHost. */
+/** Routes inside the Planner tab (a nested graph whose route is [TopLevelDestination.Planner]). */
+private object PlannerRoutes {
+    const val HUB = "planner/hub"
+    const val REMINDERS = "planner/reminders"
+    const val REMINDER_EDIT = "planner/reminders/edit?${ReminderEditViewModel.ARG_REMINDER_ID}={${ReminderEditViewModel.ARG_REMINDER_ID}}"
+
+    fun reminderEdit(id: String?): String =
+        if (id == null) "planner/reminders/edit" else "planner/reminders/edit?${ReminderEditViewModel.ARG_REMINDER_ID}=$id"
+}
+
+/** App shell for a fully paired couple: sync status, bottom navigation and the top-level NavHost. */
 @Composable
 fun TwoFoldApp(
     session: SessionState.Paired,
@@ -62,28 +79,48 @@ fun TwoFoldApp(
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
             SyncStatusBar(status = syncStatus, onDismissFailure = shellViewModel::dismissSyncFailure)
-        NavHost(
-            navController = navController,
-            startDestination = TopLevelDestination.Home.route,
-            modifier = Modifier.weight(1f),
-        ) {
-            // Screens are replaced by real feature screens in later phases.
-            composable(TopLevelDestination.Home.route) {
-                UnderConstructionScreen(stringResource(R.string.nav_home))
+            NavHost(
+                navController = navController,
+                startDestination = TopLevelDestination.Home.route,
+                modifier = Modifier.weight(1f),
+            ) {
+                composable(TopLevelDestination.Home.route) {
+                    UnderConstructionScreen(stringResource(R.string.nav_home))
+                }
+                navigation(route = TopLevelDestination.Planner.route, startDestination = PlannerRoutes.HUB) {
+                    composable(PlannerRoutes.HUB) {
+                        PlannerScreen(onOpenReminders = { navController.navigate(PlannerRoutes.REMINDERS) })
+                    }
+                    composable(PlannerRoutes.REMINDERS) {
+                        RemindersScreen(
+                            onBack = { navController.popBackStack() },
+                            onAdd = { navController.navigate(PlannerRoutes.reminderEdit(null)) },
+                            onEdit = { id -> navController.navigate(PlannerRoutes.reminderEdit(id)) },
+                        )
+                    }
+                    composable(
+                        route = PlannerRoutes.REMINDER_EDIT,
+                        arguments = listOf(
+                            navArgument(ReminderEditViewModel.ARG_REMINDER_ID) {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                        ),
+                    ) {
+                        ReminderEditScreen(onClose = { navController.popBackStack() })
+                    }
+                }
+                composable(TopLevelDestination.Explore.route) {
+                    UnderConstructionScreen(stringResource(R.string.nav_explore))
+                }
+                composable(TopLevelDestination.Watchlist.route) {
+                    UnderConstructionScreen(stringResource(R.string.nav_watchlist))
+                }
+                composable(TopLevelDestination.More.route) {
+                    MoreScreen(session = session, onSignOut = onSignOut)
+                }
             }
-            composable(TopLevelDestination.Planner.route) {
-                UnderConstructionScreen(stringResource(R.string.nav_planner))
-            }
-            composable(TopLevelDestination.Explore.route) {
-                UnderConstructionScreen(stringResource(R.string.nav_explore))
-            }
-            composable(TopLevelDestination.Watchlist.route) {
-                UnderConstructionScreen(stringResource(R.string.nav_watchlist))
-            }
-            composable(TopLevelDestination.More.route) {
-                MoreScreen(session = session, onSignOut = onSignOut)
-            }
-        }
         }
     }
 }
