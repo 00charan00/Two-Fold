@@ -10,6 +10,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,6 +31,15 @@ class AuthViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
+
+    init {
+        // This ViewModel outlives the sign-in screen (it is scoped to the activity). Wipe the form as soon as
+        // someone is signed in, so a password never stays in memory and the next person to sign in on this
+        // device does not see the previous user's email.
+        viewModelScope.launch {
+            auth.authUser.filterNotNull().collect { _state.value = AuthUiState() }
+        }
+    }
 
     fun onEmailChange(value: String) = _state.update { it.copy(email = value, errorRes = null, infoRes = null) }
 

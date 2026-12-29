@@ -28,7 +28,8 @@ import com.twofold.app.ui.components.OnboardingLayout
 fun ProfileScreen(
     user: AuthUser,
     onSignOut: () -> Unit,
-    viewModel: ProfileViewModel = hiltViewModel(),
+    // Keyed by user so one person's typed name is never shown to the next user of this device.
+    viewModel: ProfileViewModel = hiltViewModel(key = user.uid),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 

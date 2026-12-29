@@ -32,7 +32,7 @@ import com.twofold.app.ui.components.OnboardingLayout
 fun CoupleOnboardingScreen(
     profile: UserProfile,
     onSignOut: () -> Unit,
-    viewModel: CoupleOnboardingViewModel = hiltViewModel(),
+    viewModel: CoupleOnboardingViewModel = hiltViewModel(key = profile.uid),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 

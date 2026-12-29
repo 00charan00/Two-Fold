@@ -48,7 +48,7 @@ fun InviteScreen(
     profile: UserProfile,
     couple: Couple,
     onSignOut: () -> Unit,
-    viewModel: InviteViewModel = hiltViewModel(),
+    viewModel: InviteViewModel = hiltViewModel(key = profile.uid),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
