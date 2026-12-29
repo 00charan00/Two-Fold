@@ -83,6 +83,23 @@
     <string name="session_error_title">Something went wrong</string>
     <string name="session_error_body">We couldn\'t load your space. Check your connection and try again.</string>
 
+    <!-- Sync status -->
+    <string name="sync_synced">All changes synced</string>
+    <string name="sync_offline">Offline. Your data is saved on this device.</string>
+    <plurals name="sync_offline_pending">
+        <item quantity="one">Offline. %1$d change will sync when you reconnect.</item>
+        <item quantity="other">Offline. %1$d changes will sync when you reconnect.</item>
+    </plurals>
+    <plurals name="sync_syncing">
+        <item quantity="one">Syncing %1$d change…</item>
+        <item quantity="other">Syncing %1$d changes…</item>
+    </plurals>
+    <string name="sync_failed_rejected">A change was refused by the server and undone. Tap to dismiss.</string>
+    <string name="sync_failed_gone">Your partner deleted something you edited. Tap to dismiss.</string>
+    <string name="sync_failed_connection">Can\'t reach the server. Retrying… Tap to dismiss.</string>
+    <string name="sync_failed_unreadable">Some items couldn\'t be read. Tap to dismiss.</string>
+    <string name="sync_failed_other">Sync failed. Tap to dismiss.</string>
+
     <!-- More / account -->
     <string name="more_account">Account</string>
     <string name="more_signed_in_as">You: %1$s</string>

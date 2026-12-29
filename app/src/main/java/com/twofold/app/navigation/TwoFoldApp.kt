@@ -1,5 +1,6 @@
 package com.twofold.app.navigation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -11,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -20,11 +23,17 @@ import androidx.navigation.compose.rememberNavController
 import com.twofold.app.R
 import com.twofold.app.domain.model.SessionState
 import com.twofold.app.feature.more.MoreScreen
+import com.twofold.app.ui.components.SyncStatusBar
 import com.twofold.app.ui.components.UnderConstructionScreen
 
 /** App shell for a fully paired couple: bottom navigation + the top-level NavHost. */
 @Composable
-fun TwoFoldApp(session: SessionState.Paired, onSignOut: () -> Unit) {
+fun TwoFoldApp(
+    session: SessionState.Paired,
+    onSignOut: () -> Unit,
+    shellViewModel: ShellViewModel = hiltViewModel(key = session.me.uid),
+) {
+    val syncStatus by shellViewModel.status.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -51,10 +60,12 @@ fun TwoFoldApp(session: SessionState.Paired, onSignOut: () -> Unit) {
             }
         },
     ) { innerPadding ->
+        Column(modifier = Modifier.padding(innerPadding)) {
+            SyncStatusBar(status = syncStatus, onDismissFailure = shellViewModel::dismissSyncFailure)
         NavHost(
             navController = navController,
             startDestination = TopLevelDestination.Home.route,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.weight(1f),
         ) {
             // Screens are replaced by real feature screens in later phases.
             composable(TopLevelDestination.Home.route) {
@@ -72,6 +83,7 @@ fun TwoFoldApp(session: SessionState.Paired, onSignOut: () -> Unit) {
             composable(TopLevelDestination.More.route) {
                 MoreScreen(session = session, onSignOut = onSignOut)
             }
+        }
         }
     }
 }

@@ -39,6 +39,11 @@ android {
     }
 }
 
+ksp {
+    // Room exports its schema so migrations can be written and tested.
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
