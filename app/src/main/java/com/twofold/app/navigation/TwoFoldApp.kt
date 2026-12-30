@@ -29,6 +29,10 @@ import com.twofold.app.feature.bucket.BucketEditScreen
 import com.twofold.app.feature.bucket.BucketEditViewModel
 import com.twofold.app.feature.bucket.BucketScreen
 import com.twofold.app.feature.more.MoreScreen
+import com.twofold.app.feature.office.HolidaysScreen
+import com.twofold.app.feature.office.LeaveScreen
+import com.twofold.app.feature.office.OfficeScreen
+import com.twofold.app.feature.office.PatternScreen
 import com.twofold.app.feature.planner.PlannerScreen
 import com.twofold.app.feature.reminders.ReminderEditScreen
 import com.twofold.app.feature.reminders.ReminderEditViewModel
@@ -66,6 +70,10 @@ private object PlannerRoutes {
         "planner/trip/{${ItineraryEditViewModel.ARG_TRIP_ID}}/plan" +
             "?${ItineraryEditViewModel.ARG_ITEM_ID}={${ItineraryEditViewModel.ARG_ITEM_ID}}" +
             "&${ItineraryEditViewModel.ARG_DATE}={${ItineraryEditViewModel.ARG_DATE}}"
+    const val OFFICE = "planner/office"
+    const val OFFICE_PATTERN = "planner/office/week"
+    const val OFFICE_HOLIDAYS = "planner/office/holidays"
+    const val OFFICE_LEAVE = "planner/office/leave"
     const val REMINDERS = "planner/reminders"
     const val REMINDER_EDIT = "planner/reminders/edit?${ReminderEditViewModel.ARG_REMINDER_ID}={${ReminderEditViewModel.ARG_REMINDER_ID}}"
 
@@ -146,7 +154,25 @@ fun TwoFoldApp(
                             onOpenReminders = { navController.navigate(PlannerRoutes.REMINDERS) },
                             onOpenBucket = { navController.navigate(PlannerRoutes.BUCKET) },
                             onOpenTravel = { navController.navigate(PlannerRoutes.TRIPS) },
+                            onOpenOffice = { navController.navigate(PlannerRoutes.OFFICE) },
                         )
+                    }
+                    composable(PlannerRoutes.OFFICE) {
+                        OfficeScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenPattern = { navController.navigate(PlannerRoutes.OFFICE_PATTERN) },
+                            onOpenHolidays = { navController.navigate(PlannerRoutes.OFFICE_HOLIDAYS) },
+                            onOpenLeave = { navController.navigate(PlannerRoutes.OFFICE_LEAVE) },
+                        )
+                    }
+                    composable(PlannerRoutes.OFFICE_PATTERN) {
+                        PatternScreen(onClose = { navController.popBackStack() })
+                    }
+                    composable(PlannerRoutes.OFFICE_HOLIDAYS) {
+                        HolidaysScreen(onBack = { navController.popBackStack() })
+                    }
+                    composable(PlannerRoutes.OFFICE_LEAVE) {
+                        LeaveScreen(onBack = { navController.popBackStack() })
                     }
                     composable(PlannerRoutes.TRIPS) {
                         TripsScreen(

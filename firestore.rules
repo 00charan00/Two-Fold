@@ -568,7 +568,9 @@ service cloud.firestore {
           && request.resource.data.date == resource.data.date
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId) && resource.data.uid == request.auth.uid;
+        // Deleting something that is not there is harmless, and a quick create-then-delete can reach the server
+        // delete-first after a dropped connection, so a missing document is allowed through.
+        allow delete: if isMember(coupleId) && (resource == null || resource.data.uid == request.auth.uid);
       }
 
       // Holidays apply to both partners, so either may add, change or delete one.
@@ -629,7 +631,8 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId) && resource.data.uid == request.auth.uid;
+        // Same reasoning as for exceptions: removing a missing document is a harmless no-op.
+        allow delete: if isMember(coupleId) && (resource == null || resource.data.uid == request.auth.uid);
       }
     }
 

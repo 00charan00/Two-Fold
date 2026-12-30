@@ -116,7 +116,6 @@
     <string name="planner_bucket_list">Bucket list &amp; wishlist</string>
     <string name="planner_travel">Travel planner</string>
     <string name="planner_office">Office schedule &amp; leave</string>
-    <string name="planner_not_built">Not built yet</string>
 
     <!-- Reminders list -->
     <string name="reminders_title">Reminders</string>
@@ -429,4 +428,71 @@
     <string name="more_partner">Partner: %1$s</string>
     <string name="sign_out_confirm_title">Sign out?</string>
     <string name="sign_out_confirm_body">Your data stays safe in your couple space. You can sign back in at any time.</string>
+
+    <!-- Office schedule & leave -->
+    <string name="planner_office_subtitle">Who is in the office, at home or off, and when you are both free</string>
+    <string name="office_title">Office schedule</string>
+    <string name="office_my_week">My usual week</string>
+    <string name="office_holidays">Holidays</string>
+    <string name="office_leave">Leave</string>
+    <string name="office_you">You</string>
+    <string name="office_date">Date</string>
+    <string name="office_from">From</string>
+    <string name="office_to">To</string>
+    <string name="office_note_optional">Note (optional)</string>
+    <string name="office_setup_title">Set up your usual week</string>
+    <string name="office_setup_body">Tell us which days you work from the office, from home, or have off. Your partner will see it, and you can change single days later.</string>
+    <string name="office_setup_action">Set my usual week</string>
+    <string name="office_prev_month">Previous month</string>
+    <string name="office_next_month">Next month</string>
+    <string name="office_today">Back to this month</string>
+    <string name="office_cell_description">%1$s. You: %2$s. Your partner: %3$s.</string>
+    <string name="office_legend_rows">Top row: you. Bottom row: %1$s.</string>
+    <string name="office_kind_office">Office</string>
+    <string name="office_kind_home">Home</string>
+    <string name="office_kind_off">Off</string>
+    <string name="office_kind_leave">Leave</string>
+    <string name="office_kind_holiday">Holiday</string>
+    <string name="office_kind_unset">Not set</string>
+    <string name="office_holiday_named">Holiday: %1$s</string>
+    <string name="office_leave_described">Leave (%1$s)</string>
+    <string name="office_leave_annual">Annual</string>
+    <string name="office_leave_sick">Sick</string>
+    <string name="office_leave_other">Other</string>
+    <string name="office_free_title">Free days together</string>
+    <string name="office_free_need_mine">Set your usual week to see the days when you are both free.</string>
+    <string name="office_free_need_partner">%1$s hasn&#8217;t saved a usual week yet, so we can&#8217;t tell when you are both free.</string>
+    <string name="office_free_none">No days when you are both free in the next two months.</string>
+    <string name="office_free_range">%1$s &#8211; %2$s</string>
+    <plurals name="office_free_days">
+        <item quantity="one">%d day together</item>
+        <item quantity="other">%d days together</item>
+    </plurals>
+    <string name="office_free_footer">Both of you are off, on leave or on a holiday. Working from home doesn&#8217;t count as free.</string>
+    <string name="office_change_my_day">Change my day</string>
+    <string name="office_back_to_usual">Back to my usual</string>
+    <string name="office_week_hint">Your usual week. Holidays, leave and one-off changes are added on top of it.</string>
+    <string name="office_week_hint_new">You haven&#8217;t saved your usual week yet. These are only suggestions: Monday to Friday in the office, weekends off. Change them and tap Save.</string>
+    <string name="office_partner_week_title">%1$s&#8217;s usual week</string>
+    <string name="office_partner_week_unset">%1$s hasn&#8217;t saved a usual week yet.</string>
+    <string name="office_week_line">%1$s: %2$s</string>
+    <string name="office_holidays_hint">Holidays are off for both of you and don&#8217;t use up leave. Either of you can add or change them.</string>
+    <string name="office_holidays_empty">No holidays yet. Tap + to add one.</string>
+    <string name="office_add_holiday">Add a holiday</string>
+    <string name="office_edit_holiday">Edit holiday</string>
+    <string name="office_holiday_name">Holiday name</string>
+    <string name="office_leave_empty">No leave yet. Tap + to add some.</string>
+    <string name="office_add_leave">Add leave</string>
+    <string name="office_edit_leave">Edit leave</string>
+    <string name="office_leave_used_title">Leave used in %1$d</string>
+    <string name="office_leave_used_hint">Working days only: weekends and holidays inside a block aren&#8217;t counted.</string>
+    <string name="office_leave_row_title">%1$s &#183; %2$s</string>
+    <string name="office_err_not_found">That can&#8217;t be found any more.</string>
+    <string name="office_err_not_yours">That belongs to your partner, so only they can change it.</string>
+    <string name="office_err_leave_overlaps">That overlaps leave you already have.</string>
+    <string name="office_err_holiday_name_empty">Give the holiday a name.</string>
+    <string name="office_err_holiday_name_long">The name can be at most 60 characters.</string>
+    <string name="office_err_leave_end">The last day can&#8217;t be before the first day.</string>
+    <string name="office_err_leave_long">One block of leave can be at most 366 days.</string>
+    <string name="office_err_note_long">The note can be at most 200 characters.</string>
 </resources>

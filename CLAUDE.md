@@ -115,6 +115,24 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    + `pull` and read the PNG; send taps with `adb -s <id> shell input`; long chained shell commands time out when two
    emulators run (the commands still run, just late), so keep each call short.
 
+14. **Module 4, stage 3 (screens): built and checked live on ONE emulator (as the signed-in owner).** Planner hub card is
+   now enabled. `feature/office/`: `OfficeScreen` (month calendar, my status top / partner's bottom with letter marks
+   O/H/-/L/star, legend, "Free days together" card for the next 60 days, links), day dialog (both people's status; set my
+   one-off Office/Home/Off + note; "Back to my usual"), `PatternScreen` (my usual week, partner's week read-only),
+   `HolidaysScreen` and `LeaveScreen` (add/edit/delete in dialogs, per-kind totals for this year, partner's leave
+   read-only). `OfficeBoard` (domain) answers "status of X on day D", shared free days and leave used; 8 unit tests.
+   `officeBoardFlow` builds it live (partner = the other member name). Live: saved my week (Wed = Home), set a one-day
+   Off + note, reopened it, "Back to my usual", added a day then went back, added/deleted a holiday (star shows for
+   BOTH rows), added/deleted leave (a leave day that is also a holiday counted 0, as designed), no refused writes in
+   the log apart from the one below. NOT seen live: partner's row filled in (partner has no pattern yet), "Free days
+   together" with real stretches, editing an existing holiday/leave, second device. One refused write seen once: a
+   one-day change created and removed within ~10 s during a dropped connection was refused (PERMISSION_DENIED on
+   `officeExceptions`); not reproducible when waiting between the two. Best explanation: delete reached the server
+   before the create, and the old owner check failed on a missing document. Fix (unproven): rules now allow members to
+   delete a missing exception/leave (+2 emulator tests, 174 total); **user must re-publish `firestore.rules`**.
+   Gotchas: `java.time.format.TextStyle` clashes with Compose `TextStyle` (import one with `as`); tiny chip text needs
+   `lineHeight` + `LineHeightStyle(Center, Trim.Both)` or it sits low; the debug APK to install is
+   `app/build/outputs/apk/debug/app-debug.apk` (the copy under `intermediates` is stale).
 13. **Module 4 Office Schedule & Leave, stages 1-2 (domain + data layer): built, NOT yet live.** Domain
    `domain/model/Office.kt`: `WorkMode` (office/home/off), `WeeklyPattern`, `DayException`, `Holiday`, `Leave`/`LeaveKind`
    (annual/sick/other), `DayStatus`/`DayKind`, `OfficeLogic.statusOn` (precedence: one-day exception > holiday > leave >
@@ -125,15 +143,14 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    syncs, `OfficeRepositoryImpl`), rules + 25 emulator tests (`rules-tests/tests/office.test.js`). Everyone reads
    everything; patterns/exceptions/leave are writable only by their owner, holidays by either. Tests: 325 unit, 172
    rules, build + lint clean. **The user must publish the rules before any live test.** Still to do for Module 4:
-   stage 3 UI (weekly pattern editor, month calendar showing both partners, day sheet with exception, holidays list,
-   leave list/form with per-kind totals, shared free days card), stage 4 reminders (e.g. "leave starts tomorrow",
-   optional morning office/home reminder) through `data/notifications/`, then live check on two emulators.
+   stage 4 reminders (e.g. "leave starts tomorrow", optional morning office/home reminder) through
+   `data/notifications/`, then a live check on two emulators (see item 14 for what stage 3 covered).
 
 ### Next (in order)
 - Module 3 Travel Planner is complete (see item 12). Optional follow-ups: edit a template, "uncheck everything",
   settle-up payments, ViewModel/UI tests, a second-device check of everything in Module 3.
-- Module 4 Office Schedule & Leave: stages 3 (UI) and 4 (reminders) remain, see item 13. Manual only, no calendar
-  integration.
+- Module 4 Office Schedule & Leave: stage 4 (reminders) and a two-device check remain, see items 13-14. Manual only,
+  no calendar integration.
 - Module 5 Places, Module 6 Watchlist (+ random picker), Module 7 Subscriptions (cost maths, renewal reminders).
 - **Home dashboard** (currently a placeholder tab) driven by real data, no whole-collection fetches.
 - **Backup/Restore** (SAF, versioned JSON, validation, write `BACKUP_FORMAT.md`), More tab Settings.

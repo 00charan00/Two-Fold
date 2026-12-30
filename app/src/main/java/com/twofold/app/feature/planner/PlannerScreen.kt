@@ -33,6 +33,7 @@ fun PlannerScreen(
     onOpenReminders: () -> Unit,
     onOpenBucket: () -> Unit,
     onOpenTravel: () -> Unit,
+    onOpenOffice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -65,7 +66,12 @@ fun PlannerScreen(
             subtitle = stringResource(R.string.planner_travel_subtitle),
             onClick = onOpenTravel,
         )
-        ModuleCard(Icons.Rounded.EditCalendar, stringResource(R.string.planner_office), stringResource(R.string.planner_not_built), null)
+        ModuleCard(
+            icon = Icons.Rounded.EditCalendar,
+            title = stringResource(R.string.planner_office),
+            subtitle = stringResource(R.string.planner_office_subtitle),
+            onClick = onOpenOffice,
+        )
     }
 }
 

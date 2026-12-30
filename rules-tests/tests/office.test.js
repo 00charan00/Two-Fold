@@ -172,6 +172,11 @@ describe('one-day exceptions', () => {
     await seed(exRef, exId(ALICE), exception(ALICE, '2027-03-10', { updatedAt: Timestamp.now() }));
     await assertFails(getDoc(exRef(dbFor(CAROL), exId(ALICE))));
   });
+
+  it('lets a member delete an exception that is not there (a harmless no-op), but not an outsider', async () => {
+    await assertSucceeds(deleteDoc(exRef(dbFor(ALICE), exId(ALICE, '2027-05-05'))));
+    await assertFails(deleteDoc(exRef(dbFor(CAROL), exId(ALICE, '2027-05-05'))));
+  });
 });
 
 // ------------------------------------------------------------------------------------------ holidays
@@ -253,6 +258,11 @@ describe('leave', () => {
     await assertFails(updateDoc(leaveRef(dbFor(ALICE), 'l1'), { uid: BOB, updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(leaveRef(dbFor(ALICE), 'l1'), { createdAt: Timestamp.fromMillis(1), updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(leaveRef(dbFor(ALICE), 'l1'), { note: 'x', updatedAt: Timestamp.fromMillis(1) }));
+  });
+
+  it('lets a member delete leave that is not there (a harmless no-op), but not an outsider', async () => {
+    await assertSucceeds(deleteDoc(leaveRef(dbFor(ALICE), 'missing')));
+    await assertFails(deleteDoc(leaveRef(dbFor(CAROL), 'missing')));
   });
 
   it('keeps outsiders out', async () => {
