@@ -45,7 +45,7 @@ import java.time.LocalDate
 fun TripsScreen(
     onBack: () -> Unit,
     onAdd: () -> Unit,
-    onEdit: (String) -> Unit,
+    onOpen: (String) -> Unit,
     viewModel: TripsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -99,7 +99,7 @@ fun TripsScreen(
                         today = state.today,
                         myUid = state.myUid,
                         names = state.names,
-                        onClick = { onEdit(trip.id) },
+                        onClick = { onOpen(trip.id) },
                     )
                 }
             }

@@ -33,6 +33,10 @@ import com.twofold.app.feature.planner.PlannerScreen
 import com.twofold.app.feature.reminders.ReminderEditScreen
 import com.twofold.app.feature.reminders.ReminderEditViewModel
 import com.twofold.app.feature.reminders.RemindersScreen
+import com.twofold.app.feature.trips.ItineraryEditScreen
+import com.twofold.app.feature.trips.ItineraryEditViewModel
+import com.twofold.app.feature.trips.TripDetailScreen
+import com.twofold.app.feature.trips.TripDetailViewModel
 import com.twofold.app.feature.trips.TripEditScreen
 import com.twofold.app.feature.trips.TripEditViewModel
 import com.twofold.app.feature.trips.TripsScreen
@@ -46,11 +50,24 @@ private object PlannerRoutes {
     const val BUCKET_EDIT = "planner/bucket/edit?${BucketEditViewModel.ARG_ITEM_ID}={${BucketEditViewModel.ARG_ITEM_ID}}"
     const val TRIPS = "planner/trips"
     const val TRIP_EDIT = "planner/trips/edit?${TripEditViewModel.ARG_TRIP_ID}={${TripEditViewModel.ARG_TRIP_ID}}"
+    const val TRIP_DETAIL = "planner/trip/{${TripDetailViewModel.ARG_TRIP_ID}}"
+    const val ITINERARY_EDIT =
+        "planner/trip/{${ItineraryEditViewModel.ARG_TRIP_ID}}/plan" +
+            "?${ItineraryEditViewModel.ARG_ITEM_ID}={${ItineraryEditViewModel.ARG_ITEM_ID}}" +
+            "&${ItineraryEditViewModel.ARG_DATE}={${ItineraryEditViewModel.ARG_DATE}}"
     const val REMINDERS = "planner/reminders"
     const val REMINDER_EDIT = "planner/reminders/edit?${ReminderEditViewModel.ARG_REMINDER_ID}={${ReminderEditViewModel.ARG_REMINDER_ID}}"
 
     fun bucketEdit(id: String?): String =
         if (id == null) "planner/bucket/edit" else "planner/bucket/edit?${BucketEditViewModel.ARG_ITEM_ID}=$id"
+
+    fun tripDetail(id: String): String = "planner/trip/$id"
+
+    /** A new plan on [date] of the trip. */
+    fun itineraryNew(tripId: String, date: String): String = "planner/trip/$tripId/plan?${ItineraryEditViewModel.ARG_DATE}=$date"
+
+    fun itineraryEdit(tripId: String, itemId: String): String =
+        "planner/trip/$tripId/plan?${ItineraryEditViewModel.ARG_ITEM_ID}=$itemId"
 
     fun tripEdit(id: String?): String =
         if (id == null) "planner/trips/edit" else "planner/trips/edit?${TripEditViewModel.ARG_TRIP_ID}=$id"
@@ -115,8 +132,37 @@ fun TwoFoldApp(
                         TripsScreen(
                             onBack = { navController.popBackStack() },
                             onAdd = { navController.navigate(PlannerRoutes.tripEdit(null)) },
-                            onEdit = { id -> navController.navigate(PlannerRoutes.tripEdit(id)) },
+                            onOpen = { id -> navController.navigate(PlannerRoutes.tripDetail(id)) },
                         )
+                    }
+                    composable(
+                        route = PlannerRoutes.TRIP_DETAIL,
+                        arguments = listOf(navArgument(TripDetailViewModel.ARG_TRIP_ID) { type = NavType.StringType }),
+                    ) {
+                        TripDetailScreen(
+                            onBack = { navController.popBackStack() },
+                            onEditTrip = { id -> navController.navigate(PlannerRoutes.tripEdit(id)) },
+                            onAddItem = { tripId, date -> navController.navigate(PlannerRoutes.itineraryNew(tripId, date.toString())) },
+                            onOpenItem = { tripId, itemId -> navController.navigate(PlannerRoutes.itineraryEdit(tripId, itemId)) },
+                        )
+                    }
+                    composable(
+                        route = PlannerRoutes.ITINERARY_EDIT,
+                        arguments = listOf(
+                            navArgument(ItineraryEditViewModel.ARG_TRIP_ID) { type = NavType.StringType },
+                            navArgument(ItineraryEditViewModel.ARG_ITEM_ID) {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                            navArgument(ItineraryEditViewModel.ARG_DATE) {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                        ),
+                    ) {
+                        ItineraryEditScreen(onClose = { navController.popBackStack() })
                     }
                     composable(
                         route = PlannerRoutes.TRIP_EDIT,

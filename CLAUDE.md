@@ -57,7 +57,7 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    `core/sync/RemoteWrite.kt` (`snapshotFlow`, `retryWithBackoff`, `WriteTracker`); shared form widgets in
    `ui/components/FormFields.kt` (`ClickableField`, `DropdownField`). New modules use `ItemScope`/`ScopeFilter`
    (`domain/model/Scope.kt`); reminders still use their older identical `ReminderScope`.
-8. **Quality:** 170 JVM unit tests, 85 rules tests, build + lint clean at last run. Docs written for all of the above.
+8. **Quality:** 207 JVM unit tests, 102 rules tests, build + lint clean at last run. Docs written for all of the above.
 9. **Module 3 Travel Planner, stage 1 (Trips): done and verified live on the emulator.** Trips are **shared only** (no
    `scope`; the user was told this and did not object). Model/validation/status/ordering in `domain/model/Trip.kt`
    (`TripLogic`, date-only `LocalDate`, max 366 days enforced in the app only), Room v3 table `trips` with migration
@@ -67,15 +67,23 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    delete with confirm), Planner hub card enabled. Rules are published. Live: create, edit (note persisted), delete and
    the year-crossing date pick all worked; "Starts in 6 days" and "8 days" were correct. Not seen on a second device.
    Gotchas learned: `LocalDate.EPOCH` needs API 34 (minSdk is 31) so use `LocalDate.of(1970, 1, 1)`; deleting a trip
-   will NOT cascade to later subcollections (itinerary/packing/expenses) — stage 2+ must delete those too.
+   will NOT cascade on its own, so trip-owned data registers a `TripCascade` (see item 10).
+10. **Module 3 Travel Planner, stage 2 (Itinerary): done and verified live on the emulator.** `couples/{id}/itineraryItems`
+   (flat, with `tripId`; date-only `YYYY-MM-DD`, optional wall-clock `HH:mm`), Room v4 + migration 3->4 (verified
+   against `4.json` and by installing over v3), `ItineraryRepositoryImpl` (also the `TripCascade`), rules + 17 tests
+   (published by the user, live-confirmed), screens: tapping a trip now opens `TripDetailScreen` (summary + one section
+   per day with "Add to this day", items ordered all-day first then by time, "Outside the trip dates" group for items
+   left behind when trip dates shrink); pencil icon opens the trip edit form; `ItineraryEditScreen` (title, place,
+   day picker limited to the trip's days, optional time picker with clear, notes, delete). Live on emulator: created a
+   timed plan, edited it (cleared the time -> "All day"), shrank the trip so the plan fell outside (shown in its own
+   group), deleted the trip (itinerary deleted with it, trip page closed itself, no sync failure reported).
+   Lint gotcha: reading `Locale.getDefault()` inside a composable is a lint ERROR (NonObservableLocale); use
+   `LocalConfiguration.current.locales[0]`.
 
 ### Next (in order)
-- Module 3 Travel Planner, remaining stages: **2 itinerary: data layer done (domain, Room v4 + migration 3->4, sync,
-  repository, `TripCascade` hook, rules + 17 emulator tests, 37 unit tests); NOT yet live: the user must publish the
-  new rules, then build the UI (trip detail screen with a section per day, add/edit item form with date + optional
-  time pickers, items outside the trip dates shown in their own group; tapping a trip should open this detail with an
-  "Edit trip" action instead of going straight to the edit form) and verify on the emulator**, 3 packing lists + templates, 4 budget + expenses (integer minor units, who paid). Each stage: domain + tests,
-  Room migration, sync, rules + tests, UI; user re-publishes rules after each rules change.
+- Module 3 Travel Planner, remaining stages: 3 packing lists + templates (register a `TripCascade` so deleting a trip
+  deletes its packing data), 4 budget + expenses (integer minor units, who paid; also a `TripCascade`). Each stage:
+  domain + tests, Room migration, sync, rules + tests, UI; user re-publishes rules after each rules change.
 - Module 4 Office Schedule & Leave (manual only; weekly patterns, exceptions, holidays, leave, combined calendar,
   shared free-day detection, reminders).
 - Module 5 Places, Module 6 Watchlist (+ random picker), Module 7 Subscriptions (cost maths, renewal reminders).
@@ -89,7 +97,11 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 - Themed (monochrome) launcher icon missing (needs a single-colour vector silhouette; lint warns).
 - Invites cannot be revoked from the UI (rules allow it); "Generate a new code" leaves the old one valid until expiry.
 - Home, Explore, Watchlist tabs and the Office schedule Planner entry are honest placeholders ("not built yet").
-- Trip screens have no view-model or Compose UI tests (the repository, mapping, domain and rules are tested).
+- Trip, trip-page and itinerary screens/view-models have no tests of their own (repositories, mapping, domain logic and
+  rules are tested). `ItineraryEditViewModel` has real logic worth a test (date clamping, load/close paths).
+- Cascade delete of itinerary items was verified live only indirectly (no write failure was reported and the trip
+  page closed); the server-side deletion of the child documents was not inspected in the Firebase console. A child
+  created by the partner but not yet synced to this phone when the trip is deleted would be orphaned (invisible).
 - Firestore SDK's own on-device cache is not cleared on sign-out (documented in SECURITY.md).
 
 ## Checklist for adding a new synced module (follow the Reminders pattern)

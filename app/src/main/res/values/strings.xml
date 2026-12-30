@@ -283,6 +283,34 @@
     <string name="trip_err_too_long">A trip can be at most 366 days long. Check the dates.</string>
     <string name="trip_err_not_found">This trip no longer exists.</string>
 
+    <!-- Travel planner: trip page and itinerary -->
+    <string name="trip_detail_edit">Edit trip</string>
+    <string name="trip_detail_notes">Notes</string>
+    <string name="itinerary_day_heading">Day %1$d · %2$s</string>
+    <string name="itinerary_today">Today</string>
+    <string name="itinerary_add">Add to this day</string>
+    <string name="itinerary_day_empty">Nothing planned yet.</string>
+    <string name="itinerary_all_day">All day</string>
+    <string name="itinerary_outside_title">Outside the trip dates</string>
+    <string name="itinerary_outside_hint">These were planned for days that are no longer part of the trip. Open one to move it to a day of the trip, or delete it.</string>
+    <string name="itinerary_new">New plan</string>
+    <string name="itinerary_edit">Edit plan</string>
+    <string name="itinerary_field_title">What are you doing?</string>
+    <string name="itinerary_field_place">Place (optional)</string>
+    <string name="itinerary_field_date">Day</string>
+    <string name="itinerary_field_time">Time (optional)</string>
+    <string name="itinerary_no_time">All day</string>
+    <string name="itinerary_clear_time">Remove time</string>
+    <string name="itinerary_field_notes">Notes (optional)</string>
+    <string name="itinerary_delete_title">Delete this plan?</string>
+    <string name="itinerary_delete_body">This can\'t be undone. It is deleted for both of you.</string>
+    <string name="itinerary_err_title_empty">Say what you are doing.</string>
+    <string name="itinerary_err_title_long">The title can be at most 120 characters.</string>
+    <string name="itinerary_err_place_long">The place can be at most 120 characters.</string>
+    <string name="itinerary_err_notes_long">The notes can be at most 1000 characters.</string>
+    <string name="itinerary_err_date_outside">Pick a day that is part of the trip.</string>
+    <string name="itinerary_err_not_found">This plan no longer exists.</string>
+
     <!-- Notifications -->
     <string name="notif_channel_reminders">Reminders</string>
     <string name="notif_channel_reminders_description">Notifications for your personal and shared reminders</string>
