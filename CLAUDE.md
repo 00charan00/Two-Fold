@@ -25,6 +25,22 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 
 ## Status
 
+### Where we stopped (read this first)
+- **Last commit pushed: `67a9e76`** (Module 4 stage 3 screens). Everything below is committed; nothing is half-done in the tree.
+- **User action pending:** re-publish `firestore.rules` in the Firebase console (it changed in `67a9e76`: members may delete a
+  missing `officeExceptions`/`leaves` doc). The user said they will do this. Until then the earlier published version
+  works for everything except that edge case.
+- **Module 4 Office Schedule & Leave:** stage 1 domain, stage 2 data layer + rules, stage 3 screens = DONE (items 13-14).
+  **NOT done: stage 4 reminders** ("leave starts tomorrow", optional morning office/home reminder, via
+  `data/notifications/`) and the **two-phone live check** of Module 4 (partner's row, free days together with real
+  data, edit holiday/leave, deleting while the other phone is open).
+- Latest checks: 337 unit tests, 174 rules tests, build + lint clean. Live on one emulator only for Module 4.
+- Test setup: two real test accounts in the user's Firebase project (display names "Sharu" = main emulator, "testc1" =
+  partner); ask the user for credentials, never store them. A second emulator image `Partner_Phone` exists
+  (`-port 5556`); two emulators at once makes this PC very slow, so close the second one when not needed.
+- Test data left in the user's Firebase: the owner account has a saved usual week (Wed = Home) and no holidays/leave
+  /exceptions. The partner has no usual week yet.
+
 ### Done
 1. **Foundation:** package rename, Gradle/version catalog, Hilt, Material 3 theme (light+dark, purple/lavender/blush/cream/gold),
    launcher icon from the user's logo, 5-tab bottom navigation shell (Home, Planner, Explore, Watchlist, More).
@@ -57,7 +73,7 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    `core/sync/RemoteWrite.kt` (`snapshotFlow`, `retryWithBackoff`, `WriteTracker`); shared form widgets in
    `ui/components/FormFields.kt` (`ClickableField`, `DropdownField`). New modules use `ItemScope`/`ScopeFilter`
    (`domain/model/Scope.kt`); reminders still use their older identical `ReminderScope`.
-8. **Quality:** 293 JVM unit tests, 147 rules tests, build + lint clean at last run. Docs written for all of the above.
+8. **Quality:** 337 JVM unit tests, 174 rules tests, build + lint clean at last run (after Module 4 stage 3). Docs written for all of the above.
 9. **Module 3 Travel Planner, stage 1 (Trips): done and verified live on the emulator.** Trips are **shared only** (no
    `scope`; the user was told this and did not object). Model/validation/status/ordering in `domain/model/Trip.kt`
    (`TripLogic`, date-only `LocalDate`, max 366 days enforced in the app only), Room v3 table `trips` with migration
@@ -161,7 +177,9 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 - No instrumented tests yet (Room DAO/migrations, Firestore error-code mapping, Compose UI tests).
 - Themed (monochrome) launcher icon missing (needs a single-colour vector silhouette; lint warns).
 - Invites cannot be revoked from the UI (rules allow it); "Generate a new code" leaves the old one valid until expiry.
-- Home, Explore, Watchlist tabs and the Office schedule Planner entry are honest placeholders ("not built yet").
+- Home, Explore, Watchlist tabs are honest placeholders ("not built yet"). The Office schedule Planner entry is now real.
+- Module 4 has no view-model/UI tests of its own (domain, `OfficeBoard`, repository, rules are tested). Its partner-side
+  display and "free days together" were only verified by unit tests, not live.
 - Trip, trip-page, itinerary and packing screens/view-models have no tests of their own (repositories, mapping, domain logic and
   rules are tested). `ItineraryEditViewModel` has real logic worth a test (date clamping, load/close paths).
 - Cascade delete of itinerary items was verified live only indirectly (no write failure was reported and the trip
