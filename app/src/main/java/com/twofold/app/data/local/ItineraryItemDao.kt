@@ -13,6 +13,10 @@ interface ItineraryItemDao {
     @Query("SELECT * FROM itinerary_items WHERE id = :id")
     suspend fun get(id: String): ItineraryItemEntity?
 
+    /** Every item of one day of a trip, used to place a new item last and to move an item up or down. */
+    @Query("SELECT * FROM itinerary_items WHERE tripId = :tripId AND date = :date")
+    suspend fun listForDay(tripId: String, date: String): List<ItineraryItemEntity>
+
     /** IDs of every item of a trip, used to delete them together with the trip. */
     @Query("SELECT id FROM itinerary_items WHERE tripId = :tripId")
     suspend fun idsForTrip(tripId: String): List<String>

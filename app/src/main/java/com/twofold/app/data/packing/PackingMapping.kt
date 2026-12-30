@@ -5,6 +5,7 @@ import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.FieldValue
 import com.twofold.app.data.local.PackingItemEntity
 import com.twofold.app.data.local.PackingTemplateEntity
+import com.twofold.app.domain.model.PackingCategory
 import com.twofold.app.domain.model.PackingItem
 import com.twofold.app.domain.model.PackingTemplate
 import com.twofold.app.domain.model.TemplateValidation
@@ -15,6 +16,7 @@ internal object PackingFields {
     const val TRIP_ID = "tripId"
     const val NAME = "name"
     const val PACKED = "packed"
+    const val CATEGORY = "category"
     const val CREATED_BY = "createdBy"
     const val CREATED_AT = "createdAt"
     const val UPDATED_AT = "updatedAt"
@@ -34,6 +36,7 @@ internal fun PackingItemEntity.toDomain(): PackingItem = PackingItem(
     tripId = tripId,
     name = name,
     packed = packed,
+    category = PackingCategory.fromKey(category) ?: PackingCategory.OTHER,
     createdBy = createdBy,
     createdAt = Instant.ofEpochMilli(createdAtMs),
     updatedAt = Instant.ofEpochMilli(updatedAtMs),
@@ -57,7 +60,18 @@ internal fun PackingTemplateEntity.toDomain(): PackingTemplate = PackingTemplate
 internal fun packingChanges(old: PackingItemEntity, new: PackingItemEntity): Map<String, Any?> = buildMap {
     if (old.name != new.name) put(PackingFields.NAME, new.name)
     if (old.packed != new.packed) put(PackingFields.PACKED, new.packed)
+    if (old.category != new.category) put(PackingFields.CATEGORY, new.category)
 }
+
+/** The fields of a template that differ between [old] and [new]; only these are sent on update. */
+internal fun templateChanges(old: PackingTemplateEntity, new: PackingTemplateEntity): Map<String, Any?> = buildMap {
+    if (old.name != new.name) put(TemplateFields.NAME, new.name)
+    if (old.itemsText != new.itemsText) put(TemplateFields.ITEMS_TEXT, new.itemsText)
+}
+
+/** Adds the server-assigned update time to a template update. */
+internal fun Map<String, Any?>.toTemplateFirestoreUpdate(): Map<String, Any?> =
+    this + (TemplateFields.UPDATED_AT to FieldValue.serverTimestamp())
 
 /** Adds the server-assigned update time. */
 internal fun Map<String, Any?>.toPackingFirestoreUpdate(): Map<String, Any?> =
@@ -67,6 +81,7 @@ internal fun PackingItemEntity.toFirestoreCreate(): Map<String, Any?> = mapOf(
     PackingFields.TRIP_ID to tripId,
     PackingFields.NAME to name,
     PackingFields.PACKED to packed,
+    PackingFields.CATEGORY to category,
     PackingFields.CREATED_BY to createdBy,
     PackingFields.CREATED_AT to FieldValue.serverTimestamp(),
     PackingFields.UPDATED_AT to FieldValue.serverTimestamp(),
@@ -98,6 +113,8 @@ internal fun DocumentSnapshot.toPackingEntity(coupleId: String, pending: Boolean
         tripId = tripId,
         name = name,
         packed = packed,
+        // Items saved before categories existed have none; they count as "other".
+        category = getString(PackingFields.CATEGORY)?.takeIf { PackingCategory.fromKey(it) != null } ?: PackingCategory.OTHER.key,
         createdBy = getString(PackingFields.CREATED_BY).orEmpty(),
         // Server timestamps are estimated until the server confirms them.
         createdAtMs = millis(PackingFields.CREATED_AT) ?: now,

@@ -10,7 +10,7 @@ import org.junit.Test
 class ExpenseChangesTest {
     private val base = ExpenseEntity(
         id = "e1", coupleId = "c1", tripId = "t1", title = "Dinner", amountMinor = 4550, paidBy = "alice",
-        split = "equal", category = "food", date = "2027-07-02", createdBy = "alice", createdAtMs = 10L,
+        split = "equal", category = "food", date = "2027-07-02", notes = "", createdBy = "alice", createdAtMs = 10L,
         updatedAtMs = 10L, pendingSync = false,
     )
 
@@ -32,12 +32,15 @@ class ExpenseChangesTest {
     fun everyEditableFieldIsSentWhenItChanges() {
         val changes = expenseChanges(
             base,
-            base.copy(title = "Lunch", amountMinor = 1, paidBy = "bob", split = "none", category = "stay", date = "2027-08-01"),
+            base.copy(
+                title = "Lunch", amountMinor = 1, paidBy = "bob", split = "none", category = "stay", date = "2027-08-01",
+                notes = "receipt",
+            ),
         )
         assertEquals(
             setOf(
                 ExpenseFields.TITLE, ExpenseFields.AMOUNT_MINOR, ExpenseFields.PAID_BY, ExpenseFields.SPLIT,
-                ExpenseFields.CATEGORY, ExpenseFields.DATE,
+                ExpenseFields.CATEGORY, ExpenseFields.DATE, ExpenseFields.NOTES,
             ),
             changes.keys,
         )

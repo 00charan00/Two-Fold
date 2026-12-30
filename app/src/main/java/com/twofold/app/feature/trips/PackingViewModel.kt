@@ -5,7 +5,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.twofold.app.R
+import com.twofold.app.domain.model.PackingCategory
+import com.twofold.app.domain.model.PackingEntry
 import com.twofold.app.domain.model.PackingException
+import com.twofold.app.domain.model.PackingGroup
 import com.twofold.app.domain.model.PackingItem
 import com.twofold.app.domain.model.PackingLogic
 import com.twofold.app.domain.model.PackingProgress
@@ -32,8 +35,12 @@ import javax.inject.Inject
 
 data class PackingUiState(
     val tripName: String = "",
-    /** Still to pack first, then packed. */
+    /** Every item, still-to-pack first then packed (what "save as a template" uses). */
     val items: List<PackingItem> = emptyList(),
+    /** The same items split by category (categories with nothing in them left out). */
+    val groups: List<PackingGroup> = emptyList(),
+    /** The category the next added item gets. */
+    val draftCategory: PackingCategory = PackingCategory.OTHER,
     val progress: PackingProgress = PackingProgress(packed = 0, total = 0),
     val templates: List<PackingTemplate> = emptyList(),
     /** What is typed in the "add something" box. */
@@ -48,6 +55,7 @@ data class PackingUiState(
 sealed interface PackingMessage {
     data class FromTemplate(val templateName: String, val added: Int, val skipped: Int) : PackingMessage
     data class SavedTemplate(val name: String) : PackingMessage
+    data class Unchecked(val count: Int) : PackingMessage
     data class Failed(@StringRes val messageRes: Int) : PackingMessage
 }
 
@@ -63,6 +71,7 @@ class PackingViewModel @Inject constructor(
 
     private val draft = MutableStateFlow("")
     private val draftError = MutableStateFlow<Int?>(null)
+    private val draftCategory = MutableStateFlow(PackingCategory.OTHER)
     private val messageChannel = Channel<PackingMessage>(Channel.BUFFERED)
     val messages: Flow<PackingMessage> = messageChannel.receiveAsFlow()
 
@@ -70,15 +79,16 @@ class PackingViewModel @Inject constructor(
         tripRepository.observe(tripId),
         packing.observeForTrip(tripId),
         templates.observeAll(),
-        draft,
-        draftError,
-    ) { trip, items, allTemplates, draftText, draftErrorRes ->
+        combine(draft, draftError, draftCategory) { text, error, category -> Triple(text, error, category) },
+    ) { trip, items, allTemplates, (draftText, draftErrorRes, category) ->
         if (trip == null) {
             PackingUiState(isLoading = false, missing = true)
         } else {
             PackingUiState(
                 tripName = trip.name,
                 items = PackingLogic.ordered(items),
+                groups = PackingLogic.grouped(items),
+                draftCategory = category,
                 progress = PackingLogic.progress(items),
                 templates = allTemplates.sortedBy { it.name.lowercase() },
                 draft = draftText,
@@ -93,6 +103,10 @@ class PackingViewModel @Inject constructor(
         draftError.value = null
     }
 
+    fun onDraftCategoryChange(value: PackingCategory) {
+        draftCategory.value = value
+    }
+
     fun addDraft() {
         val text = draft.value
         PackingValidation.validateName(text)?.let {
@@ -102,7 +116,7 @@ class PackingViewModel @Inject constructor(
         // Clear the box at once so a quick second tap cannot add the same item twice.
         draft.value = ""
         viewModelScope.launch {
-            packing.add(tripId, text).onFailure { fail(it) }
+            packing.add(tripId, text, draftCategory.value).onFailure { fail(it) }
         }
     }
 
@@ -110,8 +124,17 @@ class PackingViewModel @Inject constructor(
         viewModelScope.launch { packing.setPacked(item.id, packed).onFailure { fail(it) } }
     }
 
-    fun rename(item: PackingItem, name: String) {
-        viewModelScope.launch { packing.rename(item.id, name).onFailure { fail(it) } }
+    fun update(item: PackingItem, name: String, category: PackingCategory) {
+        viewModelScope.launch { packing.update(item.id, name, category).onFailure { fail(it) } }
+    }
+
+    /** Puts every packed item back to still-to-pack, so a list can be used again for the next trip. */
+    fun uncheckAll() {
+        viewModelScope.launch {
+            packing.uncheckAll(tripId)
+                .onSuccess { messageChannel.send(PackingMessage.Unchecked(it)) }
+                .onFailure { fail(it) }
+        }
     }
 
     fun delete(item: PackingItem) {
@@ -130,9 +153,9 @@ class PackingViewModel @Inject constructor(
         }
     }
 
-    /** Saves the items on the list (names only, nothing about what is packed) as a new template. */
+    /** Saves the items on the list (names and categories, nothing about what is packed) as a new template. */
     fun saveAsTemplate(name: String) {
-        val items = state.value.items.map { it.name }
+        val items = state.value.items.map { PackingEntry(it.name, it.category) }
         viewModelScope.launch {
             templates.create(name, items)
                 .onSuccess { messageChannel.send(PackingMessage.SavedTemplate(TemplateValidation.normalizeName(name))) }

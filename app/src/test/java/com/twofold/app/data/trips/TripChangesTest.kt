@@ -8,7 +8,7 @@ import org.junit.Test
 class TripChangesTest {
     private val base = TripEntity(
         id = "t1", coupleId = "c1", name = "Summer in Lisbon", destination = "Lisbon",
-        startDate = "2027-07-01", endDate = "2027-07-08", notes = "", createdBy = "alice",
+        startDate = "2027-07-01", endDate = "2027-07-08", notes = "", status = "planning", createdBy = "alice",
         createdAtMs = 10L, updatedAtMs = 10L, pendingSync = false,
     )
 
@@ -22,6 +22,13 @@ class TripChangesTest {
         val changes = tripChanges(base, base.copy(name = "Lisbon", notes = "book the tram"))
         assertEquals(setOf(TripFields.NAME, TripFields.NOTES), changes.keys)
         assertEquals("book the tram", changes[TripFields.NOTES])
+    }
+
+    @Test
+    fun changingTheStatus_sendsOnlyTheStatusKey() {
+        val changes = tripChanges(base, base.copy(status = "cancelled"))
+        assertEquals(setOf(TripFields.STATUS), changes.keys)
+        assertEquals("cancelled", changes[TripFields.STATUS])
     }
 
     @Test

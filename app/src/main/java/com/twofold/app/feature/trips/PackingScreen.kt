@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -53,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
@@ -63,17 +65,22 @@ import androidx.compose.foundation.layout.size
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
+import com.twofold.app.domain.model.PackingCategory
+import com.twofold.app.domain.model.PackingEntry
+import com.twofold.app.domain.model.PackingGroup
 import com.twofold.app.domain.model.PackingItem
 import com.twofold.app.domain.model.PackingTemplate
 import com.twofold.app.domain.model.PackingValidation
 import com.twofold.app.domain.model.TemplateValidation
 import com.twofold.app.domain.model.TemplateValidationError
+import com.twofold.app.ui.components.DropdownField
 
 /** A trip's packing checklist, with templates: add from one, or save this list as one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PackingScreen(
     onBack: () -> Unit,
+    onEditTemplate: (String) -> Unit,
     viewModel: PackingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -81,6 +88,7 @@ fun PackingScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var showTemplates by rememberSaveable { mutableStateOf(false) }
     var showSaveTemplate by rememberSaveable { mutableStateOf(false) }
+    var confirmUncheck by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PackingItem?>(null) }
 
     // The trip was deleted (by your partner, or from its edit screen): there is nothing left to show.
@@ -124,6 +132,14 @@ fun PackingScreen(
                                     showSaveTemplate = true
                                 },
                             )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.packing_uncheck_all)) },
+                                enabled = state.progress.packed > 0,
+                                onClick = {
+                                    menuOpen = false
+                                    confirmUncheck = true
+                                },
+                            )
                         }
                     }
                 },
@@ -142,7 +158,9 @@ fun PackingScreen(
                 AddRow(
                     text = state.draft,
                     errorRes = state.draftErrorRes,
+                    category = state.draftCategory,
                     onChange = viewModel::onDraftChange,
+                    onCategoryChange = viewModel::onDraftCategoryChange,
                     onAdd = viewModel::addDraft,
                 )
             }
@@ -159,12 +177,15 @@ fun PackingScreen(
                     )
                 }
             }
-            items(state.items, key = { it.id }) { item ->
-                PackingRow(
-                    item = item,
-                    onToggle = { viewModel.setPacked(item, !item.packed) },
-                    onClick = { editing = item },
-                )
+            state.groups.forEach { group ->
+                item(key = "header-${group.category.key}") { CategoryHeader(group) }
+                items(group.items, key = { it.id }) { item ->
+                    PackingRow(
+                        item = item,
+                        onToggle = { viewModel.setPacked(item, !item.packed) },
+                        onClick = { editing = item },
+                    )
+                }
             }
         }
     }
@@ -172,8 +193,8 @@ fun PackingScreen(
     editing?.let { item ->
         EditItemDialog(
             item = item,
-            onSave = { name ->
-                viewModel.rename(item, name)
+            onSave = { name, category ->
+                viewModel.update(item, name, category)
                 editing = null
             },
             onDelete = {
@@ -192,13 +213,32 @@ fun PackingScreen(
                 showTemplates = false
             },
             onDelete = viewModel::deleteTemplate,
+            onEdit = {
+                showTemplates = false
+                onEditTemplate(it.id)
+            },
             onDismiss = { showTemplates = false },
+        )
+    }
+
+    if (confirmUncheck) {
+        AlertDialog(
+            onDismissRequest = { confirmUncheck = false },
+            title = { Text(stringResource(R.string.packing_uncheck_title)) },
+            text = { Text(stringResource(R.string.packing_uncheck_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmUncheck = false
+                    viewModel.uncheckAll()
+                }) { Text(stringResource(R.string.packing_uncheck_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmUncheck = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 
     if (showSaveTemplate) {
         SaveTemplateDialog(
-            itemNames = state.items.map { it.name },
+            entries = state.items.map { PackingEntry(it.name, it.category) },
             onSave = { name ->
                 viewModel.saveAsTemplate(name)
                 showSaveTemplate = false
@@ -216,30 +256,68 @@ private fun PackingMessage.text(context: Context): String = when (this) {
         else -> context.getString(R.string.packing_msg_added_skipped, added, templateName, skipped)
     }
     is PackingMessage.SavedTemplate -> context.getString(R.string.packing_msg_saved, name)
+    is PackingMessage.Unchecked -> context.resources.getQuantityString(R.plurals.packing_msg_unchecked, count, count)
     is PackingMessage.Failed -> context.getString(messageRes)
 }
 
 @Composable
-private fun AddRow(text: String, errorRes: Int?, onChange: (String) -> Unit, onAdd: () -> Unit) {
-    Row(
+private fun AddRow(
+    text: String,
+    errorRes: Int?,
+    category: PackingCategory,
+    onChange: (String) -> Unit,
+    onCategoryChange: (PackingCategory) -> Unit,
+    onAdd: () -> Unit,
+) {
+    Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = onChange,
-            label = { Text(stringResource(R.string.packing_add_hint)) },
-            isError = errorRes != null,
-            supportingText = errorRes?.let { { Text(stringResource(it)) } },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onAdd() }),
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = onAdd, modifier = Modifier.padding(top = 8.dp)) {
-            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.packing_add))
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = onChange,
+                label = { Text(stringResource(R.string.packing_add_hint)) },
+                isError = errorRes != null,
+                supportingText = errorRes?.let { { Text(stringResource(it)) } },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onAdd() }),
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onAdd, modifier = Modifier.padding(top = 8.dp)) {
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.packing_add))
+            }
         }
+        DropdownField(
+            label = stringResource(R.string.packing_field_category),
+            value = stringResource(category.labelRes()),
+            options = PackingCategory.entries,
+            optionLabel = { stringResource(it.labelRes()) },
+            onSelect = onCategoryChange,
+        )
+    }
+}
+
+/** "Clothing  2 of 5 packed": one category of the list. */
+@Composable
+private fun CategoryHeader(group: PackingGroup) {
+    val progress = group.progress
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(group.category.labelRes()),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        Text(
+            text = stringResource(R.string.packing_category_progress, progress.packed, progress.total),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -295,25 +373,40 @@ private fun PackingRow(item: PackingItem, onToggle: () -> Unit, onClick: () -> U
 }
 
 @Composable
-private fun EditItemDialog(item: PackingItem, onSave: (String) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+private fun EditItemDialog(
+    item: PackingItem,
+    onSave: (String, PackingCategory) -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     var name by rememberSaveable(item.id) { mutableStateOf(item.name) }
+    var category by rememberSaveable(item.id) { mutableStateOf(item.category) }
     val error = PackingValidation.validateName(name)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.packing_edit_title)) },
         text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.packing_item_name)) },
-                isError = error != null,
-                supportingText = error?.let { { Text(stringResource(it.messageRes())) } },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.packing_item_name)) },
+                    isError = error != null,
+                    supportingText = error?.let { { Text(stringResource(it.messageRes())) } },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                DropdownField(
+                    label = stringResource(R.string.packing_field_category),
+                    value = stringResource(category.labelRes()),
+                    options = PackingCategory.entries,
+                    optionLabel = { stringResource(it.labelRes()) },
+                    onSelect = { category = it },
+                )
+            }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(name) }, enabled = error == null) { Text(stringResource(R.string.common_save)) }
+            TextButton(onClick = { onSave(name, category) }, enabled = error == null) { Text(stringResource(R.string.common_save)) }
         },
         dismissButton = {
             Row {
@@ -331,6 +424,7 @@ private fun TemplatePickerDialog(
     templates: List<PackingTemplate>,
     onPick: (PackingTemplate) -> Unit,
     onDelete: (PackingTemplate) -> Unit,
+    onEdit: (PackingTemplate) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var toDelete by remember { mutableStateOf<PackingTemplate?>(null) }
@@ -355,6 +449,12 @@ private fun TemplatePickerDialog(
                                     ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(onClick = { onEdit(template) }) {
+                                Icon(
+                                    Icons.Rounded.Edit,
+                                    contentDescription = stringResource(R.string.packing_template_edit_cd, template.name),
                                 )
                             }
                             IconButton(onClick = { toDelete = template }) {
@@ -389,9 +489,9 @@ private fun TemplatePickerDialog(
 }
 
 @Composable
-private fun SaveTemplateDialog(itemNames: List<String>, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+private fun SaveTemplateDialog(entries: List<PackingEntry>, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
-    val error = TemplateValidation.validate(name, itemNames)
+    val error = TemplateValidation.validate(name, entries)
     // Don't scold about an empty name before the user has typed anything; do explain a list that cannot be saved.
     val shownError = if (name.isBlank() && error == TemplateValidationError.NameEmpty) null else error
     AlertDialog(
@@ -409,7 +509,7 @@ private fun SaveTemplateDialog(itemNames: List<String>, onSave: (String) -> Unit
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    text = stringResource(R.string.packing_save_template_hint, itemNames.size),
+                    text = stringResource(R.string.packing_save_template_hint, entries.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -21,5 +21,12 @@ interface ItineraryRepository {
     /** Writes only the fields that changed; a no-op edit performs no write. */
     suspend fun update(id: String, edit: ItineraryEdit): Result<Unit>
 
+    /**
+     * Moves an item one place [up] or down among the items of its day that share its time (an all-day item among the
+     * all-day items, a 19:00 item among the 19:00 items). Items at different times keep their time order, so this does
+     * nothing when the item is already first or last of them.
+     */
+    suspend fun move(id: String, up: Boolean): Result<Unit>
+
     suspend fun delete(id: String): Result<Unit>
 }

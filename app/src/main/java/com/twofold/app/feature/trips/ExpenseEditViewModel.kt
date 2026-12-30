@@ -39,6 +39,7 @@ data class ExpenseFormState(
     val split: ExpenseSplit = ExpenseSplit.EQUAL,
     val category: ExpenseCategory = ExpenseCategory.OTHER,
     val date: LocalDate = LocalDate.of(1970, 1, 1),
+    val notes: String = "",
     val currency: String = "USD",
     val myUid: String = "",
     val partnerUid: String? = null,
@@ -96,6 +97,7 @@ class ExpenseEditViewModel @Inject constructor(
                 split = existing?.split ?: ExpenseSplit.EQUAL,
                 category = existing?.category ?: ExpenseCategory.OTHER,
                 date = existing?.date ?: LocalDate.now(clock),
+                notes = existing?.notes.orEmpty(),
                 currency = currency,
                 myUid = space.uid,
                 partnerUid = partner?.key,
@@ -114,6 +116,7 @@ class ExpenseEditViewModel @Inject constructor(
     fun onSplitChange(value: ExpenseSplit) = edit { copy(split = value) }
     fun onCategoryChange(value: ExpenseCategory) = edit { copy(category = value) }
     fun onDateChange(value: LocalDate) = edit { copy(date = value) }
+    fun onNotesChange(value: String) = edit { copy(notes = value) }
 
     private fun edit(change: ExpenseFormState.() -> ExpenseFormState) = _state.update { it.change().copy(errorRes = null) }
 
@@ -132,6 +135,7 @@ class ExpenseEditViewModel @Inject constructor(
             split = form.split,
             category = form.category,
             date = form.date,
+            notes = form.notes,
         )
         ExpenseValidation.validate(edit)?.let { error ->
             _state.update { it.copy(errorRes = error.messageRes()) }

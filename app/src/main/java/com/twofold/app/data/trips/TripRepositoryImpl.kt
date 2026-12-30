@@ -62,6 +62,7 @@ class TripRepositoryImpl @Inject constructor(
             startDate = clean.startDate.toString(),
             endDate = clean.endDate.toString(),
             notes = clean.notes,
+            status = clean.status.key,
             createdBy = space.uid,
             createdAtMs = now,
             updatedAtMs = now,
@@ -83,6 +84,7 @@ class TripRepositoryImpl @Inject constructor(
             startDate = clean.startDate.toString(),
             endDate = clean.endDate.toString(),
             notes = clean.notes,
+            status = clean.status.key,
             updatedAtMs = clock.millis(),
         )
         return save(space, existing, updated)

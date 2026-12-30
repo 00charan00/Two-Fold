@@ -8,6 +8,7 @@ import com.twofold.app.R
 import com.twofold.app.domain.model.TripEdit
 import com.twofold.app.domain.model.TripException
 import com.twofold.app.domain.model.TripLogic
+import com.twofold.app.domain.model.TripStatus
 import com.twofold.app.domain.model.TripValidation
 import com.twofold.app.domain.repository.TripRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +27,7 @@ data class TripFormState(
     val startDate: LocalDate = LocalDate.of(1970, 1, 1),
     val endDate: LocalDate = LocalDate.of(1970, 1, 1),
     val notes: String = "",
+    val status: TripStatus = TripStatus.PLANNING,
     val isNew: Boolean = true,
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
@@ -69,6 +71,7 @@ class TripEditViewModel @Inject constructor(
                     startDate = trip.startDate,
                     endDate = trip.endDate,
                     notes = trip.notes,
+                    status = trip.status,
                     isNew = false,
                     isLoading = false,
                 )
@@ -79,6 +82,7 @@ class TripEditViewModel @Inject constructor(
     fun onNameChange(value: String) = edit { copy(name = value) }
     fun onDestinationChange(value: String) = edit { copy(destination = value) }
     fun onNotesChange(value: String) = edit { copy(notes = value) }
+    fun onStatusChange(value: TripStatus) = edit { copy(status = value) }
 
     /** Moving the start past the end also moves the end, so the dates can't be left in an invalid order. */
     fun onStartDateChange(value: LocalDate) =
@@ -97,6 +101,7 @@ class TripEditViewModel @Inject constructor(
             startDate = form.startDate,
             endDate = form.endDate,
             notes = form.notes,
+            status = form.status,
         )
         TripValidation.validate(edit)?.let { error ->
             _state.update { it.copy(errorRes = error.messageRes()) }

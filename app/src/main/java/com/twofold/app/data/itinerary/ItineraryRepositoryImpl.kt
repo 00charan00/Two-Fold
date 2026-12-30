@@ -10,6 +10,7 @@ import com.twofold.app.data.trips.TripCascade
 import com.twofold.app.domain.model.ItineraryEdit
 import com.twofold.app.domain.model.ItineraryException
 import com.twofold.app.domain.model.ItineraryItem
+import com.twofold.app.domain.model.ItineraryLogic
 import com.twofold.app.domain.model.ItineraryValidation
 import com.twofold.app.domain.repository.ItineraryRepository
 import kotlinx.coroutines.flow.Flow
@@ -58,6 +59,8 @@ class ItineraryRepositoryImpl @Inject constructor(
             title = clean.title,
             place = clean.place,
             notes = clean.notes,
+            endTime = clean.endTime?.toStorageText(),
+            position = lastPositionOn(tripId, clean.date),
             createdBy = space.uid,
             createdAtMs = now,
             updatedAtMs = now,
@@ -82,10 +85,32 @@ class ItineraryRepositoryImpl @Inject constructor(
             title = clean.title,
             place = clean.place,
             notes = clean.notes,
+            endTime = clean.endTime?.toStorageText(),
+            // Moved to another day: it goes last there, like a new item.
+            position = if (existing.date == clean.date.toString()) existing.position else lastPositionOn(existing.tripId, clean.date),
             updatedAtMs = clock.millis(),
         )
         return save(space, existing, updated)
     }
+
+    override suspend fun move(id: String, up: Boolean): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(ItineraryException.NoActiveSpace())
+        val existing = dao.get(id) ?: return Result.failure(ItineraryException.NotFound())
+        val day = dao.listForDay(existing.tripId, existing.date)
+        // Nothing to do when it cannot move that way (already first or last of the items at its time).
+        val moves = ItineraryLogic.move(day.mapNotNull { it.toDomain() }, id, up) ?: return Result.success(Unit)
+        val byId = day.associateBy { it.id }
+        val now = clock.millis()
+        for ((itemId, position) in moves) {
+            val before = byId[itemId] ?: continue
+            save(space, before, before.copy(position = position, updatedAtMs = now)).onFailure { return Result.failure(it) }
+        }
+        return Result.success(Unit)
+    }
+
+    /** The position that puts an item last on [date] of the trip. */
+    private suspend fun lastPositionOn(tripId: String, date: LocalDate): Int =
+        ItineraryLogic.nextPosition(dao.listForDay(tripId, date.toString()).mapNotNull { it.toDomain() })
 
     override suspend fun delete(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(ItineraryException.NoActiveSpace())

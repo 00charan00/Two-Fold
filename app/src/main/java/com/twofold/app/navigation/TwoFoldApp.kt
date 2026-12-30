@@ -48,6 +48,8 @@ import com.twofold.app.feature.trips.ItineraryEditScreen
 import com.twofold.app.feature.trips.ItineraryEditViewModel
 import com.twofold.app.feature.trips.PackingScreen
 import com.twofold.app.feature.trips.PackingViewModel
+import com.twofold.app.feature.trips.TemplateEditScreen
+import com.twofold.app.feature.trips.TemplateEditViewModel
 import com.twofold.app.feature.trips.TripDetailScreen
 import com.twofold.app.feature.trips.TripDetailViewModel
 import com.twofold.app.feature.trips.TripEditScreen
@@ -69,6 +71,7 @@ private object PlannerRoutes {
         "planner/trip/{${ExpenseEditViewModel.ARG_TRIP_ID}}/expense" +
             "?${ExpenseEditViewModel.ARG_EXPENSE_ID}={${ExpenseEditViewModel.ARG_EXPENSE_ID}}"
     const val PACKING = "planner/trip/{${PackingViewModel.ARG_TRIP_ID}}/packing"
+    const val TEMPLATE_EDIT = "planner/template/{${TemplateEditViewModel.ARG_TEMPLATE_ID}}"
     const val ITINERARY_EDIT =
         "planner/trip/{${ItineraryEditViewModel.ARG_TRIP_ID}}/plan" +
             "?${ItineraryEditViewModel.ARG_ITEM_ID}={${ItineraryEditViewModel.ARG_ITEM_ID}}" +
@@ -86,6 +89,8 @@ private object PlannerRoutes {
     fun tripDetail(id: String): String = "planner/trip/$id"
 
     fun packing(tripId: String): String = "planner/trip/$tripId/packing"
+
+    fun templateEdit(templateId: String): String = "planner/template/$templateId"
 
     fun budget(tripId: String): String = "planner/trip/$tripId/budget"
 
@@ -234,7 +239,16 @@ fun TwoFoldApp(
                         route = PlannerRoutes.PACKING,
                         arguments = listOf(navArgument(PackingViewModel.ARG_TRIP_ID) { type = NavType.StringType }),
                     ) {
-                        PackingScreen(onBack = { navController.popBackStack() })
+                        PackingScreen(
+                            onBack = { navController.popBackStack() },
+                            onEditTemplate = { id -> navController.navigate(PlannerRoutes.templateEdit(id)) },
+                        )
+                    }
+                    composable(
+                        route = PlannerRoutes.TEMPLATE_EDIT,
+                        arguments = listOf(navArgument(TemplateEditViewModel.ARG_TEMPLATE_ID) { type = NavType.StringType }),
+                    ) {
+                        TemplateEditScreen(onClose = { navController.popBackStack() })
                     }
                     composable(
                         route = PlannerRoutes.ITINERARY_EDIT,

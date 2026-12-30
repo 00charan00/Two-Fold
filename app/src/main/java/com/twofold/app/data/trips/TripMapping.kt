@@ -5,6 +5,7 @@ import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.FieldValue
 import com.twofold.app.data.local.TripEntity
 import com.twofold.app.domain.model.Trip
+import com.twofold.app.domain.model.TripStatus
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -16,6 +17,7 @@ internal object TripFields {
     const val START_DATE = "startDate"
     const val END_DATE = "endDate"
     const val NOTES = "notes"
+    const val STATUS = "status"
     const val CREATED_BY = "createdBy"
     const val CREATED_AT = "createdAt"
     const val UPDATED_AT = "updatedAt"
@@ -32,6 +34,7 @@ internal fun TripEntity.toDomain(): Trip? {
         startDate = start,
         endDate = end,
         notes = notes,
+        status = TripStatus.fromKey(status) ?: TripStatus.UPCOMING,
         createdBy = createdBy,
         createdAt = Instant.ofEpochMilli(createdAtMs),
         updatedAt = Instant.ofEpochMilli(updatedAtMs),
@@ -49,6 +52,7 @@ internal fun tripChanges(old: TripEntity, new: TripEntity): Map<String, Any?> = 
     if (old.startDate != new.startDate) put(TripFields.START_DATE, new.startDate)
     if (old.endDate != new.endDate) put(TripFields.END_DATE, new.endDate)
     if (old.notes != new.notes) put(TripFields.NOTES, new.notes)
+    if (old.status != new.status) put(TripFields.STATUS, new.status)
 }
 
 /** Adds the server-assigned update time. */
@@ -61,6 +65,7 @@ internal fun TripEntity.toFirestoreCreate(): Map<String, Any?> = mapOf(
     TripFields.START_DATE to startDate,
     TripFields.END_DATE to endDate,
     TripFields.NOTES to notes,
+    TripFields.STATUS to status,
     TripFields.CREATED_BY to createdBy,
     TripFields.CREATED_AT to FieldValue.serverTimestamp(),
     TripFields.UPDATED_AT to FieldValue.serverTimestamp(),
@@ -87,6 +92,8 @@ internal fun DocumentSnapshot.toTripEntity(coupleId: String, pending: Boolean): 
         startDate = start,
         endDate = end,
         notes = getString(TripFields.NOTES).orEmpty(),
+        // Trips saved before statuses existed have none; they count as upcoming (what they showed as).
+        status = getString(TripFields.STATUS)?.takeIf { TripStatus.fromKey(it) != null } ?: TripStatus.UPCOMING.key,
         createdBy = getString(TripFields.CREATED_BY).orEmpty(),
         // Server timestamps are estimated until the server confirms them.
         createdAtMs = millis(TripFields.CREATED_AT) ?: now,

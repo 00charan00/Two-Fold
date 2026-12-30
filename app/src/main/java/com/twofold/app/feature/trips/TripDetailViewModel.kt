@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.twofold.app.domain.model.BudgetStatus
 import com.twofold.app.domain.model.ExpenseLogic
+import com.twofold.app.domain.model.ItineraryItem
 import com.twofold.app.domain.model.ItineraryLogic
 import com.twofold.app.domain.model.Money
 import com.twofold.app.domain.model.PackingLogic
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
 import java.util.Locale
@@ -46,7 +48,7 @@ data class TripDetailUiState(
 class TripDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     tripRepository: TripRepository,
-    itineraryRepository: ItineraryRepository,
+    private val itineraryRepository: ItineraryRepository,
     packingRepository: PackingRepository,
     expenseRepository: ExpenseRepository,
     budgetRepository: BudgetRepository,
@@ -79,6 +81,11 @@ class TripDetailViewModel @Inject constructor(
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TripDetailUiState())
+
+    /** Moves an item one place up or down among the items of its day that share its time. */
+    fun move(item: ItineraryItem, up: Boolean) {
+        viewModelScope.launch { itineraryRepository.move(item.id, up) }
+    }
 
     companion object {
         const val ARG_TRIP_ID = "tripId"

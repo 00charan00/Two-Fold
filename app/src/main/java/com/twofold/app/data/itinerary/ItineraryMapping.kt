@@ -16,6 +16,8 @@ internal object ItineraryFields {
     const val TRIP_ID = "tripId"
     const val DATE = "date"
     const val TIME = "time"
+    const val END_TIME = "endTime"
+    const val POSITION = "position"
     const val TITLE = "title"
     const val PLACE = "place"
     const val NOTES = "notes"
@@ -33,6 +35,7 @@ internal fun LocalTime.toStorageText(): String = timeFormatter.format(this)
 internal fun ItineraryItemEntity.toDomain(): ItineraryItem? {
     val parsedDate = parseDate(date) ?: return null
     val parsedTime = if (time == null) null else parseTime(time) ?: return null
+    val parsedEnd = if (endTime == null) null else parseTime(endTime) ?: return null
     return ItineraryItem(
         id = id,
         tripId = tripId,
@@ -41,6 +44,8 @@ internal fun ItineraryItemEntity.toDomain(): ItineraryItem? {
         title = title,
         place = place,
         notes = notes,
+        endTime = parsedEnd,
+        position = position,
         createdBy = createdBy,
         createdAt = Instant.ofEpochMilli(createdAtMs),
         updatedAt = Instant.ofEpochMilli(updatedAtMs),
@@ -56,6 +61,8 @@ internal fun ItineraryItemEntity.toDomain(): ItineraryItem? {
 internal fun itineraryChanges(old: ItineraryItemEntity, new: ItineraryItemEntity): Map<String, Any?> = buildMap {
     if (old.date != new.date) put(ItineraryFields.DATE, new.date)
     if (old.time != new.time) put(ItineraryFields.TIME, new.time)
+    if (old.endTime != new.endTime) put(ItineraryFields.END_TIME, new.endTime)
+    if (old.position != new.position) put(ItineraryFields.POSITION, new.position)
     if (old.title != new.title) put(ItineraryFields.TITLE, new.title)
     if (old.place != new.place) put(ItineraryFields.PLACE, new.place)
     if (old.notes != new.notes) put(ItineraryFields.NOTES, new.notes)
@@ -69,6 +76,8 @@ internal fun ItineraryItemEntity.toFirestoreCreate(): Map<String, Any?> = mapOf(
     ItineraryFields.TRIP_ID to tripId,
     ItineraryFields.DATE to date,
     ItineraryFields.TIME to time,
+    ItineraryFields.END_TIME to endTime,
+    ItineraryFields.POSITION to position,
     ItineraryFields.TITLE to title,
     ItineraryFields.PLACE to place,
     ItineraryFields.NOTES to notes,
@@ -90,6 +99,10 @@ internal fun DocumentSnapshot.toItineraryEntity(coupleId: String, pending: Boole
     val date = getString(ItineraryFields.DATE)?.takeIf { parseDate(it) != null } ?: return null
     val time = getString(ItineraryFields.TIME)
     if (time != null && parseTime(time) == null) return null
+    // Items saved before end times and positions existed have neither field.
+    val endTime = getString(ItineraryFields.END_TIME)
+    if (endTime != null && parseTime(endTime) == null) return null
+    val position = getLong(ItineraryFields.POSITION)?.toInt() ?: 0
     val now = System.currentTimeMillis()
     return ItineraryItemEntity(
         id = id,
@@ -100,6 +113,8 @@ internal fun DocumentSnapshot.toItineraryEntity(coupleId: String, pending: Boole
         title = title,
         place = getString(ItineraryFields.PLACE).orEmpty(),
         notes = getString(ItineraryFields.NOTES).orEmpty(),
+        endTime = endTime,
+        position = position,
         createdBy = getString(ItineraryFields.CREATED_BY).orEmpty(),
         // Server timestamps are estimated until the server confirms them.
         createdAtMs = millis(ItineraryFields.CREATED_AT) ?: now,

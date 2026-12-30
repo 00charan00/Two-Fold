@@ -9,6 +9,8 @@ import com.twofold.app.data.local.PackingItemDao
 import com.twofold.app.data.local.PackingItemEntity
 import com.twofold.app.data.local.TripDao
 import com.twofold.app.data.local.TripEntity
+import com.twofold.app.domain.model.PackingCategory
+import com.twofold.app.domain.model.PackingEntry
 import com.twofold.app.domain.model.PackingException
 import com.twofold.app.domain.model.PackingValidationError
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -69,6 +71,7 @@ class PackingRepositoryImplTest {
         val updates = mutableListOf<Pair<String, Map<String, Any?>>>()
         val deletes = mutableListOf<String>()
         val bulkDeletes = mutableListOf<List<String>>()
+        val bulkUpdates = mutableListOf<Map<String, Map<String, Any?>>>()
         var failure: Exception? = null
         private fun write() = RemoteWrite { failure?.let { throw it } }
         override fun create(space: ActiveSpace, entity: PackingItemEntity): RemoteWrite = write().also { creates += entity }
@@ -76,6 +79,8 @@ class PackingRepositoryImplTest {
             write().also { bulkCreates += entities }
         override fun update(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite =
             write().also { updates += id to changes }
+        override fun updateAll(space: ActiveSpace, changes: Map<String, Map<String, Any?>>): RemoteWrite =
+            write().also { bulkUpdates += changes }
         override fun delete(space: ActiveSpace, id: String): RemoteWrite = write().also { deletes += id }
         override fun deleteAll(space: ActiveSpace, ids: List<String>): RemoteWrite = write().also { bulkDeletes += ids }
     }
@@ -94,7 +99,8 @@ class PackingRepositoryImplTest {
     private val space = ActiveSpace("couple1", "alice")
     private val trip = TripEntity(
         id = "trip1", coupleId = "couple1", name = "Lisbon", destination = "Lisbon", startDate = "2027-07-01",
-        endDate = "2027-07-03", notes = "", createdBy = "alice", createdAtMs = 0, updatedAtMs = 0, pendingSync = false,
+        endDate = "2027-07-03", notes = "", status = "upcoming", createdBy = "alice", createdAtMs = 0, updatedAtMs = 0,
+        pendingSync = false,
     )
     private val dao = FakeDao()
     private val tripDao = FakeTripDao(trip)
@@ -140,7 +146,7 @@ class PackingRepositoryImplTest {
         val repo = repo()
         repo.add("trip1", "Passport").getOrThrow()
 
-        val added = repo.addMany("trip1", listOf("passport", "Sunscreen", " ", "Towel", "sunscreen", "Hat")).getOrThrow()
+        val added = repo.addMany("trip1", entries("passport", "Sunscreen", " ", "Towel", "sunscreen", "Hat")).getOrThrow()
 
         assertEquals(3, added)
         assertEquals(listOf("Sunscreen", "Towel", "Hat"), remote.bulkCreates.single().map { it.name })
@@ -155,13 +161,13 @@ class PackingRepositoryImplTest {
     fun addMany_withNothingNew_writesNothing() = runTest {
         val repo = repo()
         repo.add("trip1", "Passport").getOrThrow()
-        assertEquals(0, repo.addMany("trip1", listOf("PASSPORT", " ")).getOrThrow())
+        assertEquals(0, repo.addMany("trip1", entries("PASSPORT", " ")).getOrThrow())
         assertTrue(remote.bulkCreates.isEmpty())
     }
 
     @Test
     fun addMany_withATooLongName_failsAndAddsNothing() = runTest {
-        val result = repo().addMany("trip1", listOf("Hat", "x".repeat(81)))
+        val result = repo().addMany("trip1", entries("Hat", "x".repeat(81)))
         assertTrue(result.exceptionOrNull() is PackingException.Invalid)
         assertTrue(dao.rows.value.isEmpty())
         assertTrue(remote.bulkCreates.isEmpty())
@@ -169,7 +175,86 @@ class PackingRepositoryImplTest {
 
     @Test
     fun addMany_forAMissingTrip_fails() = runTest {
-        assertTrue(repo().addMany("nope", listOf("Hat")).exceptionOrNull() is PackingException.TripNotFound)
+        assertTrue(repo().addMany("nope", entries("Hat")).exceptionOrNull() is PackingException.TripNotFound)
+    }
+
+    private fun entries(vararg names: String) = names.map { PackingEntry(it) }
+
+    @Test
+    fun add_keepsTheChosenCategory_andDefaultsToOther() = runTest {
+        val repo = repo()
+        val withCategory = repo.add("trip1", "Charger", PackingCategory.ELECTRONICS).getOrThrow()
+        val plain = repo.add("trip1", "Snacks").getOrThrow()
+        assertEquals("electronics", dao.rows.value.getValue(withCategory).category)
+        assertEquals("other", dao.rows.value.getValue(plain).category)
+    }
+
+    @Test
+    fun addMany_keepsEachEntrysCategory() = runTest {
+        val repo = repo()
+        repo.addMany(
+            "trip1",
+            listOf(PackingEntry("Swimsuit", PackingCategory.CLOTHING), PackingEntry("Sunscreen", PackingCategory.TOILETRIES), PackingEntry("Towel")),
+        ).getOrThrow()
+        val byName = remote.bulkCreates.single().associate { it.name to it.category }
+        assertEquals(mapOf("Swimsuit" to "clothing", "Sunscreen" to "toiletries", "Towel" to "other"), byName)
+    }
+
+    @Test
+    fun update_changesTheCategory_sendingOnlyIt() = runTest {
+        val repo = repo()
+        val id = repo.add("trip1", "Passport").getOrThrow()
+        repo.update(id, "Passport", PackingCategory.DOCUMENTS).getOrThrow()
+        assertEquals("documents", dao.rows.value.getValue(id).category)
+        assertEquals(setOf(PackingFields.CATEGORY), remote.updates.single().second.keys)
+    }
+
+    @Test
+    fun uncheckAll_unpacksEveryPackedItem_inOneBatchedWrite() = runTest {
+        val repo = repo()
+        val a = repo.add("trip1", "A").getOrThrow()
+        val b = repo.add("trip1", "B").getOrThrow()
+        val c = repo.add("trip1", "C").getOrThrow()
+        repo.setPacked(a, true).getOrThrow()
+        repo.setPacked(b, true).getOrThrow()
+        remote.updates.clear()
+
+        val changed = repo.uncheckAll("trip1").getOrThrow()
+
+        assertEquals(2, changed)
+        assertTrue(dao.rows.value.values.none { it.packed })
+        assertTrue("marked pending until the server confirms", dao.rows.value.getValue(a).pendingSync)
+        val batch = remote.bulkUpdates.single()
+        assertEquals(setOf(a, b), batch.keys)
+        assertTrue(batch.values.all { it == mapOf<String, Any?>(PackingFields.PACKED to false) })
+        assertTrue("nothing sent for the item that was never packed", c !in batch.keys)
+        assertTrue(remote.updates.isEmpty())
+    }
+
+    @Test
+    fun uncheckAll_whenNothingIsPacked_writesNothing() = runTest {
+        val repo = repo()
+        repo.add("trip1", "A").getOrThrow()
+        assertEquals(0, repo.uncheckAll("trip1").getOrThrow())
+        assertTrue(remote.bulkUpdates.isEmpty())
+    }
+
+    @Test
+    fun uncheckAll_onlyTouchesThatTrip() = runTest {
+        val repo = repo()
+        val id = repo.add("trip1", "A").getOrThrow()
+        repo.setPacked(id, true).getOrThrow()
+        dao.upsert(dao.rows.value.getValue(id).copy(id = "other", tripId = "trip2", packed = true))
+        repo.uncheckAll("trip1").getOrThrow()
+        assertEquals(true, dao.rows.value.getValue("other").packed)
+    }
+
+    @Test
+    fun uncheckAll_forAMissingTrip_orNoSpace_fails() = runTest {
+        val repo = repo()
+        assertTrue(repo.uncheckAll("nope").exceptionOrNull() is PackingException.TripNotFound)
+        holder.set(null)
+        assertTrue(repo.uncheckAll("trip1").exceptionOrNull() is PackingException.NoActiveSpace)
     }
 
     @Test
@@ -189,17 +274,17 @@ class PackingRepositoryImplTest {
     }
 
     @Test
-    fun rename_sendsOnlyTheName_andValidates() = runTest {
+    fun update_sendsOnlyTheName_andValidates() = runTest {
         val repo = repo()
         val id = repo.add("trip1", "Passport").getOrThrow()
 
-        repo.rename(id, " Passports ").getOrThrow()
+        repo.update(id, " Passports ", PackingCategory.OTHER).getOrThrow()
         assertEquals("Passports", dao.rows.value.getValue(id).name)
         assertEquals(setOf(PackingFields.NAME), remote.updates.single().second.keys)
 
-        assertTrue(repo.rename(id, "  ").exceptionOrNull() is PackingException.Invalid)
+        assertTrue(repo.update(id, "  ", PackingCategory.OTHER).exceptionOrNull() is PackingException.Invalid)
         assertEquals("Passports", dao.rows.value.getValue(id).name)
-        assertTrue(repo.rename("missing", "x").exceptionOrNull() is PackingException.NotFound)
+        assertTrue(repo.update("missing", "x", PackingCategory.OTHER).exceptionOrNull() is PackingException.NotFound)
     }
 
     @Test

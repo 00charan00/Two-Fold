@@ -231,3 +231,63 @@ describe('deleting itinerary items', () => {
     await assertSucceeds(deleteDoc(itemRef(dbFor(BOB), 'i1')));
   });
 });
+
+describe('end time and position', () => {
+  it('accepts an end time later than the start, a null end time, and a position', async () => {
+    const db = dbFor(ALICE);
+    await assertSucceeds(setDoc(itemRef(db, 'a'), item(ALICE, { endTime: '21:00', position: 3 })));
+    await assertSucceeds(setDoc(itemRef(db, 'b'), item(ALICE, { endTime: null, position: 0 })));
+    await assertSucceeds(setDoc(itemRef(db, 'c'), item(ALICE, { time: '00:00', endTime: '23:59', position: 100000 })));
+    await assertSucceeds(setDoc(itemRef(db, 'd'), item(ALICE, { time: null, endTime: null, position: 1 })));
+  });
+
+  it('rejects an end time that is not later than the start, or has no start', async () => {
+    const db = dbFor(ALICE);
+    await assertFails(setDoc(itemRef(db, 'a'), item(ALICE, { endTime: '19:30' })));
+    await assertFails(setDoc(itemRef(db, 'b'), item(ALICE, { endTime: '18:00' })));
+    await assertFails(setDoc(itemRef(db, 'c'), item(ALICE, { time: null, endTime: '20:00' })));
+  });
+
+  it('rejects a badly formed end time or position', async () => {
+    const db = dbFor(ALICE);
+    const bad = [
+      { endTime: '9:00' },
+      { endTime: '21:00:00' },
+      { endTime: '24:00' },
+      { endTime: 2100 },
+      { endTime: Timestamp.now() },
+      { position: -1 },
+      { position: 1.5 },
+      { position: 100001 },
+      { position: 'first' },
+      { position: null },
+    ];
+    for (const [i, overrides] of bad.entries()) {
+      await assertFails(setDoc(itemRef(db, `bad${i}`), item(ALICE, { endTime: null, position: 0, ...overrides })));
+    }
+  });
+
+  it('lets either partner move an item (change position) and set or clear its end time', async () => {
+    await seed('i1', ALICE, { endTime: null, position: 0 });
+    await assertSucceeds(updateDoc(itemRef(dbFor(BOB), 'i1'), { position: 2, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(itemRef(dbFor(BOB), 'i1'), { endTime: '20:45', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(itemRef(dbFor(ALICE), 'i1'), { endTime: null, updatedAt: serverTimestamp() }));
+  });
+
+  it('rejects clearing the start time while an end time is still set', async () => {
+    await seed('i1', ALICE, { endTime: '21:00', position: 0 });
+    await assertFails(updateDoc(itemRef(dbFor(ALICE), 'i1'), { time: null, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(itemRef(dbFor(ALICE), 'i1'), { time: null, endTime: null, updatedAt: serverTimestamp() }));
+  });
+
+  it('lets a partner edit an item saved before end times and positions existed', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(itemRef(ctx.firestore(), 'old'), {
+        tripId: TRIP, date: '2027-07-02', time: '19:30', title: 'Dinner', place: '', notes: '',
+        createdBy: ALICE, createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+      });
+    });
+    await assertSucceeds(updateDoc(itemRef(dbFor(BOB), 'old'), { title: 'Late dinner', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(itemRef(dbFor(BOB), 'old'), { endTime: '21:00', position: 1, updatedAt: serverTimestamp() }));
+  });
+});

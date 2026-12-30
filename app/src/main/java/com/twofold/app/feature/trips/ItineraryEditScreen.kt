@@ -64,6 +64,7 @@ fun ItineraryEditScreen(
     val form by viewModel.state.collectAsStateWithLifecycle()
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    var showEndTimePicker by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(form.finished) { if (form.finished) onClose() }
@@ -133,6 +134,21 @@ fun ItineraryEditScreen(
                     }
                 }
             }
+            if (form.time != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ClickableField(
+                        label = stringResource(R.string.itinerary_field_end_time),
+                        value = form.endTime?.formatClock() ?: stringResource(R.string.itinerary_no_end_time),
+                        onClick = { showEndTimePicker = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (form.endTime != null) {
+                        IconButton(onClick = { viewModel.onEndTimeChange(null) }) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.itinerary_clear_end_time))
+                        }
+                    }
+                }
+            }
             OutlinedTextField(
                 value = form.notes,
                 onValueChange = viewModel::onNotesChange,
@@ -188,6 +204,20 @@ fun ItineraryEditScreen(
                 showTimePicker = false
             },
             onDismiss = { showTimePicker = false },
+        )
+    }
+
+    if (showEndTimePicker) {
+        // Start the picker an hour after the start time (unless that runs past midnight).
+        val start = form.time
+        val suggested = start?.plusHours(1)?.takeIf { it.isAfter(start) }
+        TimePickerDialog(
+            initial = form.endTime ?: suggested ?: LocalTime.of(12, 0),
+            onPick = {
+                viewModel.onEndTimeChange(it)
+                showEndTimePicker = false
+            },
+            onDismiss = { showEndTimePicker = false },
         )
     }
 

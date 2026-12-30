@@ -1,6 +1,7 @@
 package com.twofold.app.feature.trips
 
 import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -45,23 +46,50 @@ internal fun tripDatesLabel(trip: Trip): String =
 internal fun tripDurationLabel(trip: Trip): String =
     pluralStringResource(R.plurals.trip_duration_days, trip.durationDays, trip.durationDays)
 
-/** "Starts in 12 days", "Starts tomorrow", "Day 2 of 5" or "Ended", relative to [today]. */
+/** The status name: "Planning", "Upcoming", "Ongoing", "Completed" or "Cancelled". */
+@StringRes
+internal fun TripStatus.labelRes(): Int = when (this) {
+    TripStatus.PLANNING -> R.string.trip_status_planning
+    TripStatus.UPCOMING -> R.string.trip_status_upcoming
+    TripStatus.ONGOING -> R.string.trip_status_ongoing
+    TripStatus.COMPLETED -> R.string.trip_status_completed
+    TripStatus.CANCELLED -> R.string.trip_status_cancelled
+}
+
+/** The order the statuses are offered in when editing a trip: the life of a trip, then cancelled. */
+internal fun TripStatus.statusPickerOrder(): Int = when (this) {
+    TripStatus.PLANNING -> 0
+    TripStatus.UPCOMING -> 1
+    TripStatus.ONGOING -> 2
+    TripStatus.COMPLETED -> 3
+    TripStatus.CANCELLED -> 4
+}
+
+/**
+ * The status name followed by timing: "Upcoming · Starts in 12 days", "Ongoing · Day 2 of 5", "Completed", "Cancelled".
+ * Relative to [today].
+ */
 @Composable
-internal fun tripStatusLabel(trip: Trip, today: LocalDate): String = when (TripLogic.status(trip, today)) {
-    TripStatus.ONGOING -> stringResource(
-        R.string.trip_status_ongoing_day,
-        TripLogic.dayNumber(trip, today) ?: 1,
-        trip.durationDays,
-    )
-    TripStatus.UPCOMING -> {
-        val days = TripLogic.daysUntilStart(trip, today)
-        if (days == 1) {
-            stringResource(R.string.trip_status_tomorrow)
-        } else {
-            pluralStringResource(R.plurals.trip_status_in_days, days, days)
+internal fun tripStatusLabel(trip: Trip, today: LocalDate): String {
+    val status = TripLogic.status(trip, today)
+    val name = stringResource(status.labelRes())
+    val timing = when (status) {
+        TripStatus.ONGOING -> stringResource(
+            R.string.trip_status_ongoing_day,
+            TripLogic.dayNumber(trip, today) ?: 1,
+            trip.durationDays,
+        )
+        TripStatus.UPCOMING, TripStatus.PLANNING -> {
+            val days = TripLogic.daysUntilStart(trip, today)
+            if (days == 1) {
+                stringResource(R.string.trip_status_tomorrow)
+            } else {
+                pluralStringResource(R.plurals.trip_status_in_days, days, days)
+            }
         }
+        TripStatus.COMPLETED, TripStatus.CANCELLED -> null
     }
-    TripStatus.PAST -> stringResource(R.string.trip_status_ended)
+    return if (timing == null) name else stringResource(R.string.trip_status_with_timing, name, timing)
 }
 
 internal fun TripValidationError.messageRes(): Int = when (this) {
@@ -80,4 +108,6 @@ internal fun ItineraryValidationError.messageRes(): Int = when (this) {
     ItineraryValidationError.PlaceTooLong -> R.string.itinerary_err_place_long
     ItineraryValidationError.NotesTooLong -> R.string.itinerary_err_notes_long
     ItineraryValidationError.DateOutsideTrip -> R.string.itinerary_err_date_outside
+    ItineraryValidationError.EndWithoutStart -> R.string.itinerary_err_end_without_start
+    ItineraryValidationError.EndNotAfterStart -> R.string.itinerary_err_end_not_after
 }

@@ -48,14 +48,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.domain.model.BudgetStatus
 import com.twofold.app.domain.model.Expense
+import com.twofold.app.domain.model.ExpenseLogic
 import com.twofold.app.domain.model.ExpenseSplit
 import com.twofold.app.domain.model.Money
 
@@ -119,6 +124,9 @@ fun BudgetScreen(
                 item(key = "balance") {
                     BalanceCard(state.balanceMinor, state.partnerName.orEmpty(), state.currency)
                 }
+            }
+            if (state.breakdown.isNotEmpty()) {
+                item(key = "breakdown") { BreakdownCard(state.breakdown, state.currency) }
             }
             if (state.expenses.isEmpty()) {
                 item(key = "empty") {
@@ -210,6 +218,40 @@ private fun SummaryCard(status: BudgetStatus, currency: String, onSetBudget: () 
     }
 }
 
+/** "Where the money went": each category with its amount, its share of the total and a bar. */
+@Composable
+private fun BreakdownCard(breakdown: List<ExpenseLogic.CategoryShare>, currency: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(R.string.budget_breakdown_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            breakdown.forEach { share ->
+                val label = categoryLabel(share.category)
+                val summary = stringResource(R.string.budget_breakdown_line, label, moneyText(share.amountMinor, currency), share.percent)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = summary },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text(
+                            text = stringResource(R.string.budget_breakdown_amount, moneyText(share.amountMinor, currency), share.percent),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    LinearProgressIndicator(progress = { share.percent / 100f }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun BalanceCard(balanceMinor: Long, partnerName: String, currency: String) {
     val text = when {
@@ -260,6 +302,15 @@ private fun ExpenseRow(expense: Expense, currency: String, paidByText: String, o
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (expense.notes.isNotBlank()) {
+                    Text(
+                        text = expense.notes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             Text(
                 text = moneyText(expense.amountMinor, currency),

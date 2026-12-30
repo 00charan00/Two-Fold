@@ -18,6 +18,13 @@ data class ItineraryItem(
     val title: String,
     val place: String,
     val notes: String,
+    /** When it ends, always after [time]; null when there is no end time (and always null for an all-day item). */
+    val endTime: LocalTime? = null,
+    /**
+     * Order among items that share the same [time] (all-day items, or two things at 19:00). Items with different times
+     * are ordered by time, so this only decides ties. Items saved before this existed all have 0.
+     */
+    val position: Int = 0,
     val createdBy: String,
     val createdAt: Instant,
     val updatedAt: Instant,
@@ -32,6 +39,7 @@ data class ItineraryEdit(
     val title: String,
     val place: String = "",
     val notes: String = "",
+    val endTime: LocalTime? = null,
 )
 
 enum class ItineraryValidationError {
@@ -40,6 +48,12 @@ enum class ItineraryValidationError {
     PlaceTooLong,
     NotesTooLong,
     DateOutsideTrip,
+
+    /** An end time needs a start time. */
+    EndWithoutStart,
+
+    /** The end time must be later than the start time (an item does not run past midnight). */
+    EndNotAfterStart,
 }
 
 object ItineraryValidation {
@@ -57,6 +71,8 @@ object ItineraryValidation {
         edit.place.trim().length > MAX_PLACE -> ItineraryValidationError.PlaceTooLong
         edit.notes.trim().length > MAX_NOTES -> ItineraryValidationError.NotesTooLong
         edit.date.isBefore(tripStart) || edit.date.isAfter(tripEnd) -> ItineraryValidationError.DateOutsideTrip
+        edit.endTime != null && edit.time == null -> ItineraryValidationError.EndWithoutStart
+        edit.endTime != null && !edit.endTime.isAfter(edit.time) -> ItineraryValidationError.EndNotAfterStart
         else -> null
     }
 
@@ -85,13 +101,45 @@ data class DayPlan(val date: LocalDate, val dayNumber: Int, val items: List<Itin
 data class Schedule(val days: List<DayPlan>, val outsideTrip: List<ItineraryItem>)
 
 object ItineraryLogic {
-    /** Items with no time first (all-day), then by time of day; ties keep creation order, then id, so it is stable. */
+    /**
+     * Items with no time first (all-day), then by time of day. Items that share a time follow the order the couple gave
+     * them ([ItineraryItem.position]), then creation order, then id, so the order is stable.
+     */
     fun ordered(items: List<ItineraryItem>): List<ItineraryItem> = items.sortedWith(
         compareBy<ItineraryItem> { it.time != null }
             .thenBy { it.time }
+            .thenBy { it.position }
             .thenBy { it.createdAt }
             .thenBy { it.id },
     )
+
+    /** Where an item added to a day goes: after everything already on that day (the highest position plus one). */
+    fun nextPosition(itemsOnDay: List<ItineraryItem>): Int = (itemsOnDay.maxOfOrNull { it.position } ?: -1) + 1
+
+    /**
+     * The new positions after moving [id] one place [up] or down among the items of its day that share its time, or null
+     * when it cannot move that way (it is already first or last of them, or nothing else shares its time). Items at
+     * different times are never swapped: their order is their time. Only the entries whose position actually changes
+     * are returned (id to new position); the group is renumbered 0, 1, 2... so ties between old items are settled too.
+     */
+    fun move(itemsOnDay: List<ItineraryItem>, id: String, up: Boolean): List<Pair<String, Int>>? {
+        val ordered = ordered(itemsOnDay)
+        val item = ordered.firstOrNull { it.id == id } ?: return null
+        val group = ordered.filter { it.time == item.time }
+        val index = group.indexOfFirst { it.id == id }
+        val target = if (up) index - 1 else index + 1
+        if (target !in group.indices) return null
+        val reordered = group.toMutableList().apply {
+            val moved = removeAt(index)
+            add(target, moved)
+        }
+        return reordered.mapIndexedNotNull { newPosition, entry ->
+            if (entry.position != newPosition) entry.id to newPosition else null
+        }
+    }
+
+    /** True when [id] can move [up] or down among the items that share its time (see [move]). */
+    fun canMove(itemsOnDay: List<ItineraryItem>, id: String, up: Boolean): Boolean = move(itemsOnDay, id, up) != null
 
     /** Every day of [trip] (even empty ones, so the user can add to them) plus any stray items. */
     fun schedule(trip: Trip, items: List<ItineraryItem>): Schedule {

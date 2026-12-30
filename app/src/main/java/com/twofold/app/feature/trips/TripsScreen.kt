@@ -37,6 +37,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.domain.model.Trip
+import com.twofold.app.domain.model.TripLogic
 import com.twofold.app.domain.model.TripStatus
 import java.time.LocalDate
 
@@ -110,7 +111,9 @@ fun TripsScreen(
 private fun sectionTitle(status: TripStatus): Int = when (status) {
     TripStatus.ONGOING -> R.string.trips_section_ongoing
     TripStatus.UPCOMING -> R.string.trips_section_upcoming
-    TripStatus.PAST -> R.string.trips_section_past
+    TripStatus.PLANNING -> R.string.trips_section_planning
+    TripStatus.COMPLETED -> R.string.trips_section_completed
+    TripStatus.CANCELLED -> R.string.trips_section_cancelled
 }
 
 @Composable
@@ -121,7 +124,8 @@ private fun TripCard(
     names: Map<String, String>,
     onClick: () -> Unit,
 ) {
-    val isPast = trip.endDate.isBefore(today)
+    val status = TripLogic.status(trip, today)
+    val isPast = status == TripStatus.COMPLETED || status == TripStatus.CANCELLED
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),

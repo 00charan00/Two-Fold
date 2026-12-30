@@ -160,6 +160,17 @@ class ExpensesModelTest {
     }
 
     @Test
+    fun notes_areOptional_andLimitedToFiveHundredCharacters() {
+        val base = edit()
+        assertNull(ExpenseValidation.validate(base.copy(notes = "")))
+        assertNull(ExpenseValidation.validate(base.copy(notes = "x".repeat(500))))
+        assertEquals(ExpenseValidationError.NotesTooLong, ExpenseValidation.validate(base.copy(notes = "x".repeat(501))))
+        // Spaces around the note do not count against the limit, and are removed when it is saved.
+        assertNull(ExpenseValidation.validate(base.copy(notes = "  " + "x".repeat(500) + "  ")))
+        assertEquals("receipt in bag", ExpenseValidation.normalize(base.copy(notes = "  receipt in bag ")).notes)
+    }
+
+    @Test
     fun budget_needsARealCurrency_andAPositiveBudgetOrNone() {
         assertNull(BudgetValidation.validate(BudgetEdit("EUR", 150_000)))
         assertNull(BudgetValidation.validate(BudgetEdit("EUR", null)))
@@ -195,6 +206,48 @@ class ExpensesModelTest {
         assertEquals(7000L, ExpenseLogic.total(list))
         assertEquals(mapOf(ExpenseCategory.FOOD to 2000L, ExpenseCategory.STAY to 5000L), ExpenseLogic.byCategory(list))
         assertEquals(0L, ExpenseLogic.total(emptyList()))
+    }
+
+    @Test
+    fun breakdown_listsEachCategoryBiggestFirst_withItsShareOfTheTotal() {
+        val list = listOf(
+            expense("a", 2500, category = ExpenseCategory.FOOD),
+            expense("b", 5000, category = ExpenseCategory.STAY),
+            expense("c", 2500, category = ExpenseCategory.TRANSPORT),
+        )
+        val breakdown = ExpenseLogic.breakdown(list)
+        assertEquals(listOf(ExpenseCategory.STAY, ExpenseCategory.FOOD, ExpenseCategory.TRANSPORT), breakdown.map { it.category })
+        assertEquals(listOf(5000L, 2500L, 2500L), breakdown.map { it.amountMinor })
+        assertEquals(listOf(50, 25, 25), breakdown.map { it.percent })
+    }
+
+    @Test
+    fun breakdown_addsUpExpensesOfTheSameCategory_andSkipsEmptyOnes() {
+        val list = listOf(
+            expense("a", 1000, category = ExpenseCategory.FOOD),
+            expense("b", 1000, category = ExpenseCategory.FOOD),
+        )
+        val breakdown = ExpenseLogic.breakdown(list)
+        assertEquals(1, breakdown.size)
+        assertEquals(2000L, breakdown.single().amountMinor)
+        assertEquals(100, breakdown.single().percent)
+    }
+
+    @Test
+    fun breakdown_breaksTiesInTheBuiltInCategoryOrder_andRoundsPercentages() {
+        val list = listOf(
+            expense("a", 1, category = ExpenseCategory.SHOPPING),
+            expense("b", 1, category = ExpenseCategory.FOOD),
+            expense("c", 1, category = ExpenseCategory.STAY),
+        )
+        val breakdown = ExpenseLogic.breakdown(list)
+        assertEquals(listOf(ExpenseCategory.FOOD, ExpenseCategory.STAY, ExpenseCategory.SHOPPING), breakdown.map { it.category })
+        assertEquals(listOf(33, 33, 33), breakdown.map { it.percent }) // each is one third of the total
+    }
+
+    @Test
+    fun breakdown_ofNothingIsEmpty() {
+        assertTrue(ExpenseLogic.breakdown(emptyList()).isEmpty())
     }
 
     @Test

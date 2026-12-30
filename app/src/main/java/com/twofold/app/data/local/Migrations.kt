@@ -156,7 +156,22 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
+/**
+ * v9 -> v10: the Travel Planner gaps. Trips get a chosen status (older trips read as upcoming, what they showed as),
+ * itinerary items get an end time and a position among items at the same time, packing items get a category (older
+ * ones are "other") and expenses get notes. Nothing is deleted or rewritten.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `trips` ADD COLUMN `status` TEXT NOT NULL DEFAULT 'upcoming'")
+        db.execSQL("ALTER TABLE `itinerary_items` ADD COLUMN `endTime` TEXT")
+        db.execSQL("ALTER TABLE `itinerary_items` ADD COLUMN `position` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `packing_items` ADD COLUMN `category` TEXT NOT NULL DEFAULT 'other'")
+        db.execSQL("ALTER TABLE `expenses` ADD COLUMN `notes` TEXT NOT NULL DEFAULT ''")
+    }
+}
+
 val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
-    MIGRATION_8_9,
+    MIGRATION_8_9, MIGRATION_9_10,
 )

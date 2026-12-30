@@ -7,6 +7,8 @@ import com.twofold.app.data.local.PackingItemDao
 import com.twofold.app.data.local.PackingItemEntity
 import com.twofold.app.data.local.TripDao
 import com.twofold.app.data.trips.TripCascade
+import com.twofold.app.domain.model.PackingCategory
+import com.twofold.app.domain.model.PackingEntry
 import com.twofold.app.domain.model.PackingException
 import com.twofold.app.domain.model.PackingItem
 import com.twofold.app.domain.model.PackingLogic
@@ -38,27 +40,27 @@ class PackingRepositoryImpl @Inject constructor(
     override fun observeForTrip(tripId: String): Flow<List<PackingItem>> =
         dao.observeForTrip(tripId).map { rows -> rows.map { it.toDomain() } }
 
-    override suspend fun add(tripId: String, name: String): Result<String> {
+    override suspend fun add(tripId: String, name: String, category: PackingCategory): Result<String> {
         val space = holder.space.value ?: return Result.failure(PackingException.NoActiveSpace())
         tripDao.get(tripId) ?: return Result.failure(PackingException.TripNotFound())
         PackingValidation.validateName(name)?.let { return Result.failure(PackingException.Invalid(it)) }
-        val entity = newEntity(space, tripId, PackingValidation.clean(name), clock.millis())
+        val entity = newEntity(space, tripId, PackingValidation.clean(name), category, clock.millis())
         dao.upsert(entity)
         tracker.track(remote.create(space, entity))
         return Result.success(entity.id)
     }
 
-    override suspend fun addMany(tripId: String, names: List<String>): Result<Int> {
+    override suspend fun addMany(tripId: String, entries: List<PackingEntry>): Result<Int> {
         val space = holder.space.value ?: return Result.failure(PackingException.NoActiveSpace())
         tripDao.get(tripId) ?: return Result.failure(PackingException.TripNotFound())
-        val toAdd = PackingLogic.namesToAdd(dao.listForTrip(tripId).map { it.name }, names)
-        toAdd.forEach { name ->
-            PackingValidation.validateName(name)?.let { return Result.failure(PackingException.Invalid(it)) }
+        val toAdd = PackingLogic.entriesToAdd(dao.listForTrip(tripId).map { it.name }, entries)
+        toAdd.forEach { entry ->
+            PackingValidation.validateName(entry.name)?.let { return Result.failure(PackingException.Invalid(it)) }
         }
         if (toAdd.isEmpty()) return Result.success(0)
         // One millisecond apart so the list keeps the order the names were given in.
         val now = clock.millis()
-        val entities = toAdd.mapIndexed { index, name -> newEntity(space, tripId, name, now + index) }
+        val entities = toAdd.mapIndexed { index, entry -> newEntity(space, tripId, entry.name, entry.category, now + index) }
         dao.upsertAll(entities)
         tracker.track(remote.createAll(space, entities))
         return Result.success(entities.size)
@@ -70,11 +72,26 @@ class PackingRepositoryImpl @Inject constructor(
         return save(space, existing, existing.copy(packed = packed, updatedAtMs = clock.millis()))
     }
 
-    override suspend fun rename(id: String, name: String): Result<Unit> {
+    override suspend fun update(id: String, name: String, category: PackingCategory): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(PackingException.NoActiveSpace())
         PackingValidation.validateName(name)?.let { return Result.failure(PackingException.Invalid(it)) }
         val existing = dao.get(id) ?: return Result.failure(PackingException.NotFound())
-        return save(space, existing, existing.copy(name = PackingValidation.clean(name), updatedAtMs = clock.millis()))
+        return save(
+            space,
+            existing,
+            existing.copy(name = PackingValidation.clean(name), category = category.key, updatedAtMs = clock.millis()),
+        )
+    }
+
+    override suspend fun uncheckAll(tripId: String): Result<Int> {
+        val space = holder.space.value ?: return Result.failure(PackingException.NoActiveSpace())
+        tripDao.get(tripId) ?: return Result.failure(PackingException.TripNotFound())
+        val packed = dao.listForTrip(tripId).filter { it.packed }
+        if (packed.isEmpty()) return Result.success(0)
+        val now = clock.millis()
+        dao.upsertAll(packed.map { it.copy(packed = false, updatedAtMs = now, pendingSync = true) })
+        tracker.track(remote.updateAll(space, packed.associate { it.id to mapOf<String, Any?>(PackingFields.PACKED to false) }))
+        return Result.success(packed.size)
     }
 
     override suspend fun delete(id: String): Result<Unit> {
@@ -92,12 +109,19 @@ class PackingRepositoryImpl @Inject constructor(
         tracker.track(remote.deleteAll(space, ids))
     }
 
-    private fun newEntity(space: ActiveSpace, tripId: String, name: String, createdAtMs: Long) = PackingItemEntity(
+    private fun newEntity(
+        space: ActiveSpace,
+        tripId: String,
+        name: String,
+        category: PackingCategory,
+        createdAtMs: Long,
+    ) = PackingItemEntity(
         id = UUID.randomUUID().toString(),
         coupleId = space.coupleId,
         tripId = tripId,
         name = name,
         packed = false,
+        category = category.key,
         createdBy = space.uid,
         createdAtMs = createdAtMs,
         updatedAtMs = createdAtMs,

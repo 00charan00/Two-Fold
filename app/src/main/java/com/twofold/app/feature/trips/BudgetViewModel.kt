@@ -34,6 +34,8 @@ data class BudgetUiState(
     val status: BudgetStatus = BudgetStatus(spentMinor = 0, budgetMinor = null),
     /** Newest first. */
     val expenses: List<Expense> = emptyList(),
+    /** Where the money went: each category that has spending, biggest first, with its share of the total. */
+    val breakdown: List<ExpenseLogic.CategoryShare> = emptyList(),
     /**
      * From my point of view: positive means my partner owes me, negative means I owe my partner, zero means square.
      * Only equally split expenses count.
@@ -82,6 +84,7 @@ class BudgetViewModel @Inject constructor(
                 currency = budget?.currency ?: Money.suggestedCurrency(Locale.getDefault()),
                 status = ExpenseLogic.status(list, budget?.budgetMinor),
                 expenses = ExpenseLogic.ordered(list),
+                breakdown = ExpenseLogic.breakdown(list),
                 balanceMinor = if (me == null) 0 else ExpenseLogic.balanceFor(me, list),
                 partnerName = names.entries.firstOrNull { it.key != me }?.value,
                 myUid = me,

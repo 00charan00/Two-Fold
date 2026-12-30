@@ -15,6 +15,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 
 const ALICE = 'alice';
@@ -224,7 +225,7 @@ describe('packing templates', () => {
       { name: 'x'.repeat(61) },
       { name: 5 },
       { itemsText: '' },
-      { itemsText: 'x'.repeat(8201) },
+      { itemsText: 'x'.repeat(10001) },
       { itemsText: ['Sunscreen', 'Towel'] },
       { itemsText: null },
       { extraField: true },
@@ -236,7 +237,7 @@ describe('packing templates', () => {
 
   it('accepts the documented boundary values', async () => {
     const db = dbFor(ALICE);
-    await assertSucceeds(setDoc(tplRef(db, 'ok1'), template(ALICE, { name: 'n'.repeat(60), itemsText: 'x'.repeat(8200) })));
+    await assertSucceeds(setDoc(tplRef(db, 'ok1'), template(ALICE, { name: 'n'.repeat(60), itemsText: 'x'.repeat(10000) })));
     await assertSucceeds(setDoc(tplRef(db, 'ok2'), template(ALICE, { name: 'a', itemsText: 'b' })));
   });
 
@@ -262,5 +263,56 @@ describe('packing templates', () => {
     await seedTemplate('t1', ALICE);
     await assertFails(deleteDoc(tplRef(dbFor(CAROL), 't1')));
     await assertSucceeds(deleteDoc(tplRef(dbFor(BOB), 't1')));
+  });
+
+  it('lets a template hold categorised items and be edited by either partner', async () => {
+    await seedTemplate('t1', ALICE);
+    await assertSucceeds(updateDoc(tplRef(dbFor(BOB), 't1'), {
+      name: 'Beach trip', itemsText: 'clothing|Swimsuit\ntoiletries|Sunscreen\nTowel', updatedAt: serverTimestamp(),
+    }));
+  });
+});
+
+describe('packing item categories', () => {
+  it('accepts every category', async () => {
+    const db = dbFor(ALICE);
+    for (const category of ['clothing', 'toiletries', 'electronics', 'documents', 'medicines', 'accessories', 'other']) {
+      await assertSucceeds(setDoc(itemRef(db, `c-${category}`), item(ALICE, { category })));
+    }
+  });
+
+  it('rejects an unknown or malformed category', async () => {
+    const db = dbFor(ALICE);
+    const bad = [{ category: 'food' }, { category: 'Clothing' }, { category: '' }, { category: null }, { category: 3 }];
+    for (const [i, overrides] of bad.entries()) {
+      await assertFails(setDoc(itemRef(db, `bad${i}`), item(ALICE, overrides)));
+    }
+  });
+
+  it('lets either partner change an item category', async () => {
+    await seedItem('p1', ALICE, { category: 'other' });
+    await assertSucceeds(updateDoc(itemRef(dbFor(BOB), 'p1'), { category: 'documents', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(itemRef(dbFor(BOB), 'p1'), { category: 'weapons', updatedAt: serverTimestamp() }));
+  });
+
+  it('lets a partner edit and categorise an item saved before categories existed', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(itemRef(ctx.firestore(), 'old'), {
+        tripId: TRIP, name: 'Passport', packed: false, createdBy: ALICE,
+        createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+      });
+    });
+    await assertSucceeds(updateDoc(itemRef(dbFor(BOB), 'old'), { packed: true, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(itemRef(dbFor(BOB), 'old'), { category: 'documents', updatedAt: serverTimestamp() }));
+  });
+
+  it('lets a batch untick many items at once, the way "uncheck everything" does', async () => {
+    await seedItem('a', ALICE, { packed: true });
+    await seedItem('b', ALICE, { packed: true });
+    const db = dbFor(BOB);
+    const batch = writeBatch(db);
+    batch.update(itemRef(db, 'a'), { packed: false, updatedAt: serverTimestamp() });
+    batch.update(itemRef(db, 'b'), { packed: false, updatedAt: serverTimestamp() });
+    await assertSucceeds(batch.commit());
   });
 });

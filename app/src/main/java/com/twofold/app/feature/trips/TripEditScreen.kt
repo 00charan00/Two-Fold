@@ -44,7 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
+import com.twofold.app.domain.model.TripStatus
 import com.twofold.app.ui.components.ClickableField
+import com.twofold.app.ui.components.DropdownField
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -124,6 +126,18 @@ fun TripEditScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+            DropdownField(
+                label = stringResource(R.string.trip_field_status),
+                value = stringResource(form.status.labelRes()),
+                options = TripStatus.entries.sortedBy { it.statusPickerOrder() },
+                optionLabel = { stringResource(it.labelRes()) },
+                onSelect = viewModel::onStatusChange,
+            )
+            Text(
+                text = stringResource(R.string.trip_status_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             OutlinedTextField(
                 value = form.notes,
                 onValueChange = viewModel::onNotesChange,

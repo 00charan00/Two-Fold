@@ -38,6 +38,8 @@ class ItineraryRepositoryImplTest {
         override fun observeForTrip(tripId: String): Flow<List<ItineraryItemEntity>> =
             rows.map { m -> m.values.filter { it.tripId == tripId } }
         override suspend fun get(id: String): ItineraryItemEntity? = rows.value[id]
+        override suspend fun listForDay(tripId: String, date: String): List<ItineraryItemEntity> =
+            rows.value.values.filter { it.tripId == tripId && it.date == date }
         override suspend fun idsForTrip(tripId: String): List<String> =
             rows.value.values.filter { it.tripId == tripId }.map { it.id }
         override suspend fun upsert(entity: ItineraryItemEntity) {
@@ -94,7 +96,7 @@ class ItineraryRepositoryImplTest {
     private val space = ActiveSpace("couple1", "alice")
     private val trip = TripEntity(
         id = "trip1", coupleId = "couple1", name = "Lisbon", destination = "Lisbon",
-        startDate = "2027-07-01", endDate = "2027-07-03", notes = "", createdBy = "alice",
+        startDate = "2027-07-01", endDate = "2027-07-03", notes = "", status = "upcoming", createdBy = "alice",
         createdAtMs = 0, updatedAtMs = 0, pendingSync = false,
     )
     private val dao = FakeDao()
@@ -111,7 +113,8 @@ class ItineraryRepositoryImplTest {
         title: String = "Dinner",
         date: LocalDate = LocalDate.of(2027, 7, 2),
         time: LocalTime? = LocalTime.of(19, 30),
-    ) = ItineraryEdit(date = date, time = time, title = title, place = "Alfama")
+        endTime: LocalTime? = null,
+    ) = ItineraryEdit(date = date, time = time, title = title, place = "Alfama", endTime = endTime)
 
     @Test
     fun create_savesLocallyAsPending_andSendsOneRemoteWrite() = runTest {
@@ -253,6 +256,83 @@ class ItineraryRepositoryImplTest {
         repo().create("trip1", edit()).getOrThrow()
         runCurrent()
         assertEquals(1, reporter.writeFailures.size)
+    }
+
+    @Test
+    fun create_storesTheEndTimeAsText() = runTest {
+        val id = repo().create("trip1", edit(endTime = LocalTime.of(21, 5))).getOrThrow()
+        assertEquals("21:05", dao.rows.value.getValue(id).endTime)
+        assertEquals(LocalTime.of(21, 5), repo().observeForTrip("trip1").first().single().endTime)
+    }
+
+    @Test
+    fun create_rejectsAnEndTimeThatIsNotAfterTheStart_orHasNoStart() = runTest {
+        val notAfter = repo().create("trip1", edit(endTime = LocalTime.of(19, 30)))
+        assertEquals(ItineraryValidationError.EndNotAfterStart, (notAfter.exceptionOrNull() as ItineraryException.Invalid).error)
+        val noStart = repo().create("trip1", edit(time = null, endTime = LocalTime.of(20, 0)))
+        assertEquals(ItineraryValidationError.EndWithoutStart, (noStart.exceptionOrNull() as ItineraryException.Invalid).error)
+        assertTrue(dao.rows.value.isEmpty())
+    }
+
+    @Test
+    fun update_sendsTheEndTimeOnlyWhenItChanges() = runTest {
+        val repo = repo()
+        val id = repo.create("trip1", edit()).getOrThrow()
+        repo.update(id, edit(endTime = LocalTime.of(22, 0))).getOrThrow()
+        assertEquals(setOf(ItineraryFields.END_TIME), remote.updates.single().second.keys)
+    }
+
+    @Test
+    fun newItems_goLastOnTheirDay_eachDayCountingOnItsOwn() = runTest {
+        val repo = repo()
+        val a = repo.create("trip1", edit("A", time = null)).getOrThrow()
+        val b = repo.create("trip1", edit("B", time = null)).getOrThrow()
+        val otherDay = repo.create("trip1", edit("C", date = LocalDate.of(2027, 7, 3), time = null)).getOrThrow()
+        assertEquals(0, dao.rows.value.getValue(a).position)
+        assertEquals(1, dao.rows.value.getValue(b).position)
+        assertEquals(0, dao.rows.value.getValue(otherDay).position)
+    }
+
+    @Test
+    fun movingAnItemToAnotherDay_putsItLastThere() = runTest {
+        val repo = repo()
+        val a = repo.create("trip1", edit("A", time = null)).getOrThrow()
+        repo.create("trip1", edit("B", date = LocalDate.of(2027, 7, 3), time = null)).getOrThrow()
+        repo.update(a, edit("A", date = LocalDate.of(2027, 7, 3), time = null)).getOrThrow()
+        assertEquals(1, dao.rows.value.getValue(a).position)
+        assertTrue(ItineraryFields.POSITION in remote.updates.last().second.keys)
+    }
+
+    @Test
+    fun move_swapsTwoItemsAtTheSameTime_andWritesBoth() = runTest {
+        val repo = repo()
+        val a = repo.create("trip1", edit("A", time = null)).getOrThrow()
+        val b = repo.create("trip1", edit("B", time = null)).getOrThrow()
+        remote.updates.clear()
+
+        repo.move(b, up = true).getOrThrow()
+
+        assertEquals(1, dao.rows.value.getValue(a).position)
+        assertEquals(0, dao.rows.value.getValue(b).position)
+        assertEquals(setOf(a, b), remote.updates.map { it.first }.toSet())
+        assertTrue(remote.updates.all { it.second.keys == setOf(ItineraryFields.POSITION) })
+        val ordered = com.twofold.app.domain.model.ItineraryLogic.ordered(repo.observeForTrip("trip1").first())
+        assertEquals(listOf(b, a), ordered.map { it.id })
+    }
+
+    @Test
+    fun move_atTheEndOfItsGroup_writesNothing() = runTest {
+        val repo = repo()
+        val a = repo.create("trip1", edit("A", time = null)).getOrThrow()
+        repo.create("trip1", edit("B", time = null)).getOrThrow()
+        remote.updates.clear()
+        repo.move(a, up = true).getOrThrow()
+        assertTrue(remote.updates.isEmpty())
+    }
+
+    @Test
+    fun move_ofAnUnknownItem_isNotFound() = runTest {
+        assertTrue(repo().move("missing", up = true).exceptionOrNull() is ItineraryException.NotFound)
     }
 
     @Test

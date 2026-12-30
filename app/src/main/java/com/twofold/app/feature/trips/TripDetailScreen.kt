@@ -19,6 +19,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.domain.model.DayPlan
 import com.twofold.app.domain.model.ItineraryItem
+import com.twofold.app.domain.model.ItineraryLogic
 import com.twofold.app.domain.model.PackingProgress
 import com.twofold.app.domain.model.Trip
 import java.time.LocalDate
@@ -121,6 +124,7 @@ fun TripDetailScreen(
                     isToday = day.date == state.today,
                     onAdd = { onAddItem(trip.id, day.date) },
                     onOpen = { item -> onOpenItem(trip.id, item.id) },
+                    onMove = viewModel::move,
                 )
             }
             if (schedule.outsideTrip.isNotEmpty()) {
@@ -244,7 +248,13 @@ private fun BudgetEntry(money: MoneySummary, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DaySection(day: DayPlan, isToday: Boolean, onAdd: () -> Unit, onOpen: (ItineraryItem) -> Unit) {
+private fun DaySection(
+    day: DayPlan,
+    isToday: Boolean,
+    onAdd: () -> Unit,
+    onOpen: (ItineraryItem) -> Unit,
+    onMove: (ItineraryItem, up: Boolean) -> Unit,
+) {
     Column(modifier = Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -275,13 +285,27 @@ private fun DaySection(day: DayPlan, isToday: Boolean, onAdd: () -> Unit, onOpen
                 modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
             )
         } else {
-            day.items.forEach { item -> ItemRow(item = item, showDate = false, onClick = { onOpen(item) }) }
+            day.items.forEach { item ->
+                ItemRow(
+                    item = item,
+                    showDate = false,
+                    onClick = { onOpen(item) },
+                    onMoveUp = if (ItineraryLogic.canMove(day.items, item.id, up = true)) ({ onMove(item, true) }) else null,
+                    onMoveDown = if (ItineraryLogic.canMove(day.items, item.id, up = false)) ({ onMove(item, false) }) else null,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ItemRow(item: ItineraryItem, showDate: Boolean, onClick: () -> Unit) {
+private fun ItemRow(
+    item: ItineraryItem,
+    showDate: Boolean,
+    onClick: () -> Unit,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
+) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -292,11 +316,16 @@ private fun ItemRow(item: ItineraryItem, showDate: Boolean, onClick: () -> Unit)
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val start = item.time
             Text(
-                text = item.time?.formatClock() ?: stringResource(R.string.itinerary_all_day),
+                text = when {
+                    start == null -> stringResource(R.string.itinerary_all_day)
+                    item.endTime != null -> stringResource(R.string.itinerary_time_range, start.formatClock(), item.endTime.formatClock())
+                    else -> start.formatClock()
+                },
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.width(72.dp),
+                modifier = Modifier.width(88.dp),
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(text = item.title, style = MaterialTheme.typography.bodyLarge)
@@ -331,6 +360,16 @@ private fun ItemRow(item: ItineraryItem, showDate: Boolean, onClick: () -> Unit)
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )
+            }
+            if (onMoveUp != null || onMoveDown != null) {
+                Column {
+                    IconButton(onClick = { onMoveUp?.invoke() }, enabled = onMoveUp != null, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Rounded.ExpandLess, contentDescription = stringResource(R.string.itinerary_move_up, item.title))
+                    }
+                    IconButton(onClick = { onMoveDown?.invoke() }, enabled = onMoveDown != null, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Rounded.ExpandMore, contentDescription = stringResource(R.string.itinerary_move_down, item.title))
+                    }
+                }
             }
         }
     }

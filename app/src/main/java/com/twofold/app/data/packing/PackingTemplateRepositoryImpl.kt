@@ -4,6 +4,7 @@ import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.PackingTemplateDao
 import com.twofold.app.data.local.PackingTemplateEntity
+import com.twofold.app.domain.model.PackingEntry
 import com.twofold.app.domain.model.PackingTemplate
 import com.twofold.app.domain.model.TemplateException
 import com.twofold.app.domain.model.TemplateValidation
@@ -37,7 +38,9 @@ class PackingTemplateRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun create(name: String, items: List<String>): Result<String> {
+    override suspend fun get(id: String): PackingTemplate? = dao.get(id)?.toDomain()
+
+    override suspend fun create(name: String, items: List<PackingEntry>): Result<String> {
         val space = holder.space.value ?: return Result.failure(TemplateException.NoActiveSpace())
         TemplateValidation.validate(name, items)?.let { return Result.failure(TemplateException.Invalid(it)) }
         val now = clock.millis()
@@ -54,6 +57,22 @@ class PackingTemplateRepositoryImpl @Inject constructor(
         dao.upsert(entity)
         tracker.track(remote.create(space, entity))
         return Result.success(entity.id)
+    }
+
+    override suspend fun update(id: String, name: String, items: List<PackingEntry>): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(TemplateException.NoActiveSpace())
+        TemplateValidation.validate(name, items)?.let { return Result.failure(TemplateException.Invalid(it)) }
+        val existing = dao.get(id) ?: return Result.failure(TemplateException.NotFound())
+        val updated = existing.copy(
+            name = TemplateValidation.normalizeName(name),
+            itemsText = TemplateValidation.toStorageText(items),
+            updatedAtMs = clock.millis(),
+        )
+        val changes = templateChanges(existing, updated)
+        if (changes.isEmpty()) return Result.success(Unit)
+        dao.upsert(updated.copy(pendingSync = true))
+        tracker.track(remote.update(space, id, changes))
+        return Result.success(Unit)
     }
 
     override suspend fun delete(id: String): Result<Unit> {

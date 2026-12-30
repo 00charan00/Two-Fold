@@ -15,6 +15,11 @@ data class Trip(
     val startDate: LocalDate,
     val endDate: LocalDate,
     val notes: String,
+    /**
+     * The status the couple chose. What is shown is [TripLogic.status], which also follows the dates (a planned trip
+     * becomes ongoing, then completed, by itself). Trips saved before statuses existed read as [TripStatus.UPCOMING].
+     */
+    val status: TripStatus = TripStatus.UPCOMING,
     /** Who added it; shown as "Added by ...". */
     val createdBy: String,
     val createdAt: Instant,
@@ -33,9 +38,25 @@ data class TripEdit(
     val startDate: LocalDate,
     val endDate: LocalDate,
     val notes: String = "",
+    val status: TripStatus = TripStatus.PLANNING,
 )
 
-enum class TripStatus { ONGOING, UPCOMING, PAST }
+/**
+ * Where a trip is in its life. The key is what is stored; never rename a key. The declaration order is the order the
+ * trips list shows its sections in (see [TripLogic.ordered]).
+ */
+enum class TripStatus(val key: String) {
+    ONGOING("ongoing"),
+    UPCOMING("upcoming"),
+    PLANNING("planning"),
+    COMPLETED("completed"),
+    CANCELLED("cancelled"),
+    ;
+
+    companion object {
+        fun fromKey(key: String?): TripStatus? = entries.firstOrNull { it.key == key }
+    }
+}
 
 enum class TripValidationError {
     NameEmpty,
@@ -87,10 +108,17 @@ object TripLogic {
     /** Inclusive day count: a trip from the 3rd to the 3rd is 1 day, the 3rd to the 5th is 3 days. */
     fun durationDays(start: LocalDate, end: LocalDate): Int = (ChronoUnit.DAYS.between(start, end) + 1).toInt()
 
+    /**
+     * The status to show for [trip] on [today]. A cancelled trip stays cancelled. Otherwise the dates move a trip on by
+     * themselves: once its last day has passed it is completed, and from its first day until then it is ongoing. Before
+     * it starts it keeps the status the couple chose (planning or upcoming). A status chosen by hand ("completed" a
+     * day early) is respected.
+     */
     fun status(trip: Trip, today: LocalDate): TripStatus = when {
-        trip.endDate.isBefore(today) -> TripStatus.PAST
-        trip.startDate.isAfter(today) -> TripStatus.UPCOMING
-        else -> TripStatus.ONGOING
+        trip.status == TripStatus.CANCELLED -> TripStatus.CANCELLED
+        trip.status == TripStatus.COMPLETED || trip.endDate.isBefore(today) -> TripStatus.COMPLETED
+        trip.status == TripStatus.ONGOING || !trip.startDate.isAfter(today) -> TripStatus.ONGOING
+        else -> trip.status
     }
 
     /** Days from [today] until the trip starts. Negative once it has started. */
@@ -111,8 +139,8 @@ object TripLogic {
     fun days(trip: Trip): List<LocalDate> = (0 until trip.durationDays).map { trip.startDate.plusDays(it.toLong()) }
 
     /**
-     * Ongoing trips first, then upcoming (soonest first), then past (most recent first).
-     * Ties fall back to name then id so the order is stable.
+     * Ongoing trips first, then upcoming and planning ones (soonest first), then completed and cancelled ones (most
+     * recent first). Ties fall back to name then id so the order is stable.
      */
     fun ordered(trips: List<Trip>, today: LocalDate): List<Trip> {
         val byName = compareBy<Trip>({ it.name.lowercase() }, { it.id })
@@ -120,8 +148,8 @@ object TripLogic {
             compareBy<Trip> { status(it, today).ordinal }
                 .thenComparator { a, b ->
                     when (status(a, today)) {
-                        TripStatus.ONGOING, TripStatus.UPCOMING -> a.startDate.compareTo(b.startDate)
-                        TripStatus.PAST -> b.startDate.compareTo(a.startDate)
+                        TripStatus.ONGOING, TripStatus.UPCOMING, TripStatus.PLANNING -> a.startDate.compareTo(b.startDate)
+                        TripStatus.COMPLETED, TripStatus.CANCELLED -> b.startDate.compareTo(a.startDate)
                     }
                 }
                 .then(byName),

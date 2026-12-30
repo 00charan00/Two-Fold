@@ -307,3 +307,31 @@ describe('trip budgets', () => {
     await assertSucceeds(deleteDoc(budRef(dbFor(BOB), TRIP)));
   });
 });
+
+describe('expense notes', () => {
+  it('accepts notes up to 500 characters, and an empty note', async () => {
+    const db = dbFor(ALICE);
+    await assertSucceeds(setDoc(expRef(db, 'n1'), expense(ALICE, { notes: 'x'.repeat(500) })));
+    await assertSucceeds(setDoc(expRef(db, 'n2'), expense(ALICE, { notes: '' })));
+  });
+
+  it('rejects a note that is too long or not text', async () => {
+    const db = dbFor(ALICE);
+    await assertFails(setDoc(expRef(db, 'a'), expense(ALICE, { notes: 'x'.repeat(501) })));
+    await assertFails(setDoc(expRef(db, 'b'), expense(ALICE, { notes: 5 })));
+    await assertFails(setDoc(expRef(db, 'c'), expense(ALICE, { notes: null })));
+  });
+
+  it('lets a partner add or change a note on an expense saved before notes existed', async () => {
+    // An old document has no notes field at all.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(expRef(ctx.firestore(), 'old'), {
+        tripId: TRIP, title: 'Taxi', amountMinor: 1200, paidBy: ALICE, split: 'equal', category: 'transport',
+        date: '2027-07-02', createdBy: ALICE, createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+      });
+    });
+    await assertSucceeds(updateDoc(expRef(dbFor(BOB), 'old'), { title: 'Airport taxi', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(expRef(dbFor(BOB), 'old'), { notes: 'receipt in the bag', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(expRef(dbFor(BOB), 'old'), { notes: 'x'.repeat(501), updatedAt: serverTimestamp() }));
+  });
+});

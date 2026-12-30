@@ -23,6 +23,7 @@ internal object ExpenseFields {
     const val SPLIT = "split"
     const val CATEGORY = "category"
     const val DATE = "date"
+    const val NOTES = "notes"
     const val CREATED_BY = "createdBy"
     const val CREATED_AT = "createdAt"
     const val UPDATED_AT = "updatedAt"
@@ -49,6 +50,7 @@ internal fun ExpenseEntity.toDomain(): Expense? {
         split = ExpenseSplit.fromKey(split) ?: return null,
         category = ExpenseCategory.fromKey(category) ?: return null,
         date = parsedDate,
+        notes = notes,
         createdBy = createdBy,
         createdAt = Instant.ofEpochMilli(createdAtMs),
         updatedAt = Instant.ofEpochMilli(updatedAtMs),
@@ -77,6 +79,7 @@ internal fun expenseChanges(old: ExpenseEntity, new: ExpenseEntity): Map<String,
     if (old.split != new.split) put(ExpenseFields.SPLIT, new.split)
     if (old.category != new.category) put(ExpenseFields.CATEGORY, new.category)
     if (old.date != new.date) put(ExpenseFields.DATE, new.date)
+    if (old.notes != new.notes) put(ExpenseFields.NOTES, new.notes)
 }
 
 /** A removed budget is sent as an explicit null, not skipped. */
@@ -97,6 +100,7 @@ internal fun ExpenseEntity.toFirestoreCreate(): Map<String, Any?> = mapOf(
     ExpenseFields.SPLIT to split,
     ExpenseFields.CATEGORY to category,
     ExpenseFields.DATE to date,
+    ExpenseFields.NOTES to notes,
     ExpenseFields.CREATED_BY to createdBy,
     ExpenseFields.CREATED_AT to FieldValue.serverTimestamp(),
     ExpenseFields.UPDATED_AT to FieldValue.serverTimestamp(),
@@ -136,6 +140,8 @@ internal fun DocumentSnapshot.toExpenseEntity(coupleId: String, pending: Boolean
         split = split,
         category = category,
         date = date,
+        // Expenses saved before notes existed have none.
+        notes = getString(ExpenseFields.NOTES).orEmpty(),
         createdBy = getString(ExpenseFields.CREATED_BY).orEmpty(),
         // Server timestamps are estimated until the server confirms them.
         createdAtMs = millis(ExpenseFields.CREATED_AT) ?: now,

@@ -20,6 +20,7 @@ class TripModelTest {
         name: String = "Trip",
         start: LocalDate = LocalDate.of(2026, 6, 10),
         end: LocalDate = LocalDate.of(2026, 6, 12),
+        status: TripStatus = TripStatus.UPCOMING,
     ) = Trip(
         id = id,
         name = name,
@@ -27,6 +28,7 @@ class TripModelTest {
         startDate = start,
         endDate = end,
         notes = "",
+        status = status,
         createdBy = "u1",
         createdAt = Instant.EPOCH,
         updatedAt = Instant.EPOCH,
@@ -106,9 +108,50 @@ class TripModelTest {
     }
 
     @Test
-    fun status_upcomingAndPast() {
+    fun status_upcomingAndCompleted() {
         assertEquals(TripStatus.UPCOMING, TripLogic.status(trip(start = today.plusDays(1), end = today.plusDays(4)), today))
-        assertEquals(TripStatus.PAST, TripLogic.status(trip(start = today.minusDays(5), end = today.minusDays(1)), today))
+        assertEquals(TripStatus.COMPLETED, TripLogic.status(trip(start = today.minusDays(5), end = today.minusDays(1)), today))
+    }
+
+    @Test
+    fun status_beforeTheStartKeepsTheChosenPlanningOrUpcoming() {
+        val future = today.plusDays(10) to today.plusDays(14)
+        assertEquals(TripStatus.PLANNING, TripLogic.status(trip(start = future.first, end = future.second, status = TripStatus.PLANNING), today))
+        assertEquals(TripStatus.UPCOMING, TripLogic.status(trip(start = future.first, end = future.second, status = TripStatus.UPCOMING), today))
+    }
+
+    @Test
+    fun status_aPlanningTripAdvancesByItselfOnceItsDatesArrive() {
+        val planning = TripStatus.PLANNING
+        assertEquals(TripStatus.ONGOING, TripLogic.status(trip(start = today, end = today.plusDays(2), status = planning), today))
+        assertEquals(TripStatus.COMPLETED, TripLogic.status(trip(start = today.minusDays(5), end = today.minusDays(1), status = planning), today))
+    }
+
+    @Test
+    fun status_cancelledNeverChanges_whateverTheDates() {
+        val cancelled = TripStatus.CANCELLED
+        assertEquals(TripStatus.CANCELLED, TripLogic.status(trip(start = today.plusDays(3), end = today.plusDays(4), status = cancelled), today))
+        assertEquals(TripStatus.CANCELLED, TripLogic.status(trip(start = today, end = today.plusDays(2), status = cancelled), today))
+        assertEquals(TripStatus.CANCELLED, TripLogic.status(trip(start = today.minusDays(9), end = today.minusDays(5), status = cancelled), today))
+    }
+
+    @Test
+    fun status_aTripMarkedCompletedOrOngoingByHandIsRespected() {
+        val future = today.plusDays(5) to today.plusDays(8)
+        assertEquals(TripStatus.COMPLETED, TripLogic.status(trip(start = future.first, end = future.second, status = TripStatus.COMPLETED), today))
+        assertEquals(TripStatus.ONGOING, TripLogic.status(trip(start = future.first, end = future.second, status = TripStatus.ONGOING), today))
+    }
+
+    @Test
+    fun statusKeys_roundTrip_andMatchTheSecurityRules() {
+        TripStatus.entries.forEach { assertEquals(it, TripStatus.fromKey(it.key)) }
+        assertNull(TripStatus.fromKey("done"))
+        assertNull(TripStatus.fromKey(null))
+        // Mirrors `d.status in [...]` in firestore.rules. If this fails, update the rules too.
+        assertEquals(
+            setOf("planning", "upcoming", "ongoing", "completed", "cancelled"),
+            TripStatus.entries.map { it.key }.toSet(),
+        )
     }
 
     @Test
@@ -151,6 +194,19 @@ class TripModelTest {
     }
 
     // ---- ordering ---------------------------------------------------------------------------
+
+    @Test
+    fun ordered_planningSitsWithUpcomingByDate_andCancelledGoesLast() {
+        val planning = trip("plan", start = today.plusDays(5), end = today.plusDays(6), status = TripStatus.PLANNING)
+        val upcoming = trip("up", start = today.plusDays(9), end = today.plusDays(10))
+        val cancelled = trip("cx", start = today.plusDays(1), end = today.plusDays(2), status = TripStatus.CANCELLED)
+        val completed = trip("done", start = today.minusDays(9), end = today.minusDays(7))
+
+        val ids = TripLogic.ordered(listOf(cancelled, completed, upcoming, planning), today).map { it.id }
+
+        // Statuses group in the order Ongoing, Upcoming, Planning, Completed, Cancelled; dates order within each group.
+        assertEquals(listOf("up", "plan", "done", "cx"), ids)
+    }
 
     @Test
     fun ordered_ongoingThenUpcomingSoonestFirstThenPastMostRecentFirst() {

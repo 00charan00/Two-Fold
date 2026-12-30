@@ -10,7 +10,8 @@ import java.time.LocalTime
 class ItineraryChangesTest {
     private val base = ItineraryItemEntity(
         id = "i1", coupleId = "c1", tripId = "t1", date = "2027-07-02", time = "19:30", title = "Dinner",
-        place = "Alfama", notes = "", createdBy = "alice", createdAtMs = 10L, updatedAtMs = 10L, pendingSync = false,
+        place = "Alfama", notes = "", endTime = null, position = 0, createdBy = "alice", createdAtMs = 10L,
+        updatedAtMs = 10L, pendingSync = false,
     )
 
     @Test
@@ -39,6 +40,24 @@ class ItineraryChangesTest {
 
         val set = itineraryChanges(base.copy(time = null), base)
         assertEquals("19:30", set[ItineraryFields.TIME])
+    }
+
+    @Test
+    fun endTime_isSentAsText_andClearingItSendsAnExplicitNull() {
+        val set = itineraryChanges(base, base.copy(endTime = "21:00"))
+        assertEquals(setOf(ItineraryFields.END_TIME), set.keys)
+        assertEquals("21:00", set[ItineraryFields.END_TIME])
+
+        val cleared = itineraryChanges(base.copy(endTime = "21:00"), base)
+        assertTrue("clearing must be sent, not skipped", cleared.containsKey(ItineraryFields.END_TIME))
+        assertNull(cleared[ItineraryFields.END_TIME])
+    }
+
+    @Test
+    fun movingAnItem_sendsOnlyItsPosition() {
+        val changes = itineraryChanges(base, base.copy(position = 2))
+        assertEquals(setOf(ItineraryFields.POSITION), changes.keys)
+        assertEquals(2, changes[ItineraryFields.POSITION])
     }
 
     @Test

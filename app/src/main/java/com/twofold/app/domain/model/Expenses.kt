@@ -117,6 +117,8 @@ data class Expense(
     val category: ExpenseCategory,
     /** The day it was spent; a calendar date with no time zone. */
     val date: LocalDate,
+    /** Optional note; empty when there is none (and for expenses saved before notes existed). */
+    val notes: String = "",
     val createdBy: String,
     val createdAt: Instant,
     val updatedAt: Instant,
@@ -132,6 +134,7 @@ data class ExpenseEdit(
     val split: ExpenseSplit = ExpenseSplit.EQUAL,
     val category: ExpenseCategory = ExpenseCategory.OTHER,
     val date: LocalDate,
+    val notes: String = "",
 )
 
 enum class ExpenseValidationError {
@@ -140,10 +143,12 @@ enum class ExpenseValidationError {
     AmountNotPositive,
     AmountTooLarge,
     PayerMissing,
+    NotesTooLong,
 }
 
 object ExpenseValidation {
     const val MAX_TITLE = 80
+    const val MAX_NOTES = 500
 
     /** Mirrors the limits in `firestore.rules` (validExpense). */
     fun validate(edit: ExpenseEdit): ExpenseValidationError? = when {
@@ -152,10 +157,11 @@ object ExpenseValidation {
         edit.amountMinor <= 0 -> ExpenseValidationError.AmountNotPositive
         edit.amountMinor > Money.MAX_MINOR -> ExpenseValidationError.AmountTooLarge
         edit.paidBy.isBlank() -> ExpenseValidationError.PayerMissing
+        edit.notes.trim().length > MAX_NOTES -> ExpenseValidationError.NotesTooLong
         else -> null
     }
 
-    fun normalize(edit: ExpenseEdit): ExpenseEdit = edit.copy(title = edit.title.trim())
+    fun normalize(edit: ExpenseEdit): ExpenseEdit = edit.copy(title = edit.title.trim(), notes = edit.notes.trim())
 }
 
 sealed class ExpenseException(message: String) : Exception(message) {
@@ -229,6 +235,21 @@ object ExpenseLogic {
 
     fun byCategory(expenses: List<Expense>): Map<ExpenseCategory, Long> =
         expenses.groupBy { it.category }.mapValues { (_, list) -> list.sumOf { it.amountMinor } }
+
+    /** One line of the "spending by category" breakdown: what a category cost and its share of the total (0-100). */
+    data class CategoryShare(val category: ExpenseCategory, val amountMinor: Long, val percent: Int)
+
+    /**
+     * The breakdown of [expenses] by category, biggest first (ties in the built-in category order), leaving out categories
+     * with nothing spent. The percentages are of the total, rounded to the nearest whole number.
+     */
+    fun breakdown(expenses: List<Expense>): List<CategoryShare> {
+        val total = total(expenses)
+        if (total == 0L) return emptyList()
+        return byCategory(expenses)
+            .map { (category, amount) -> CategoryShare(category, amount, ((amount * 100 + total / 2) / total).toInt()) }
+            .sortedWith(compareByDescending<CategoryShare> { it.amountMinor }.thenBy { it.category.ordinal })
+    }
 
     fun status(expenses: List<Expense>, budgetMinor: Long?): BudgetStatus = BudgetStatus(total(expenses), budgetMinor)
 

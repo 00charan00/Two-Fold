@@ -21,6 +21,9 @@ interface PackingRemote {
     /** [changes] holds only the fields that changed (see [packingChanges]). */
     fun update(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite
 
+    /** Applies [changes] (item id to changed fields) to many items in batches (used by "uncheck everything"). */
+    fun updateAll(space: ActiveSpace, changes: Map<String, Map<String, Any?>>): RemoteWrite
+
     fun delete(space: ActiveSpace, id: String): RemoteWrite
 
     /** Deletes many items (used when their trip is deleted), in batches. */
@@ -30,6 +33,9 @@ interface PackingRemote {
 /** Remote side of template writes. */
 interface PackingTemplateRemote {
     fun create(space: ActiveSpace, entity: PackingTemplateEntity): RemoteWrite
+
+    /** [changes] holds only the fields that changed (see [templateChanges]). */
+    fun update(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite
 
     fun delete(space: ActiveSpace, id: String): RemoteWrite
 }
@@ -64,6 +70,17 @@ class FirestorePackingRemote @Inject constructor(
         return RemoteWrite { task.await() }
     }
 
+    override fun updateAll(space: ActiveSpace, changes: Map<String, Map<String, Any?>>): RemoteWrite {
+        val tasks = changes.entries.chunked(BATCH_SIZE).map { chunk ->
+            db.batch().also { batch ->
+                chunk.forEach { (id, fields) ->
+                    batch.update(paths.packingItem(space.coupleId, id), fields.toPackingFirestoreUpdate())
+                }
+            }.commit()
+        }
+        return RemoteWrite { Tasks.whenAll(tasks).await() }
+    }
+
     override fun delete(space: ActiveSpace, id: String): RemoteWrite {
         val task = paths.packingItem(space.coupleId, id).delete()
         return RemoteWrite { task.await() }
@@ -89,6 +106,11 @@ class FirestorePackingTemplateRemote @Inject constructor(
 
     override fun create(space: ActiveSpace, entity: PackingTemplateEntity): RemoteWrite {
         val task = paths.packingTemplate(space.coupleId, entity.id).set(entity.toFirestoreCreate())
+        return RemoteWrite { task.await() }
+    }
+
+    override fun update(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite {
+        val task = paths.packingTemplate(space.coupleId, id).update(changes.toTemplateFirestoreUpdate())
         return RemoteWrite { task.await() }
     }
 

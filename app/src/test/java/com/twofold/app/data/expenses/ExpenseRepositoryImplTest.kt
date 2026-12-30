@@ -129,7 +129,8 @@ class ExpenseRepositoryImplTest {
     private val space = ActiveSpace("couple1", "alice")
     private val trip = TripEntity(
         id = "trip1", coupleId = "couple1", name = "Lisbon", destination = "Lisbon", startDate = "2027-07-01",
-        endDate = "2027-07-03", notes = "", createdBy = "alice", createdAtMs = 0, updatedAtMs = 0, pendingSync = false,
+        endDate = "2027-07-03", notes = "", status = "upcoming", createdBy = "alice", createdAtMs = 0, updatedAtMs = 0,
+        pendingSync = false,
     )
     private val expenseDao = FakeExpenseDao()
     private val budgetDao = FakeBudgetDao()

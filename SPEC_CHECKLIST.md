@@ -36,10 +36,14 @@ progress, personal vs shared. TODO: live check of edit and "Just me".
 DONE: trips (name, destination, dates, description), estimated budget (own screen), itinerary (title, place, date, start
 time, notes), packing list + progress + reusable templates (copy never changes the original), expenses (description,
 amount, date, category, paid by, split), who-owes-whom.
-TODO (gaps against the spec): trip **status** Planning/Upcoming/Ongoing/Completed/Cancelled (today only computed from
-dates); itinerary **end time**; itinerary **reordering**; **packing categories** (Clothing, Toiletries, Electronics,
-Documents, Medicines, Accessories, Other); **expense notes**; expense **breakdown by category** (verify); edit a template;
-"uncheck all"; two-phone check of itinerary and packing.
+DONE (A2-A6, Room v10, 221 rules tests): trip **status** Planning/Upcoming/Ongoing/Completed/Cancelled (chosen by the
+couple; Ongoing and Completed also follow the dates by themselves, Cancelled never changes; older trips read as Upcoming);
+itinerary **end time** (must be after the start); itinerary **reordering** (up/down among items that share a time, e.g. all-day
+items; items at different times keep time order); **packing categories** (Clothing, Toiletries, Electronics, Documents,
+Medicines, Accessories, Other) with a grouped list and per-category progress; **expense notes**; expense **breakdown by
+category** card; **edit a template** (name, items, categories; templates remember categories as `category|name` lines);
+**"Uncheck everything"**. All new fields are optional in the rules so older records stay editable.
+TODO: live check of all of the above; two-phone check of itinerary and packing; user must re-publish `firestore.rules`.
 
 ## Module 4 Office Schedule and Leave
 DONE: per-partner weekly pattern, one-day exceptions, holidays, leave (annual/sick/other, dates, note, timestamps,

@@ -30,6 +30,8 @@ data class ItineraryFormState(
     val date: LocalDate = LocalDate.of(1970, 1, 1),
     /** Null means "All day". */
     val time: LocalTime? = null,
+    /** Null means no end time. Only available (and only saved) together with a start time. */
+    val endTime: LocalTime? = null,
     /** The trip's first and last day: the only days that can be picked. Unknown until loaded. */
     val tripStart: LocalDate = LocalDate.of(1970, 1, 1),
     val tripEnd: LocalDate = LocalDate.of(1970, 1, 1),
@@ -80,6 +82,7 @@ class ItineraryEditViewModel @Inject constructor(
                     ?: picked?.takeIf { day -> !day.isBefore(trip.startDate) && !day.isAfter(trip.endDate) }
                     ?: ItineraryLogic.suggestedDate(trip, LocalDate.now(clock)),
                 time = existing?.time,
+                endTime = existing?.endTime,
                 tripStart = trip.startDate,
                 tripEnd = trip.endDate,
                 isNew = existing == null,
@@ -100,14 +103,23 @@ class ItineraryEditViewModel @Inject constructor(
     fun onPlaceChange(value: String) = edit { copy(place = value) }
     fun onNotesChange(value: String) = edit { copy(notes = value) }
     fun onDateChange(value: LocalDate) = edit { copy(date = value) }
-    fun onTimeChange(value: LocalTime?) = edit { copy(time = value) }
+    /** Clearing the start time clears the end time too: an end needs a start. */
+    fun onTimeChange(value: LocalTime?) = edit { copy(time = value, endTime = if (value == null) null else endTime) }
+    fun onEndTimeChange(value: LocalTime?) = edit { copy(endTime = value) }
 
     private fun edit(change: ItineraryFormState.() -> ItineraryFormState) = _state.update { it.change().copy(errorRes = null) }
 
     fun save() {
         val form = _state.value
         if (form.isSaving || form.isLoading) return
-        val edit = ItineraryEdit(date = form.date, time = form.time, title = form.title, place = form.place, notes = form.notes)
+        val edit = ItineraryEdit(
+            date = form.date,
+            time = form.time,
+            title = form.title,
+            place = form.place,
+            notes = form.notes,
+            endTime = form.endTime,
+        )
         ItineraryValidation.validate(edit, form.tripStart, form.tripEnd)?.let { error ->
             _state.update { it.copy(errorRes = error.messageRes()) }
             return

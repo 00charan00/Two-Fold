@@ -37,6 +37,7 @@ internal fun ExpenseValidationError.messageRes(): Int = when (this) {
     ExpenseValidationError.AmountNotPositive -> R.string.expense_err_amount_zero
     ExpenseValidationError.AmountTooLarge -> R.string.expense_err_amount_big
     ExpenseValidationError.PayerMissing -> R.string.expense_err_payer
+    ExpenseValidationError.NotesTooLong -> R.string.expense_err_notes_long
 }
 
 @StringRes

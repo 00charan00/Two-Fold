@@ -56,6 +56,7 @@ class ExpenseRepositoryImpl @Inject constructor(
             split = clean.split.key,
             category = clean.category.key,
             date = clean.date.toString(),
+            notes = clean.notes,
             createdBy = space.uid,
             createdAtMs = now,
             updatedAtMs = now,
@@ -78,6 +79,7 @@ class ExpenseRepositoryImpl @Inject constructor(
             split = clean.split.key,
             category = clean.category.key,
             date = clean.date.toString(),
+            notes = clean.notes,
             updatedAtMs = clock.millis(),
         )
         return save(space, existing, updated)

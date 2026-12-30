@@ -158,6 +158,14 @@ fun ExpenseEditScreen(
                 onClick = { showDatePicker = true },
                 modifier = Modifier.fillMaxWidth(),
             )
+            OutlinedTextField(
+                value = form.notes,
+                onValueChange = viewModel::onNotesChange,
+                label = { Text(stringResource(R.string.expense_field_notes)) },
+                minLines = 2,
+                maxLines = 5,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             form.errorRes?.let {
                 Text(text = stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)

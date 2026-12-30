@@ -228,3 +228,38 @@ describe('deleting trips', () => {
     await assertFails(deleteDoc(tripRef(env.unauthenticatedContext().firestore(), 't1')));
   });
 });
+
+describe('trip status', () => {
+  it('accepts each of the five statuses', async () => {
+    const db = dbFor(ALICE);
+    for (const status of ['planning', 'upcoming', 'ongoing', 'completed', 'cancelled']) {
+      await assertSucceeds(setDoc(tripRef(db, `s-${status}`), trip(ALICE, { status })));
+    }
+  });
+
+  it('rejects an unknown or malformed status', async () => {
+    const db = dbFor(ALICE);
+    const bad = [{ status: 'done' }, { status: 'Planning' }, { status: '' }, { status: null }, { status: 2 }];
+    for (const [i, overrides] of bad.entries()) {
+      await assertFails(setDoc(tripRef(db, `bad${i}`), trip(ALICE, overrides)));
+    }
+  });
+
+  it('lets either partner change the status', async () => {
+    await seed('t1', ALICE, { status: 'planning' });
+    await assertSucceeds(updateDoc(tripRef(dbFor(BOB), 't1'), { status: 'cancelled', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(tripRef(dbFor(ALICE), 't1'), { status: 'upcoming', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(tripRef(dbFor(ALICE), 't1'), { status: 'maybe', updatedAt: serverTimestamp() }));
+  });
+
+  it('lets a partner edit a trip saved before statuses existed, and give it one', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(tripRef(ctx.firestore(), 'old'), {
+        name: 'Old trip', destination: 'Rome', startDate: '2027-07-01', endDate: '2027-07-08', notes: '',
+        createdBy: ALICE, createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+      });
+    });
+    await assertSucceeds(updateDoc(tripRef(dbFor(BOB), 'old'), { name: 'Rome', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(tripRef(dbFor(BOB), 'old'), { status: 'planning', updatedAt: serverTimestamp() }));
+  });
+});
