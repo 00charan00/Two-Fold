@@ -8,6 +8,7 @@ import com.twofold.app.R
 /** The single place notification channels are defined (every module's notifications go through here). */
 object NotificationChannels {
     const val REMINDERS = "reminders"
+    const val OFFICE = "office_schedule"
 
     /** Safe to call repeatedly; the system ignores an existing channel. */
     fun create(context: Context) {
@@ -19,6 +20,15 @@ object NotificationChannels {
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = context.getString(R.string.notif_channel_reminders_description)
+            },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                OFFICE,
+                context.getString(R.string.notif_channel_office),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.notif_channel_office_description)
             },
         )
     }

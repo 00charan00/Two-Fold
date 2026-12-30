@@ -3,7 +3,9 @@ package com.twofold.app.feature.office
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.twofold.app.core.sync.ActiveSpaceHolder
+import com.twofold.app.data.notifications.OfficeReminderStore
 import com.twofold.app.data.session.MemberDirectory
+import com.twofold.app.domain.OfficeReminderSettings
 import com.twofold.app.domain.model.FreeStretch
 import com.twofold.app.domain.model.OfficeBoard
 import com.twofold.app.domain.model.OfficeLogic
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import javax.inject.Inject
 
@@ -43,7 +46,18 @@ class OfficeViewModel @Inject constructor(
     directory: MemberDirectory,
     holder: ActiveSpaceHolder,
     clock: Clock,
+    private val reminderStore: OfficeReminderStore,
 ) : ViewModel() {
+
+    /** This phone's office notification switches (saved on the device, applied at once). */
+    val reminderSettings: StateFlow<OfficeReminderSettings> = reminderStore.settings
+
+    fun setLeaveReminders(on: Boolean) = reminderStore.updateSettings { it.copy(leaveReminders = on) }
+
+    fun setMorningReminder(on: Boolean) = reminderStore.updateSettings { it.copy(morningReminder = on) }
+
+    fun setMorningTime(time: LocalTime) =
+        reminderStore.updateSettings { it.copy(morningMinuteOfDay = time.hour * 60 + time.minute) }
 
     private val today: LocalDate = LocalDate.now(clock)
     private val month = MutableStateFlow(YearMonth.from(today))

@@ -495,4 +495,25 @@
     <string name="office_err_leave_end">The last day can&#8217;t be before the first day.</string>
     <string name="office_err_leave_long">One block of leave can be at most 366 days.</string>
     <string name="office_err_note_long">The note can be at most 200 characters.</string>
+
+    <!-- Office notifications -->
+    <string name="notif_channel_office">Office schedule</string>
+    <string name="notif_channel_office_description">Heads-up before your leave starts and an optional morning note about where you work today.</string>
+    <string name="office_notif_leave_title">Your leave starts tomorrow</string>
+    <string name="office_notif_leave_body">%1$s leave: %2$s.</string>
+    <string name="office_notif_morning_office">Office day today</string>
+    <string name="office_notif_morning_home">Working from home today</string>
+    <string name="office_notif_morning_default">Have a good day.</string>
+    <string name="office_notif_partner_line">%1$s: %2$s</string>
+    <string name="office_notifications">Notifications</string>
+    <string name="office_notifications_title">Office notifications</string>
+    <string name="office_notifications_hint">These are saved on this phone only, so each of you chooses for yourself.</string>
+    <string name="office_notif_leave_switch">Leave starts tomorrow</string>
+    <string name="office_notif_leave_switch_hint">A note at 6 pm the evening before your leave begins.</string>
+    <string name="office_notif_morning_switch">Morning note on working days</string>
+    <string name="office_notif_morning_switch_hint">Tells you whether it is an office or a home day, and where your partner is. Not sent on days off, holidays or leave.</string>
+    <string name="office_notif_morning_time">Morning time: %1$s</string>
+    <string name="office_notif_morning_time_change">Change time</string>
+    <string name="office_notif_blocked">Notifications are turned off for Two Fold on this phone, so none of these will show. Turn them on in the phone&#8217;s settings.</string>
+    <string name="office_notif_done">Done</string>
 </resources>

@@ -15,7 +15,8 @@ import javax.inject.Inject
 
 /**
  * Alarms do not survive a reboot, and the meaning of "9:00" changes with the clock or time zone, so all alarms
- * are rebuilt from the local database on: boot, app update, time change and time-zone change.
+ * (reminders and the office alarm) are rebuilt from the local database on: boot, app update, time change and
+ * time-zone change.
  *
  * This receiver is exported only so the system can deliver these broadcasts. It ignores every other action and
  * reads nothing from the intent: the worst a forged broadcast can do is trigger a harmless re-sync.
@@ -24,6 +25,7 @@ import javax.inject.Inject
 class RescheduleReceiver : BroadcastReceiver() {
     @Inject lateinit var dao: ReminderDao
     @Inject lateinit var scheduler: AlarmReminderScheduler
+    @Inject lateinit var officeScheduler: OfficeAlarmScheduler
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in HANDLED_ACTIONS) return
@@ -33,6 +35,11 @@ class RescheduleReceiver : BroadcastReceiver() {
                 scheduler.sync(dao.getEverything().map { it.toDomain() })
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to reschedule reminders", e)
+            }
+            try {
+                officeScheduler.sync()
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to reschedule office notifications", e)
             } finally {
                 pending.finish()
             }

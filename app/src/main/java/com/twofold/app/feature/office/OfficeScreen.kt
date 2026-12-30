@@ -94,6 +94,8 @@ fun OfficeScreen(
     viewModel: OfficeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val reminderSettings by viewModel.reminderSettings.collectAsStateWithLifecycle()
+    var showNotifications by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
@@ -149,9 +151,22 @@ fun OfficeScreen(
                     OutlinedButton(onClick = onOpenLeave, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.office_leave))
                     }
+                    OutlinedButton(onClick = { showNotifications = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.office_notifications))
+                    }
                 }
             }
         }
+    }
+
+    if (showNotifications) {
+        OfficeNotificationsDialog(
+            settings = reminderSettings,
+            onLeaveReminders = viewModel::setLeaveReminders,
+            onMorningReminder = viewModel::setMorningReminder,
+            onMorningTime = viewModel::setMorningTime,
+            onDismiss = { showNotifications = false },
+        )
     }
 
     state.selected?.let { date ->
