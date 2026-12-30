@@ -322,6 +322,35 @@ scope-correct listeners. Document ID: a client-generated UUID. Text only: no pos
 Every field is required (`releaseYear` and `watchedOn` are written as explicit nulls). Queries must filter on scope, exactly
 like places, or the rules refuse them.
 
+## `couples/{coupleId}/subscriptions/{subscriptionId}`
+
+Recurring payments the couple tracks. Always shared (no scope), like trips: both partners read, create, edit and delete; the
+listener is one whole-collection query. Document ID: a client-generated UUID.
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | string | 1-80 characters |
+| `amountMinor` | number (int) | what is paid each time, in minor units (cents), 1 to 99,999,999,999. Never a float |
+| `currency` | string | three upper-case letters, per subscription (currencies are never added together) |
+| `frequency` | string | `weekly`, `monthly`, `quarterly`, `half_yearly`, `yearly` or `custom` |
+| `customEvery` | number (int) | 1 to 365; 1 unless `frequency` is `custom` |
+| `customUnit` | string | `day`, `week`, `month` or `year`; `month` unless `frequency` is `custom` |
+| `billingAnchor` | string | `YYYY-MM-DD`; every billing date is anchor + N intervals, so month-end dates do not drift |
+| `nextBilling` | string | `YYYY-MM-DD` (date only) |
+| `category` | string | `entertainment`, `music`, `software`, `utilities`, `health`, `education`, `shopping`, `news` or `other` |
+| `paymentMethod` | string | free text such as "Visa ending 4242", up to 80 characters, may be empty; never a card number |
+| `paidBy` | string | uid of the paying partner; must be one of the two members |
+| `notes` | string | up to 500 characters, may be empty |
+| `status` | string | `active`, `paused`, `cancelled` or `expired` |
+| `cancelledOn` | string or null | `YYYY-MM-DD`; set when the status becomes cancelled |
+| `lastRenewedOn` | string or null | `YYYY-MM-DD`; set by "Mark renewed" |
+| `createdBy` | string | uid of the creator; immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+Every field is required (`cancelledOn` and `lastRenewedOn` are written as explicit nulls). Monthly and yearly equivalents are
+calculated in the app and never stored.
+
 ## Indexes
 
 None required yet (`firestore.indexes.json` is empty). The "active invite" lookup filters on `createdBy` only and

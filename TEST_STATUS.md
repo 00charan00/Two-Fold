@@ -18,7 +18,7 @@ working on a phone".
 
 ## What exists for tests at all
 
-- Firestore rules: 248 emulator tests, all passing (last run with the watchlist rules).
+- Firestore rules: 266 emulator tests, all passing (last run with the subscription rules).
 - Unit tests: all passing at the last run, no failures or errors.
 - Instrumented tests (Room DAO, real migrations on a device, Firestore error mapping): **none exist**.
 - Compose UI tests and ViewModel tests: **none exist** (the screens and view-models are only exercised by hand).
@@ -33,13 +33,13 @@ working on a phone".
 | Module 1 Reminders (incl. notifications) | yes | yes | yes | yes | yes (notification delivered) | **no** |
 | Module 2 Bucket list and wishlist | yes | yes | yes | yes (installed over v1) | yes (create, complete, delete) | **no**; editing and "Just me" not exercised |
 | Module 3 Travel: trips, itinerary, packing, budget | yes | yes | yes | yes | yes (before the Group A additions) | partly (trip, expense, delete) |
-| Module 3 Group A additions (trip status, itinerary end time + reorder, packing categories, expense notes + breakdown, template editing, uncheck all) | yes | yes | yes | SQL checked only | **no** | **no** |
+| Module 3 Group A additions (trip status, itinerary end time + reorder, packing categories, expense notes + breakdown, template editing, uncheck all) | yes | yes | yes | SQL checked only; build installed over existing data and started | **partly (2026-12-30)**: trip status, packing categories, uncheck all, expense notes + breakdown seen. Itinerary end time + reorder and template editing not seen | **no** |
 | Module 4 Office: calendar, patterns, holidays, leave (month view) | yes | yes | yes | yes | yes, one emulator | **no**; partner row never seen with real data |
 | Module 4 Group A additions (week + agenda views, filters, casual + custom leave, holiday and partner-leave notices, partner-change alerts) | yes | yes | yes | SQL checked only | **partly (2026-12-30)**: month, week and agenda views show real data (partner's annual leave appears in both); filter controls render. Not exercised: applying filters, casual/custom leave, notices and alerts | **no** |
 | Module 4 notifications (leave tomorrow, morning note, alarms) | n/a | yes (planner, change detector, codec) | yes | n/a | **no** | **no** |
 | Module 5 Places (scope, planned date, categories, filters, map link) | yes | yes | yes | build installed over existing data (v12 to v13) and started; older steps SQL-checked only | **partly (2026-12-30)**: add with a map link, "Open in Maps" launched the Google Maps app with the saved link, mark visited + Undo; planned date, ratings, favourites and filters not exercised | **partly**: place synced to the partner and was marked visited and deleted from there |
 | Module 6 Watchlist | yes (21 tests) | yes (40 tests) | yes | SQL compared with `13.json`; the new build also installed over existing data on both emulators and started normally | **yes, 2026-12-30 (see below)** | **yes** for add, status change, sync and "Just me" privacy |
-| Module 7 Subscriptions | not built | not built | not built | not built | not built | not built |
+| Module 7 Subscriptions (B2, core; renewal reminders B2b not built) | yes (18 tests; **rules not published yet**) | yes (17 tests: anchor/month-end, equivalents, overview, ordering, upcoming, validation) | yes | SQL compared with `14.json`; build installed over existing data (v13 to v14) and started | **partly (2026-12-30, 5554 only)**: add form with calculated hint, list card, overview, mark renewed + Undo (31 Jan to 28 Feb), delete. The server refused every write because the rules are unpublished, so sync was NOT seen | **no** |
 | Home dashboard | not built | not built | not built | not built | not built | not built |
 | Backup / Restore | not built | not built | not built | not built | not built | not built |
 
@@ -57,6 +57,13 @@ in 4 follow-up runs (add, status, rating and review, delete, Just-me add and del
 the server out of step after the dropped connection, so `watchItems` and `places` deletes now allow a missing document (like
 Office does). That rule change is unproven live. (3) The red "A change was refused ... Tap to dismiss" banner can stay on
 screen until tapped, so a script that waits for "All changes synced" can be fooled by it.
+### 2026-12-30 (later session): Travel Group A additions on emulator 5554
+Seen working: trip status (Status dropdown with Planning / Upcoming / Ongoing / Completed / Cancelled; changed Upcoming to Planning, the trip page then read
+"Planning · Starts in 21 days"); packing categories (category dropdown with 7 choices, list grouped by category with "0 of 1 packed" per group, item
+added under Clothing); "Uncheck everything" (confirm dialog, then "1 item is back on the to-pack list"); expense notes (note shown under the title)
+and the "Where the money went" breakdown card (Other: $30.00, 100% of the total); "testc1 owes you $15.00" for a $30 equal split.
+NOT exercised this time: itinerary end time and reorder, template editing, the partner's phone for any of these.
+
 ### 2026-12-30: Places and Office (same two emulators)
 Places: add (name, area, map link) saved and synced; "Open in Maps" opened the Google Maps app with the saved link; the partner's
 phone received the place within about 10 s; "mark as visited" showed "Been there on <date>" and a snackbar with Undo; the partner

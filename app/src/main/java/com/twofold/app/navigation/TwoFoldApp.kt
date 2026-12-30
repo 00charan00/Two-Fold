@@ -43,6 +43,9 @@ import com.twofold.app.feature.planner.PlannerScreen
 import com.twofold.app.feature.reminders.ReminderEditScreen
 import com.twofold.app.feature.reminders.ReminderEditViewModel
 import com.twofold.app.feature.reminders.RemindersScreen
+import com.twofold.app.feature.subscriptions.SubscriptionEditScreen
+import com.twofold.app.feature.subscriptions.SubscriptionEditViewModel
+import com.twofold.app.feature.subscriptions.SubscriptionsScreen
 import com.twofold.app.feature.trips.BudgetScreen
 import com.twofold.app.feature.trips.BudgetViewModel
 import com.twofold.app.feature.trips.ExpenseEditScreen
@@ -83,6 +86,9 @@ private object PlannerRoutes {
     const val OFFICE_PATTERN = "planner/office/week"
     const val OFFICE_HOLIDAYS = "planner/office/holidays"
     const val OFFICE_LEAVE = "planner/office/leave"
+    const val SUBSCRIPTIONS = "planner/subscriptions"
+    const val SUBSCRIPTION_EDIT =
+        "planner/subscriptions/edit?${SubscriptionEditViewModel.ARG_SUBSCRIPTION_ID}={${SubscriptionEditViewModel.ARG_SUBSCRIPTION_ID}}"
     const val REMINDERS = "planner/reminders"
     const val REMINDER_EDIT = "planner/reminders/edit?${ReminderEditViewModel.ARG_REMINDER_ID}={${ReminderEditViewModel.ARG_REMINDER_ID}}"
 
@@ -90,6 +96,13 @@ private object PlannerRoutes {
         if (id == null) "planner/bucket/edit" else "planner/bucket/edit?${BucketEditViewModel.ARG_ITEM_ID}=$id"
 
     fun tripDetail(id: String): String = "planner/trip/$id"
+
+    fun subscriptionEdit(id: String?): String =
+        if (id == null) {
+            "planner/subscriptions/edit"
+        } else {
+            "planner/subscriptions/edit?${SubscriptionEditViewModel.ARG_SUBSCRIPTION_ID}=$id"
+        }
 
     fun packing(tripId: String): String = "planner/trip/$tripId/packing"
 
@@ -184,7 +197,27 @@ fun TwoFoldApp(
                             onOpenBucket = { navController.navigate(PlannerRoutes.BUCKET) },
                             onOpenTravel = { navController.navigate(PlannerRoutes.TRIPS) },
                             onOpenOffice = { navController.navigate(PlannerRoutes.OFFICE) },
+                            onOpenSubscriptions = { navController.navigate(PlannerRoutes.SUBSCRIPTIONS) },
                         )
+                    }
+                    composable(PlannerRoutes.SUBSCRIPTIONS) {
+                        SubscriptionsScreen(
+                            onBack = { navController.popBackStack() },
+                            onAdd = { navController.navigate(PlannerRoutes.subscriptionEdit(null)) },
+                            onOpen = { id -> navController.navigate(PlannerRoutes.subscriptionEdit(id)) },
+                        )
+                    }
+                    composable(
+                        route = PlannerRoutes.SUBSCRIPTION_EDIT,
+                        arguments = listOf(
+                            navArgument(SubscriptionEditViewModel.ARG_SUBSCRIPTION_ID) {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                        ),
+                    ) {
+                        SubscriptionEditScreen(onClose = { navController.popBackStack() })
                     }
                     composable(PlannerRoutes.OFFICE) {
                         OfficeScreen(

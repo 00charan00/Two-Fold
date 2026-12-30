@@ -90,7 +90,14 @@ Dropped, On Hold. Add/edit/delete, change status; filter by genre, language, pla
 alphabetical; watch history; **random picker** over Want to Watch (filter movie/series, genre, language), local data only.
 No movie API, no posters.
 
-## Module 7 Subscription Tracker — TODO (nothing built)
+## Module 7 Subscription Tracker — core BUILT (B2, Room v14, 266 rules tests), renewal reminders TODO (B2b); rules NOT yet published
+Built: name, amount (minor units) + currency per subscription, frequencies weekly/monthly/quarterly/half-yearly/yearly/custom (every N
+days/weeks/months/years), billing-day anchor (no month-end drift), next billing date, category, payment method text, paying partner, notes,
+status Active/Paused/Cancelled/Expired (cancellation date recorded), add/edit/delete, Mark renewed with Undo, upcoming renewals (30 days),
+Current and Cancelled/Expired views, filters by payer and category, last renewed date, overview (monthly, yearly, active count, by payer,
+per currency, calculated figures clearly apart from the actual amount). TODO: renewal reminders (local, configurable period), live sync check
+after the user publishes the rules, two-phone check.
+Original spec:
 Fields: name, amount, billing frequency (weekly, monthly, quarterly, half-yearly, yearly, custom interval), next billing
 date, category, payment method/account description, paying partner, notes, status (Active, Cancelled, Expired, Paused).
 Add/edit/delete, record cancellation, update next renewal, upcoming renewals, active/cancelled views, filter by paying

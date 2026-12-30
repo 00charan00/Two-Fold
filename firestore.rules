@@ -455,6 +455,69 @@ service cloud.firestore {
         allow delete: if isMember(coupleId) && (resource == null || canSeeWatchItem(resource.data));
       }
 
+      // ------------------------------------------------------------ subscriptions
+      //
+      // Recurring payments the couple tracks. Always shared: both partners read, create, edit and delete; nobody else.
+      // `amountMinor` is whole minor units as an integer, never floating point; `currency` is a 3-letter upper-case code.
+      // Dates are date-only strings (YYYY-MM-DD): `billingAnchor` (the day every billing date is counted from) and
+      // `nextBilling` are required, `cancelledOn` and `lastRenewedOn` are a date or null. `customEvery`/`customUnit` are
+      // always present (1 and 'month' unless the frequency is 'custom'). `paidBy` must be one of the two members.
+      // `paymentMethod` is free text (never a card number) kept short.
+
+      match /subscriptions/{subscriptionId} {
+        function validSubscription(d) {
+          return d.keys().hasOnly([
+              'name', 'amountMinor', 'currency', 'frequency', 'customEvery', 'customUnit', 'billingAnchor', 'nextBilling',
+              'category', 'paymentMethod', 'paidBy', 'notes', 'status', 'cancelledOn', 'lastRenewedOn', 'createdBy',
+              'createdAt', 'updatedAt'
+            ])
+            && d.keys().hasAll([
+              'name', 'amountMinor', 'currency', 'frequency', 'customEvery', 'customUnit', 'billingAnchor', 'nextBilling',
+              'category', 'paymentMethod', 'paidBy', 'notes', 'status', 'cancelledOn', 'lastRenewedOn', 'createdBy',
+              'createdAt', 'updatedAt'
+            ])
+            && d.name is string && d.name.size() >= 1 && d.name.size() <= 80
+            && d.amountMinor is int && d.amountMinor >= 1 && d.amountMinor <= 99999999999
+            && d.currency is string && d.currency.matches('[A-Z]{3}')
+            && d.frequency in ['weekly', 'monthly', 'quarterly', 'half_yearly', 'yearly', 'custom']
+            && d.customEvery is int && d.customEvery >= 1 && d.customEvery <= 365
+            && d.customUnit in ['day', 'week', 'month', 'year']
+            && d.billingAnchor is string
+            && d.billingAnchor.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && d.nextBilling is string
+            && d.nextBilling.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && d.category in ['entertainment', 'music', 'software', 'utilities', 'health', 'education', 'shopping', 'news', 'other']
+            && d.paymentMethod is string && d.paymentMethod.size() <= 80
+            && d.paidBy is string && d.paidBy in get(couplePath(coupleId)).data.memberIds
+            && d.notes is string && d.notes.size() <= 500
+            && d.status in ['active', 'paused', 'cancelled', 'expired']
+            && (d.cancelledOn == null
+                || (d.cancelledOn is string
+                    && d.cancelledOn.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')))
+            && (d.lastRenewedOn == null
+                || (d.lastRenewedOn is string
+                    && d.lastRenewedOn.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')))
+            && d.createdBy is string;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validSubscription(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        // Identity fields are immutable; updatedAt is always the server time.
+        allow update: if isMember(coupleId)
+          && validSubscription(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId);
+      }
+
       // ------------------------------------------------------------ itinerary items
       //
       // The day-by-day plan of a trip. Always shared (both partners read, create, edit, delete; nobody else).

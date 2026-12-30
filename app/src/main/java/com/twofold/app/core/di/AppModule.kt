@@ -17,6 +17,7 @@ import com.twofold.app.data.local.PackingItemDao
 import com.twofold.app.data.local.PackingTemplateDao
 import com.twofold.app.data.local.ReminderDao
 import com.twofold.app.data.local.PlaceDao
+import com.twofold.app.data.local.SubscriptionDao
 import com.twofold.app.data.local.WatchItemDao
 import com.twofold.app.data.local.TripBudgetDao
 import com.twofold.app.data.local.TripDao
@@ -102,6 +103,9 @@ object AppModule {
     fun provideWatchItemDao(db: TwoFoldDatabase): WatchItemDao = db.watchItemDao()
 
     @Provides
+    fun provideSubscriptionDao(db: TwoFoldDatabase): SubscriptionDao = db.subscriptionDao()
+
+    @Provides
     @Singleton
     fun provideWriteTracker(reporter: SyncReporter, @ApplicationScope scope: CoroutineScope): WriteTracker =
         WriteTracker(reporter, scope)
@@ -170,6 +174,11 @@ object AppModule {
     @Provides
     @IntoSet
     fun provideWatchPendingSource(dao: WatchItemDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideSubscriptionPendingSource(dao: SubscriptionDao): PendingChangeSource =
         PendingChangeSource { dao.observePendingCount() }
 
     @Provides

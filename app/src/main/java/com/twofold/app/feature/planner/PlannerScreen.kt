@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material.icons.rounded.Flight
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -27,13 +28,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.twofold.app.R
 
-/** The Planner tab: entry point to Reminders, Bucket List, Travel and Office Schedule. */
+/** The Planner tab: entry point to Reminders, Bucket List, Travel, Office Schedule and Subscriptions. */
 @Composable
 fun PlannerScreen(
     onOpenReminders: () -> Unit,
     onOpenBucket: () -> Unit,
     onOpenTravel: () -> Unit,
     onOpenOffice: () -> Unit,
+    onOpenSubscriptions: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -71,6 +73,12 @@ fun PlannerScreen(
             title = stringResource(R.string.planner_office),
             subtitle = stringResource(R.string.planner_office_subtitle),
             onClick = onOpenOffice,
+        )
+        ModuleCard(
+            icon = Icons.Rounded.Subscriptions,
+            title = stringResource(R.string.planner_subscriptions),
+            subtitle = stringResource(R.string.planner_subscriptions_subtitle),
+            onClick = onOpenSubscriptions,
         )
     }
 }

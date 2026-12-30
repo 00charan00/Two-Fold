@@ -46,6 +46,10 @@ import com.twofold.app.data.places.FirestorePlaceRemote
 import com.twofold.app.data.places.FirestorePlaceSync
 import com.twofold.app.data.places.PlaceRemote
 import com.twofold.app.data.places.PlaceRepositoryImpl
+import com.twofold.app.data.subscriptions.FirestoreSubscriptionRemote
+import com.twofold.app.data.subscriptions.FirestoreSubscriptionSync
+import com.twofold.app.data.subscriptions.SubscriptionRemote
+import com.twofold.app.data.subscriptions.SubscriptionRepositoryImpl
 import com.twofold.app.data.watch.FirestoreWatchRemote
 import com.twofold.app.data.watch.FirestoreWatchSync
 import com.twofold.app.data.watch.WatchRemote
@@ -66,6 +70,7 @@ import com.twofold.app.domain.repository.PackingTemplateRepository
 import com.twofold.app.domain.repository.ReminderRepository
 import com.twofold.app.domain.repository.SessionRepository
 import com.twofold.app.domain.repository.PlaceRepository
+import com.twofold.app.domain.repository.SubscriptionRepository
 import com.twofold.app.domain.repository.WatchRepository
 import com.twofold.app.domain.repository.TripRepository
 import dagger.Binds
@@ -136,6 +141,18 @@ abstract class RepositoryModule {
     @Binds
     @IntoSet
     abstract fun bindPlaceSync(impl: FirestorePlaceSync): SyncModule
+
+    @Binds
+    @Singleton
+    abstract fun bindSubscriptionRepository(impl: SubscriptionRepositoryImpl): SubscriptionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSubscriptionRemote(impl: FirestoreSubscriptionRemote): SubscriptionRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindSubscriptionSync(impl: FirestoreSubscriptionSync): SyncModule
 
     @Binds
     @Singleton
