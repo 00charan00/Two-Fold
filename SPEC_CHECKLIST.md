@@ -23,7 +23,9 @@ Subscriptions renewal reminders (B2b) and before the Group C polish.
 | E4 | **Combined calendar on Home showing everything, colour coded.** | Medium to large: one month grid plus a day list, with a colour and a letter/icon per kind (so colour is never the only signal) and a legend and filters. Sources: reminders, trips and itinerary, both partners' office status, leave and holidays, subscription renewals, places planned, bucket target dates. Tapping an entry opens it. Read-only, no Room or rules change. | TODO |
 | E5 | **Sync button (do LAST, do not forget).** A "Sync now" action that retries pending writes and refreshes the listeners. | Small | TODO (last) |
 
-Decisions I am assuming; tell me if any is wrong:
+**Scope (confirmed by the user): E1-E4 apply APP-WIDE, to every feature.** E1: every feature that has private items (reminders, bucket/wishlist, places, watchlist; any module added later) shows them to both partners, editable by the creator only; office schedule and leave already work that way. E2: every shared record in every feature (trips and their itinerary, packing, templates, expenses and budgets; places, bucket, watchlist and reminders when shared; holidays; subscriptions) needs both partners' approval to delete. E3: every amount anywhere (budgets, expenses, subscriptions, Home, backup display) is in INR. E4: the calendar includes every feature that has dates.
+
+Decisions I am assuming; tell me if any is wrong (my own choices, not the user's requirements):
 - E1: the partner's "Just me" items also show on my Home and calendar, but I get **no notifications** for them. Existing "Just me" items become visible to the partner as soon as the new rules are published.
 - E2: applies to shared records only. A "Just me" item is deleted by its creator alone. Your own office schedule and leave are deleted by you alone. A pending request can be withdrawn by whoever made it. Backup restore is unaffected (it only adds).
 - E3: one currency (INR) for the whole app; the per-trip and per-subscription currency choice is hidden.
