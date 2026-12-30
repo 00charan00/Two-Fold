@@ -306,6 +306,56 @@ describe('updating places', () => {
   });
 });
 
+describe('map links', () => {
+  it('accepts an https link, an empty link, and a link at the 500 character limit', async () => {
+    const db = dbFor(ALICE);
+    await assertSucceeds(setDoc(placeRef(db, 'a'), place(ALICE, { mapLink: 'https://maps.app.goo.gl/AbC123xyz' })));
+    await assertSucceeds(setDoc(placeRef(db, 'b'), place(ALICE, { mapLink: '' })));
+    const exactly500 = 'https://www.google.com/maps/place/' + 'x'.repeat(500 - 'https://www.google.com/maps/place/'.length);
+    if (exactly500.length !== 500) throw new Error('test link must be 500 characters');
+    await assertSucceeds(setDoc(placeRef(db, 'c'), place(ALICE, { mapLink: exactly500 })));
+    await assertFails(setDoc(placeRef(db, 'd'), place(ALICE, { mapLink: exactly500 + 'x' })));
+  });
+
+  it('rejects any other kind of link, text with spaces, or a value that is too long or not text', async () => {
+    const db = dbFor(ALICE);
+    const bad = [
+      { mapLink: 'http://maps.example.com/a' },
+      { mapLink: 'javascript:alert(1)' },
+      { mapLink: 'intent://scan/#Intent;scheme=zxing;end' },
+      { mapLink: 'geo:0,0?q=cafe' },
+      { mapLink: 'file:///sdcard/x' },
+      { mapLink: 'maps.app.goo.gl/AbC' },
+      { mapLink: 'https://' },
+      { mapLink: 'https://maps.app.goo.gl/a b' },
+      { mapLink: ' https://maps.app.goo.gl/a' },
+      { mapLink: 'https://www.google.com/maps/' + 'x'.repeat(500) },
+      { mapLink: 5 },
+      { mapLink: null },
+    ];
+    for (const [i, overrides] of bad.entries()) {
+      await assertFails(setDoc(placeRef(db, `bad${i}`), place(ALICE, overrides)));
+    }
+  });
+
+  it('lets either partner add, change and clear the link on a shared place', async () => {
+    await seed('p1', ALICE);
+    await assertSucceeds(updateDoc(placeRef(dbFor(BOB), 'p1'), { mapLink: 'https://maps.app.goo.gl/one', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(placeRef(dbFor(ALICE), 'p1'), { mapLink: 'https://maps.app.goo.gl/two', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(placeRef(dbFor(ALICE), 'p1'), { mapLink: '', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(placeRef(dbFor(ALICE), 'p1'), { mapLink: 'javascript:alert(1)', updatedAt: serverTimestamp() }));
+  });
+
+  it('lets a partner edit a place saved before map links existed, and give it one', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const { mapLink, ...legacy } = place(ALICE, { createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
+      await setDoc(placeRef(ctx.firestore(), 'old'), legacy);
+    });
+    await assertSucceeds(updateDoc(placeRef(dbFor(BOB), 'old'), { favourite: true, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(placeRef(dbFor(BOB), 'old'), { mapLink: 'https://maps.app.goo.gl/x', updatedAt: serverTimestamp() }));
+  });
+});
+
 describe('deleting places', () => {
   beforeEach(async () => {
     await seed('p1', ALICE);

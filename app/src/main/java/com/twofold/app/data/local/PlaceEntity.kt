@@ -25,6 +25,8 @@ data class PlaceEntity(
     val category: String,
     val area: String,
     val address: String,
+    /** The optional map link. Added in database version 12; older places have none. */
+    @ColumnInfo(defaultValue = "''") val mapLink: String,
     val notes: String,
     val status: String,
     val plannedOn: String?,

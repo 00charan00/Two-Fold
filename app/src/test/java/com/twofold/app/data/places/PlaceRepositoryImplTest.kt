@@ -147,6 +147,39 @@ class PlaceRepositoryImplTest {
     }
 
     @Test
+    fun create_storesJustTheLinkFromPastedText() = runTest {
+        val id = repo().create(edit().copy(mapLink = "Blue Door Cafe\nhttps://maps.app.goo.gl/AbC123")).getOrThrow()
+        assertEquals("https://maps.app.goo.gl/AbC123", dao.rows.value.getValue(id).mapLink)
+        assertEquals("https://maps.app.goo.gl/AbC123", repo().observeAll().first().single().mapLink)
+    }
+
+    @Test
+    fun create_withoutALink_storesAnEmptyOne() = runTest {
+        val id = repo().create(edit()).getOrThrow()
+        assertEquals("", dao.rows.value.getValue(id).mapLink)
+    }
+
+    @Test
+    fun create_withALinkThatIsNotHttps_isRejected_andWritesNothing() = runTest {
+        val result = repo().create(edit().copy(mapLink = "javascript:alert(1)"))
+        assertEquals(PlaceValidationError.MapLinkInvalid, (result.exceptionOrNull() as PlaceException.Invalid).error)
+        assertTrue(dao.rows.value.isEmpty())
+    }
+
+    @Test
+    fun update_sendsTheLinkOnlyWhenItChanges_andClearingItSendsAnEmptyText() = runTest {
+        val repo = repo()
+        val id = repo.create(edit()).getOrThrow()
+        repo.update(id, edit().copy(mapLink = "https://maps.app.goo.gl/x")).getOrThrow()
+        assertEquals(setOf(PlaceFields.MAP_LINK), remote.updates.single().second.keys)
+        repo.update(id, edit().copy(mapLink = "https://maps.app.goo.gl/x")).getOrThrow() // same link: no write
+        assertEquals(1, remote.updates.size)
+        repo.update(id, edit().copy(mapLink = "")).getOrThrow()
+        assertEquals("", remote.updates.last().second[PlaceFields.MAP_LINK])
+        assertEquals("", dao.rows.value.getValue(id).mapLink)
+    }
+
+    @Test
     fun create_keepsAPlannedDateOnAWantPlace_asDateOnlyText() = runTest {
         val id = repo().create(edit(plannedOn = LocalDate.of(2027, 8, 15))).getOrThrow()
         assertEquals("2027-08-15", dao.rows.value.getValue(id).plannedOn)

@@ -70,7 +70,10 @@ DONE (A1, Room v9, 202 rules tests): name, address/area, the spec's 9 categories
 **planned visit date**, **personal + shared scope** (chosen when adding, like the bucket list), search, filters (status, scope,
 category, added by me/partner, favourites, planned), order choice (to-visit-first or recently added; visited together = status
 Been there + scope Shared), Open in Maps via the phone's maps app.
-TODO: live check; the user must re-publish `firestore.rules` (places rules changed: scope, ownerUid, plannedOn, new categories).
+Also (user request, Room v12): an optional **Google Maps link** on a place (Share, Copy link, paste; the link is picked out of
+pasted text; https only, at most 500 characters). "Open in Maps" opens that exact place; without a link it searches by name
+and address as before. The user has published the rules up to Group A; **the map-link rules change needs one more publish**.
+TODO: live check of Places.
 
 ## Module 6 Movie and Entertainment Watchlist — TODO (nothing built)
 Content types: movie, TV series, web series, documentary, other. Fields: title, type, genre, language, platform, release

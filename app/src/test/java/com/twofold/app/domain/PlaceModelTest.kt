@@ -99,6 +99,44 @@ class PlaceModelTest {
         assertEquals(PlaceValidationError.RatingOutOfRange, PlaceValidation.validate(edit(rating = -1)))
     }
 
+    // ---- map link ---------------------------------------------------------------------------------------
+
+    @Test
+    fun extractMapLink_findsTheFirstHttpsLinkInPastedText() {
+        assertEquals("https://maps.app.goo.gl/AbC", PlaceValidation.extractMapLink("https://maps.app.goo.gl/AbC"))
+        assertEquals("https://maps.app.goo.gl/AbC", PlaceValidation.extractMapLink("Blue Door Cafe\nhttps://maps.app.goo.gl/AbC"))
+        assertEquals("https://a.example/1", PlaceValidation.extractMapLink("see https://a.example/1 and https://b.example/2"))
+        assertNull(PlaceValidation.extractMapLink("http://insecure.example/a"))
+        assertNull(PlaceValidation.extractMapLink("javascript:alert(1)"))
+        assertNull(PlaceValidation.extractMapLink("no link here"))
+        assertNull(PlaceValidation.extractMapLink(""))
+    }
+
+    @Test
+    fun mapLink_isOptional_andMustContainAnHttpsLinkWhenGiven() {
+        assertNull(PlaceValidation.validate(edit().copy(mapLink = "")))
+        assertNull(PlaceValidation.validate(edit().copy(mapLink = "   ")))
+        assertNull(PlaceValidation.validate(edit().copy(mapLink = "https://maps.app.goo.gl/AbC")))
+        assertNull(PlaceValidation.validate(edit().copy(mapLink = "Blue Door https://maps.app.goo.gl/AbC")))
+        assertEquals(PlaceValidationError.MapLinkInvalid, PlaceValidation.validate(edit().copy(mapLink = "not a link")))
+        assertEquals(PlaceValidationError.MapLinkInvalid, PlaceValidation.validate(edit().copy(mapLink = "http://x.example/a")))
+        assertEquals(PlaceValidationError.MapLinkInvalid, PlaceValidation.validate(edit().copy(mapLink = "javascript:alert(1)")))
+    }
+
+    @Test
+    fun mapLink_isLimitedToFiveHundredCharacters() {
+        val ok = "https://www.google.com/maps/" + "x".repeat(500 - "https://www.google.com/maps/".length)
+        assertEquals(500, ok.length)
+        assertNull(PlaceValidation.validate(edit().copy(mapLink = ok)))
+        assertEquals(PlaceValidationError.MapLinkTooLong, PlaceValidation.validate(edit().copy(mapLink = ok + "y")))
+    }
+
+    @Test
+    fun normalize_keepsJustTheLink_orNothing() {
+        assertEquals("https://maps.app.goo.gl/AbC", PlaceValidation.normalize(edit().copy(mapLink = "Cafe\nhttps://maps.app.goo.gl/AbC ")).mapLink)
+        assertEquals("", PlaceValidation.normalize(edit().copy(mapLink = "  ")).mapLink)
+    }
+
     @Test
     fun validation_countsTrimmedLength() {
         assertNull(PlaceValidation.validate(edit(name = "  " + "x".repeat(80) + "  ")))

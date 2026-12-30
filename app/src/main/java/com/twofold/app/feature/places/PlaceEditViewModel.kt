@@ -30,6 +30,8 @@ data class PlaceFormState(
     val category: PlaceCategory = PlaceCategory.RESTAURANT,
     val area: String = "",
     val address: String = "",
+    /** What the user pasted; the link is picked out of it when saving. */
+    val mapLink: String = "",
     val notes: String = "",
     val status: PlaceStatus = PlaceStatus.WANT,
     /** Only meaningful (and only saved) while [status] is VISITED. */
@@ -76,6 +78,7 @@ class PlaceEditViewModel @Inject constructor(
                     category = place.category,
                     area = place.area,
                     address = place.address,
+                    mapLink = place.mapLink,
                     notes = place.notes,
                     status = place.status,
                     visitedOn = place.visitedOn,
@@ -92,6 +95,7 @@ class PlaceEditViewModel @Inject constructor(
     fun onCategoryChange(value: PlaceCategory) = edit { copy(category = value) }
     fun onAreaChange(value: String) = edit { copy(area = value) }
     fun onAddressChange(value: String) = edit { copy(address = value) }
+    fun onMapLinkChange(value: String) = edit { copy(mapLink = value) }
     fun onNotesChange(value: String) = edit { copy(notes = value) }
     fun onFavouriteChange(value: Boolean) = edit { copy(favourite = value) }
     fun onScopeChange(value: ItemScope) = edit { copy(scope = value) }
@@ -117,6 +121,7 @@ class PlaceEditViewModel @Inject constructor(
             category = form.category,
             area = form.area,
             address = form.address,
+            mapLink = form.mapLink,
             notes = form.notes,
             status = form.status,
             plannedOn = form.plannedOn,

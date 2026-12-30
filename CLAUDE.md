@@ -36,6 +36,8 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
   all unit tests, build and lint pass. **NONE of Group A has been seen on a device** (adb hung while two emulators ran;
   close `Partner_Phone` first). **The user must re-publish `firestore.rules`** (Places, Travel and Office all changed; new fields
   are optional in the rules so older records stay editable). Next: Group B (Watchlist, Subscriptions, Home dashboard, Backup), then C.
+- The user published the Group A rules, then asked for an optional Google Maps link on places (done, Room v12, 228 rules tests;
+  **needs one more rules publish**). The user will give the go-ahead before Group B starts.
 - Correction: Reminders already have a "remind me X before" setting, so that was never a gap.
 - **Last commit: `930fdc1`** (Module 4 stage 4 notifications; committed locally, push may still be pending - check `git status` / `git log origin/main`). Nothing is half-done in the tree.
 - **User action pending:** re-publish `firestore.rules` in the Firebase console (it changed in `67a9e76`: members may delete a

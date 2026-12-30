@@ -658,6 +658,10 @@
     <string name="place_field_area">Area or city (optional)</string>
     <string name="place_field_address">Address (optional)</string>
     <string name="place_field_notes">Notes (optional)</string>
+    <string name="place_field_map_link">Google Maps link (optional)</string>
+    <string name="place_map_link_hint">In Google Maps open the place, tap Share, then Copy link, and paste it here. &#8220;Open in Maps&#8221; then opens that exact place.</string>
+    <string name="place_err_map_link_invalid">That doesn&#8217;t contain a link starting with https://. Copy the link from Google Maps (Share, then Copy link).</string>
+    <string name="place_err_map_link_long">The link can be at most 500 characters.</string>
     <string name="place_field_visited_on">Visited on</string>
     <string name="place_field_planned_on">Planned visit (optional)</string>
     <string name="place_planned_clear">Clear</string>

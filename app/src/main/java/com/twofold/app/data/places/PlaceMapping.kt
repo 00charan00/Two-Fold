@@ -21,6 +21,7 @@ internal object PlaceFields {
     const val CATEGORY = "category"
     const val AREA = "area"
     const val ADDRESS = "address"
+    const val MAP_LINK = "mapLink"
     const val NOTES = "notes"
     const val STATUS = "status"
     const val PLANNED_ON = "plannedOn"
@@ -47,6 +48,7 @@ internal fun PlaceEntity.toDomain(): Place? {
         category = category,
         area = area,
         address = address,
+        mapLink = mapLink,
         notes = notes,
         status = status,
         plannedOn = planned,
@@ -69,6 +71,7 @@ internal fun placeChanges(old: PlaceEntity, new: PlaceEntity): Map<String, Any?>
     if (old.category != new.category) put(PlaceFields.CATEGORY, new.category)
     if (old.area != new.area) put(PlaceFields.AREA, new.area)
     if (old.address != new.address) put(PlaceFields.ADDRESS, new.address)
+    if (old.mapLink != new.mapLink) put(PlaceFields.MAP_LINK, new.mapLink)
     if (old.notes != new.notes) put(PlaceFields.NOTES, new.notes)
     if (old.status != new.status) put(PlaceFields.STATUS, new.status)
     if (old.plannedOn != new.plannedOn) put(PlaceFields.PLANNED_ON, new.plannedOn)
@@ -88,6 +91,7 @@ internal fun PlaceEntity.toFirestoreCreate(): Map<String, Any?> = mapOf(
     PlaceFields.CATEGORY to category,
     PlaceFields.AREA to area,
     PlaceFields.ADDRESS to address,
+    PlaceFields.MAP_LINK to mapLink,
     PlaceFields.NOTES to notes,
     PlaceFields.STATUS to status,
     PlaceFields.PLANNED_ON to plannedOn,
@@ -127,6 +131,8 @@ internal fun DocumentSnapshot.toPlaceEntity(coupleId: String, pending: Boolean):
         category = category,
         area = getString(PlaceFields.AREA).orEmpty(),
         address = getString(PlaceFields.ADDRESS).orEmpty(),
+        // Places saved before map links existed have none.
+        mapLink = getString(PlaceFields.MAP_LINK).orEmpty(),
         notes = getString(PlaceFields.NOTES).orEmpty(),
         status = status,
         plannedOn = plannedOn,

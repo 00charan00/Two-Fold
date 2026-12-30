@@ -334,9 +334,14 @@ service cloud.firestore {
 
         function validPlace(d) {
           return d.keys().hasOnly([
-              'scope', 'ownerUid', 'name', 'category', 'area', 'address', 'notes', 'status', 'plannedOn', 'visitedOn',
-              'rating', 'favourite', 'createdBy', 'createdAt', 'updatedAt'
+              'scope', 'ownerUid', 'name', 'category', 'area', 'address', 'mapLink', 'notes', 'status', 'plannedOn',
+              'visitedOn', 'rating', 'favourite', 'createdBy', 'createdAt', 'updatedAt'
             ])
+            // `mapLink` is optional so places saved before it existed stay editable. When present it is empty or an
+            // https link (never another scheme such as javascript: or intent:), at most 500 characters.
+            && (!d.keys().hasAny(['mapLink'])
+                || (d.mapLink is string && d.mapLink.size() <= 500
+                    && (d.mapLink == '' || d.mapLink.matches('https://[^\\s]+'))))
             && d.keys().hasAll([
               'scope', 'ownerUid', 'name', 'category', 'area', 'address', 'notes', 'status', 'plannedOn', 'visitedOn',
               'rating', 'favourite', 'createdBy', 'createdAt', 'updatedAt'

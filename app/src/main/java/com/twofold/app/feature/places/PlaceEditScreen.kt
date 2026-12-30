@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -147,6 +149,16 @@ fun PlaceEditScreen(
                 value = form.address,
                 onValueChange = viewModel::onAddressChange,
                 label = { Text(stringResource(R.string.place_field_address)) },
+                minLines = 1,
+                maxLines = 3,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = form.mapLink,
+                onValueChange = viewModel::onMapLinkChange,
+                label = { Text(stringResource(R.string.place_field_map_link)) },
+                supportingText = { Text(stringResource(R.string.place_map_link_hint)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 minLines = 1,
                 maxLines = 3,
                 modifier = Modifier.fillMaxWidth(),

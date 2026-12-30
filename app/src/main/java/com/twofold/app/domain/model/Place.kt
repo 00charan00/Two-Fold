@@ -47,6 +47,11 @@ data class Place(
     val category: PlaceCategory,
     val area: String,
     val address: String,
+    /**
+     * An optional `https` link to the exact place (for example from Google Maps: Share, then Copy link). When there is one,
+     * "Open in Maps" opens it, so the exact place is shown rather than a search. Empty when none was given.
+     */
+    val mapLink: String = "",
     val notes: String,
     val status: PlaceStatus,
     val plannedOn: LocalDate?,
@@ -73,6 +78,8 @@ data class PlaceEdit(
     val visitedOn: LocalDate? = null,
     val rating: Int = 0,
     val favourite: Boolean = false,
+    /** What was pasted into the map-link box; [PlaceValidation] pulls the link out of it. */
+    val mapLink: String = "",
 )
 
 /** A new place: who can see it, and its content. */
@@ -85,6 +92,10 @@ enum class PlaceValidationError {
     AddressTooLong,
     NotesTooLong,
     RatingOutOfRange,
+
+    /** Something was typed in the map-link box but it contains no `https` link. */
+    MapLinkInvalid,
+    MapLinkTooLong,
 }
 
 object PlaceValidation {
@@ -93,6 +104,12 @@ object PlaceValidation {
     const val MAX_ADDRESS = 200
     const val MAX_NOTES = 2000
     const val MAX_RATING = 5
+    const val MAX_MAP_LINK = 500
+
+    /** The first `https` link in [text], or null if there is none. Share sheets paste "Name https://...", so the link is picked out. */
+    fun extractMapLink(text: String): String? = HTTPS_LINK.find(text)?.value
+
+    private val HTTPS_LINK = Regex("""https://\S+""")
 
     fun validate(edit: PlaceEdit): PlaceValidationError? = when {
         edit.name.trim().isEmpty() -> PlaceValidationError.NameEmpty
@@ -101,6 +118,8 @@ object PlaceValidation {
         edit.address.trim().length > MAX_ADDRESS -> PlaceValidationError.AddressTooLong
         edit.notes.trim().length > MAX_NOTES -> PlaceValidationError.NotesTooLong
         edit.rating !in 0..MAX_RATING -> PlaceValidationError.RatingOutOfRange
+        edit.mapLink.isNotBlank() && extractMapLink(edit.mapLink) == null -> PlaceValidationError.MapLinkInvalid
+        (extractMapLink(edit.mapLink)?.length ?: 0) > MAX_MAP_LINK -> PlaceValidationError.MapLinkTooLong
         else -> null
     }
 
@@ -114,6 +133,7 @@ object PlaceValidation {
             area = edit.area.trim(),
             address = edit.address.trim(),
             notes = edit.notes.trim(),
+            mapLink = extractMapLink(edit.mapLink).orEmpty(),
         )
         return when (trimmed.status) {
             PlaceStatus.WANT -> trimmed.copy(visitedOn = null, rating = 0)

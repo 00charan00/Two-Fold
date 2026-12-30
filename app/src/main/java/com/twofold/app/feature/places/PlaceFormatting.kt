@@ -54,6 +54,8 @@ internal fun PlaceValidationError.messageRes(): Int = when (this) {
     PlaceValidationError.AddressTooLong -> R.string.place_err_address_long
     PlaceValidationError.NotesTooLong -> R.string.place_err_notes_long
     PlaceValidationError.RatingOutOfRange -> R.string.place_err_rating
+    PlaceValidationError.MapLinkInvalid -> R.string.place_err_map_link_invalid
+    PlaceValidationError.MapLinkTooLong -> R.string.place_err_map_link_long
 }
 
 @StringRes
@@ -65,16 +67,20 @@ internal fun Throwable?.placeErrorRes(): Int = when (this) {
 }
 
 /**
- * Hands the place to the phone's own maps app (a `geo:` search), or to a browser if there is none. Nothing is sent
- * until the user taps; the app itself talks to no maps service. Returns false when nothing on the phone can open it.
+ * Opens the place on the phone. With a saved map link that opens the exact place (the Google Maps app if it is installed,
+ * otherwise the browser). Without one, a `geo:` search for the name and address goes to the phone's maps app, then to a
+ * browser. Nothing is sent until the user taps; the app itself talks to no maps service. Returns false when nothing on the
+ * phone can open it.
  */
 internal fun openInMaps(context: Context, place: Place): Boolean {
     val text = PlaceLogic.mapsSearchText(place)
     val encoded = Uri.encode(text)
-    val attempts = listOf(
-        Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$encoded")),
-        Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$encoded")),
-    )
+    val attempts = buildList {
+        // Only an https link is ever opened, whatever was stored.
+        if (place.mapLink.startsWith("https://")) add(Intent(Intent.ACTION_VIEW, Uri.parse(place.mapLink)))
+        add(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$encoded")))
+        add(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$encoded")))
+    }
     for (intent in attempts) {
         try {
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
