@@ -28,12 +28,47 @@ class BackupTest {
     private val couple = "couple1"
     private val members = setOf(me, partner)
 
-    // ---- one sample of every entity, built by reflection so a new column cannot be forgotten by these tests
+    // ---- one sample of every entity. The rows are made by reflection over the entity's fields (test code only), so a column
+    // that a builder forgets to read shows up as a difference in the round trip below.
 
-    private fun sample(entity: Class<*>, overrides: Map<String, Any?> = emptyMap()): Any {
+    private val classes: Map<String, Class<*>> = mapOf(
+        "trips" to TripEntity::class.java,
+        "reminders" to ReminderEntity::class.java,
+        "bucket_items" to BucketItemEntity::class.java,
+        "places" to PlaceEntity::class.java,
+        "watch_items" to WatchItemEntity::class.java,
+        "subscriptions" to SubscriptionEntity::class.java,
+        "holidays" to HolidayEntity::class.java,
+        "packing_templates" to PackingTemplateEntity::class.java,
+        "itinerary_items" to ItineraryItemEntity::class.java,
+        "packing_items" to PackingItemEntity::class.java,
+        "expenses" to ExpenseEntity::class.java,
+        "trip_budgets" to TripBudgetEntity::class.java,
+        "office_patterns" to OfficePatternEntity::class.java,
+        "office_exceptions" to OfficeExceptionEntity::class.java,
+        "leaves" to LeaveEntity::class.java,
+    )
+
+    private fun tableOf(entity: Class<*>): BackupTable = BackupTables.byName(classes.entries.first { it.value == entity }.key)!!
+
+    private fun build(entity: Class<*>, row: BackupRow): Any = tableOf(entity).let { it.build(RowReader(it.name, row)) }
+
+    private fun toRow(entity: Any): BackupRow {
         val row = LinkedHashMap<String, Any?>()
+        for (field in entity.javaClass.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) && !it.isSynthetic }) {
+            if (field.name == "pendingSync") continue
+            field.isAccessible = true
+            row[field.name] = field.get(entity).let { if (it is Int) it.toLong() else it }
+        }
+        return row
+    }
+
+    private fun sampleRow(entity: Class<*>): MutableMap<String, Any?> {
+        val row = LinkedHashMap<String, Any?>()
+        var counter = 0L
         for (field in entity.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) && !it.isSynthetic }) {
             if (field.name == "pendingSync") continue
+            counter++
             row[field.name] = when (field.type) {
                 String::class.java -> when (field.name) {
                     "coupleId" -> couple
@@ -41,27 +76,29 @@ class BackupTest {
                     "scope" -> "shared"
                     else -> "x-${field.name}"
                 }
-                Long::class.javaPrimitiveType, Long::class.javaObjectType -> 1_700_000_000_000L
-                Int::class.javaPrimitiveType, Int::class.javaObjectType -> 3L
+                // Every number differs, so a builder that reads the wrong column is caught.
+                Long::class.javaPrimitiveType, Long::class.javaObjectType -> 1_700_000_000_000L + counter
+                Int::class.javaPrimitiveType, Int::class.javaObjectType -> 100L + counter
                 Boolean::class.javaPrimitiveType, Boolean::class.javaObjectType -> true
                 else -> error("unexpected type ${field.type}")
             }
         }
         // Key columns get distinct, recognisable ids.
         for (id in listOf("id", "tripId")) if (row.containsKey(id)) row[id] = "${entity.simpleName}-$id"
-        row.putAll(overrides)
-        return EntityCodec.build(entity, row)
+        return row
     }
+
+    private fun sample(entity: Class<*>, overrides: Map<String, Any?> = emptyMap()): Any = build(entity, sampleRow(entity).apply { putAll(overrides) })
 
     @Test
     fun everyTableRoundTripsThroughARow() {
         for (table in BackupTables.all) {
-            val original = sample(table.entity)
-            val row = EntityCodec.toRow(original)
-            assertFalse("${table.name} must not export pendingSync", row.containsKey("pendingSync"))
+            val entity = classes.getValue(table.name)
+            val row = sampleRow(entity)
             assertTrue("${table.name} must have its id column", row.containsKey(table.idColumn))
-            val rebuilt = EntityCodec.build(table.entity, row)
-            assertEquals(table.name, original, rebuilt)
+            val built = build(entity, row)
+            // Every column of the entity is read from the right place: the entity's own columns equal the record.
+            assertEquals(table.name, row, toRow(built))
         }
     }
 
@@ -77,35 +114,35 @@ class BackupTest {
         val watch = sample(WatchItemEntity::class.java, mapOf("releaseYear" to null, "watchedOn" to null)) as WatchItemEntity
         assertNull(watch.releaseYear)
         assertNull(watch.watchedOn)
-        val row = EntityCodec.toRow(watch)
+        val row = toRow(watch)
         assertTrue(row.containsKey("releaseYear"))
         // A leave written before "typeName" existed is still readable only if the column is present, so it must be exported.
-        assertTrue(EntityCodec.toRow(sample(LeaveEntity::class.java)).containsKey("typeName"))
+        assertTrue(toRow(sample(LeaveEntity::class.java)).containsKey("typeName"))
     }
 
     @Test
     fun missingOrWrongValuesAreReportedByName() {
-        val good = EntityCodec.toRow(sample(TripEntity::class.java))
+        val good = toRow(sample(TripEntity::class.java))
         try {
-            EntityCodec.build(TripEntity::class.java, good - "name")
+            build(TripEntity::class.java, good - "name")
             fail("a missing name must be rejected")
         } catch (e: BackupException.Malformed) {
             assertTrue(e.detail, "name" in e.detail)
         }
         try {
-            EntityCodec.build(TripEntity::class.java, good + ("name" to null))
+            build(TripEntity::class.java, good + ("name" to null))
             fail("an empty name must be rejected")
         } catch (e: BackupException.Malformed) {
             assertTrue(e.detail, e.detail.isNotBlank())
         }
         try {
-            EntityCodec.build(ExpenseEntity::class.java, EntityCodec.toRow(sample(ExpenseEntity::class.java)) + ("amountMinor" to "12"))
+            build(ExpenseEntity::class.java, toRow(sample(ExpenseEntity::class.java)) + ("amountMinor" to "12"))
             fail("text where a number belongs must be rejected")
         } catch (e: BackupException.Malformed) {
             assertTrue(e.detail, "amountMinor" in e.detail)
         }
         try {
-            EntityCodec.build(ExpenseEntity::class.java, EntityCodec.toRow(sample(ExpenseEntity::class.java)) + ("amountMinor" to 1.5))
+            build(ExpenseEntity::class.java, toRow(sample(ExpenseEntity::class.java)) + ("amountMinor" to 1.5))
             fail("a fraction where a whole number belongs must be rejected")
         } catch (e: BackupException.Malformed) {
             assertTrue(e.detail, "whole number" in e.detail)
@@ -126,8 +163,8 @@ class BackupTest {
 
     @Test
     fun aFileSurvivesEncodeAndDecode() {
-        val trip = EntityCodec.toRow(sample(TripEntity::class.java))
-        val watch = EntityCodec.toRow(sample(WatchItemEntity::class.java, mapOf("releaseYear" to null)))
+        val trip = toRow(sample(TripEntity::class.java))
+        val watch = toRow(sample(WatchItemEntity::class.java, mapOf("releaseYear" to null)))
         val decoded = BackupCodec.decode(BackupCodec.encode(fileWith(mapOf("trips" to listOf(trip), "watch_items" to listOf(watch))))).getOrThrow()
         assertEquals(couple, decoded.coupleId)
         assertEquals("Alice", decoded.exportedByName)
@@ -135,7 +172,7 @@ class BackupTest {
         assertEquals(watch, decoded.tables["watch_items"]!![0])
         assertNull(decoded.tables["watch_items"]!![0]["releaseYear"])
         // The same entity comes back after the file round trip.
-        assertEquals(sample(TripEntity::class.java), EntityCodec.build(TripEntity::class.java, decoded.tables["trips"]!![0]))
+        assertEquals(sample(TripEntity::class.java), build(TripEntity::class.java, decoded.tables["trips"]!![0]))
     }
 
     private fun failure(text: String): BackupException = BackupCodec.decode(text).exceptionOrNull() as BackupException
@@ -172,7 +209,7 @@ class BackupTest {
     ) = RestorePlanner.plan(fileWith(tables), couple, me, members, existing)
 
     private fun row(entity: Class<*>, overrides: Map<String, Any?> = emptyMap()): BackupRow =
-        EntityCodec.toRow(sample(entity, overrides))
+        toRow(sample(entity, overrides))
 
     private fun TablePlan.skippedFor(reason: SkipReason) = skipped[reason] ?: 0
 
@@ -305,7 +342,7 @@ class BackupTest {
                 when (table.name) {
                     "trips" -> trip
                     else -> row(
-                        table.entity,
+                        classes.getValue(table.name),
                         buildMap {
                             table.parent?.let { put(it.second, "t1") }
                             if (table.name == "trip_budgets") put("tripId", "t1")

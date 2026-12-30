@@ -17,16 +17,17 @@ import com.twofold.app.data.local.TripEntity
 import com.twofold.app.data.local.WatchItemEntity
 
 /**
- * Describes one kind of record in a backup: which local table it comes from, which column is its id, and the rules that
- * decide whether a record may be restored by the person doing the restore. The [name] is the Room table name and also
- * the key in the file. Adding a new module means adding a line to [BackupTables.all], in an order where a record's parent
- * comes before it.
+ * Describes one kind of record in a backup: which local table it comes from, which column is its id, how to build the
+ * local entity from a record, and the rules that decide whether a record may be restored by the person doing the restore.
+ * The [name] is the Room table name and also the key in the file. Adding a new module means adding an entry to
+ * [BackupTables.all], in an order where a record's parent comes before it, plus a case in `BackupService.target`.
  */
 data class BackupTable(
     val name: String,
-    val entity: Class<*>,
     /** The column that holds the record's id (the document id in Firestore). */
     val idColumn: String,
+    /** Builds the entity from a record. Throws [BackupException.Malformed] naming the column when a value is wrong. */
+    val build: (RowReader) -> Any,
     /** A column holding the person the record belongs to. Records of the other partner are skipped (their own to restore). */
     val ownerColumn: String? = null,
     /** True for records that have a `scope` column: a `personal` one must belong to the person restoring. */
@@ -45,24 +46,176 @@ object BackupTables {
 
     /** In restore order: parents before the records that point at them. */
     val all: List<BackupTable> = listOf(
-        BackupTable("trips", TripEntity::class.java, "id", reassign = shared),
-        BackupTable("reminders", ReminderEntity::class.java, "id", hasScope = true, reassign = scoped),
-        BackupTable("bucket_items", BucketItemEntity::class.java, "id", hasScope = true, reassign = scoped),
-        BackupTable("places", PlaceEntity::class.java, "id", hasScope = true, reassign = scoped),
-        BackupTable("watch_items", WatchItemEntity::class.java, "id", hasScope = true, reassign = scoped),
-        BackupTable("subscriptions", SubscriptionEntity::class.java, "id", memberColumns = listOf("paidBy"), reassign = shared),
-        BackupTable("holidays", HolidayEntity::class.java, "id", reassign = shared),
-        BackupTable("packing_templates", PackingTemplateEntity::class.java, "id", reassign = shared),
-        BackupTable("itinerary_items", ItineraryItemEntity::class.java, "id", parent = "trips" to "tripId", reassign = shared),
-        BackupTable("packing_items", PackingItemEntity::class.java, "id", parent = "trips" to "tripId", reassign = shared),
         BackupTable(
-            "expenses", ExpenseEntity::class.java, "id", parent = "trips" to "tripId",
-            memberColumns = listOf("paidBy"), reassign = shared,
+            "trips", "id", reassign = shared,
+            build = { r ->
+                TripEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), name = r.str("name"), destination = r.str("destination"),
+                    startDate = r.str("startDate"), endDate = r.str("endDate"), notes = r.str("notes"),
+                    status = r.str("status", "upcoming"), createdBy = r.str("createdBy"), createdAtMs = r.long("createdAtMs"),
+                    updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
         ),
-        BackupTable("trip_budgets", TripBudgetEntity::class.java, "tripId", parent = "trips" to "tripId", reassign = shared),
-        BackupTable("office_patterns", OfficePatternEntity::class.java, "uid", ownerColumn = "uid"),
-        BackupTable("office_exceptions", OfficeExceptionEntity::class.java, "id", ownerColumn = "uid"),
-        BackupTable("leaves", LeaveEntity::class.java, "id", ownerColumn = "uid"),
+        BackupTable(
+            "reminders", "id", hasScope = true, reassign = scoped,
+            build = { r ->
+                ReminderEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), scope = r.str("scope"), ownerUid = r.str("ownerUid"),
+                    title = r.str("title"), description = r.str("description"), dueAtMs = r.long("dueAtMs"),
+                    anchorAtMs = r.long("anchorAtMs"), recurrenceUnit = r.str("recurrenceUnit"),
+                    recurrenceInterval = r.int("recurrenceInterval"), remindBeforeMinutes = r.int("remindBeforeMinutes"),
+                    completed = r.bool("completed"), completedAtMs = r.longOrNull("completedAtMs"),
+                    createdBy = r.str("createdBy"), createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"),
+                    pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "bucket_items", "id", hasScope = true, reassign = scoped,
+            build = { r ->
+                BucketItemEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), scope = r.str("scope"), ownerUid = r.str("ownerUid"),
+                    kind = r.str("kind"), title = r.str("title"), description = r.str("description"), notes = r.str("notes"),
+                    category = r.str("category"), priority = r.str("priority"), targetDate = r.strOrNull("targetDate"),
+                    completed = r.bool("completed"), completedAtMs = r.longOrNull("completedAtMs"),
+                    createdBy = r.str("createdBy"), createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"),
+                    pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "places", "id", hasScope = true, reassign = scoped,
+            build = { r ->
+                PlaceEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), scope = r.str("scope", "shared"),
+                    ownerUid = r.str("ownerUid", ""), name = r.str("name"), category = r.str("category"), area = r.str("area"),
+                    address = r.str("address"), mapLink = r.str("mapLink", ""), notes = r.str("notes"), status = r.str("status"),
+                    plannedOn = r.strOrNull("plannedOn"), visitedOn = r.strOrNull("visitedOn"), rating = r.int("rating"),
+                    favourite = r.bool("favourite"), createdBy = r.str("createdBy"), createdAtMs = r.long("createdAtMs"),
+                    updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "watch_items", "id", hasScope = true, reassign = scoped,
+            build = { r ->
+                WatchItemEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), scope = r.str("scope"), ownerUid = r.str("ownerUid"),
+                    title = r.str("title"), type = r.str("type"), genre = r.str("genre"), language = r.str("language"),
+                    platform = r.str("platform"), releaseYear = r.intOrNull("releaseYear"), description = r.str("description"),
+                    notes = r.str("notes"), status = r.str("status"), rating = r.int("rating"),
+                    watchedOn = r.strOrNull("watchedOn"), createdBy = r.str("createdBy"), createdAtMs = r.long("createdAtMs"),
+                    updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "subscriptions", "id", memberColumns = listOf("paidBy"), reassign = shared,
+            build = { r ->
+                SubscriptionEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), name = r.str("name"), amountMinor = r.long("amountMinor"),
+                    currency = r.str("currency"), frequency = r.str("frequency"), customEvery = r.int("customEvery"),
+                    customUnit = r.str("customUnit"), billingAnchor = r.str("billingAnchor"), nextBilling = r.str("nextBilling"),
+                    category = r.str("category"), paymentMethod = r.str("paymentMethod"), paidBy = r.str("paidBy"),
+                    notes = r.str("notes"), status = r.str("status"), cancelledOn = r.strOrNull("cancelledOn"),
+                    lastRenewedOn = r.strOrNull("lastRenewedOn"), createdBy = r.str("createdBy"),
+                    createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "holidays", "id", reassign = shared,
+            build = { r ->
+                HolidayEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), date = r.str("date"), name = r.str("name"),
+                    createdBy = r.str("createdBy"), createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"),
+                    pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "packing_templates", "id", reassign = shared,
+            build = { r ->
+                PackingTemplateEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), name = r.str("name"), itemsText = r.str("itemsText"),
+                    createdBy = r.str("createdBy"), createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"),
+                    pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "itinerary_items", "id", parent = "trips" to "tripId", reassign = shared,
+            build = { r ->
+                ItineraryItemEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), tripId = r.str("tripId"), date = r.str("date"),
+                    time = r.strOrNull("time"), title = r.str("title"), place = r.str("place"), notes = r.str("notes"),
+                    endTime = r.strOrNull("endTime"), position = r.int("position", 0), createdBy = r.str("createdBy"),
+                    createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "packing_items", "id", parent = "trips" to "tripId", reassign = shared,
+            build = { r ->
+                PackingItemEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), tripId = r.str("tripId"), name = r.str("name"),
+                    packed = r.bool("packed"), category = r.str("category", "other"), createdBy = r.str("createdBy"),
+                    createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "expenses", "id", parent = "trips" to "tripId", memberColumns = listOf("paidBy"), reassign = shared,
+            build = { r ->
+                ExpenseEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), tripId = r.str("tripId"), title = r.str("title"),
+                    amountMinor = r.long("amountMinor"), paidBy = r.str("paidBy"), split = r.str("split"),
+                    category = r.str("category"), date = r.str("date"), notes = r.str("notes", ""),
+                    createdBy = r.str("createdBy"), createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"),
+                    pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "trip_budgets", "tripId", parent = "trips" to "tripId", reassign = shared,
+            build = { r ->
+                TripBudgetEntity(
+                    tripId = r.str("tripId"), coupleId = r.str("coupleId"), currency = r.str("currency"),
+                    budgetMinor = r.longOrNull("budgetMinor"), createdBy = r.str("createdBy"),
+                    createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "office_patterns", "uid", ownerColumn = "uid",
+            build = { r ->
+                OfficePatternEntity(
+                    uid = r.str("uid"), coupleId = r.str("coupleId"), mon = r.str("mon"), tue = r.str("tue"), wed = r.str("wed"),
+                    thu = r.str("thu"), fri = r.str("fri"), sat = r.str("sat"), sun = r.str("sun"),
+                    updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "office_exceptions", "id", ownerColumn = "uid",
+            build = { r ->
+                OfficeExceptionEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), uid = r.str("uid"), date = r.str("date"),
+                    mode = r.str("mode"), note = r.str("note"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "leaves", "id", ownerColumn = "uid",
+            build = { r ->
+                LeaveEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), uid = r.str("uid"), startDate = r.str("startDate"),
+                    endDate = r.str("endDate"), kind = r.str("kind"), note = r.str("note"), createdAtMs = r.long("createdAtMs"),
+                    updatedAtMs = r.long("updatedAtMs"), pendingSync = false, typeName = r.str("typeName", ""),
+                )
+            },
+        ),
     )
 
     fun byName(name: String): BackupTable? = all.firstOrNull { it.name == name }

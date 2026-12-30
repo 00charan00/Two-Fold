@@ -1,81 +1,51 @@
 package com.twofold.app.data.backup
 
-import java.lang.reflect.Constructor
-import java.lang.reflect.InvocationTargetException
-import java.lang.reflect.Modifier
-
 /**
- * Turns a backup record into a local entity (and back) by matching column names to the entity's fields, so a new column
- * is covered automatically and a table cannot be forgotten. The entities are plain data classes whose constructor
- * parameters are their fields in declaration order; the unit tests round-trip every entity to prove it.
+ * Reads typed values out of one backup record by column name, with errors that name the column. Used by the per-table
+ * builders in [BackupTables]. Nothing here depends on reflection or on the order of fields, which differs between the JVM
+ * and Android's runtime and is not kept under code shrinking.
  */
-internal object EntityCodec {
+class RowReader(private val owner: String, private val row: BackupRow) {
 
-    private fun fieldsOf(entity: Class<*>) =
-        entity.declaredFields.filter { !Modifier.isStatic(it.modifiers) && !it.isSynthetic }
+    private fun bad(name: String, why: String): Nothing = throw BackupException.Malformed("\"$name\" in $owner $why")
 
-    private fun constructorOf(entity: Class<*>, parameters: Int): Constructor<*> =
-        entity.declaredConstructors.firstOrNull { !it.isSynthetic && it.parameterCount == parameters }
-            ?: throw BackupException.Malformed("cannot build ${entity.simpleName}")
-
-    /** The record for [entity], as the columns an export would write (everything except the local `pendingSync` flag). */
-    fun toRow(entity: Any): BackupRow {
-        val row = LinkedHashMap<String, Any?>()
-        for (field in fieldsOf(entity.javaClass)) {
-            if (field.name == PENDING_SYNC) continue
-            field.isAccessible = true
-            // Whole numbers are always Long in a backup row, whatever width the entity field has.
-            row[field.name] = field.get(entity).let { if (it is Int) it.toLong() else it }
-        }
-        return row
+    /** A required text value. A missing or null value is an error. */
+    fun str(name: String): String = when (val value = row[name]) {
+        is String -> value
+        null -> bad(name, if (row.containsKey(name)) "is empty" else "is missing")
+        else -> bad(name, "has the wrong kind of value")
     }
 
-    /** Builds an entity from [row]. Throws [BackupException.Malformed] naming the field when a value is missing or wrong. */
-    fun build(entity: Class<*>, row: BackupRow): Any {
-        val fields = fieldsOf(entity)
-        val constructor = constructorOf(entity, fields.size)
-        val args = fields.mapIndexed { index, field ->
-            convert(entity.simpleName, field.name, constructor.parameterTypes[index], row)
-        }
-        return try {
-            constructor.newInstance(*args.toTypedArray())
-        } catch (e: InvocationTargetException) {
-            throw BackupException.Malformed("${entity.simpleName} has an empty value where one is required")
-        }
+    /** Text for a column that older backups may not have: [default] when it is absent. */
+    fun str(name: String, default: String): String = if (row.containsKey(name)) str(name) else default
+
+    /** Text that may be null (also when the column is absent). */
+    fun strOrNull(name: String): String? = if (row[name] == null) null else str(name)
+
+    fun long(name: String): Long = longOrNull(name) ?: bad(name, if (row.containsKey(name)) "is empty" else "is missing")
+
+    fun longOrNull(name: String): Long? = when (val value = row[name]) {
+        null -> null
+        is Long -> value
+        is Double -> if (value == Math.rint(value) && !value.isInfinite()) value.toLong() else bad(name, "is not a whole number")
+        else -> bad(name, "is not a whole number")
     }
 
-    private fun convert(owner: String, name: String, type: Class<*>, row: BackupRow): Any? {
-        if (name == PENDING_SYNC) return false
-        val present = row.containsKey(name)
-        val value = row[name]
-        fun bad(): Nothing = throw BackupException.Malformed("\"$name\" in $owner has the wrong kind of value")
-        return when (type) {
-            String::class.java -> when {
-                value == null -> if (present) null else throw BackupException.Malformed("\"$name\" is missing in $owner")
-                value is String -> value
-                else -> bad()
-            }
-            Long::class.javaPrimitiveType, Long::class.javaObjectType ->
-                toLong(value, nullable = type == Long::class.javaObjectType, missing = !present, name, owner)
-            Int::class.javaPrimitiveType, Int::class.javaObjectType -> {
-                val long = toLong(value, nullable = type == Int::class.javaObjectType, missing = !present, name, owner)
-                if (long == null) null else if (long in Int.MIN_VALUE..Int.MAX_VALUE) long.toInt() else bad()
-            }
-            Boolean::class.javaPrimitiveType, Boolean::class.javaObjectType -> when (value) {
-                is Boolean -> value
-                is Long -> value != 0L
-                else -> bad()
-            }
-            else -> throw BackupException.Malformed("\"$name\" in $owner has a type that cannot be restored")
-        }
+    fun int(name: String): Int = intOrNull(name) ?: bad(name, if (row.containsKey(name)) "is empty" else "is missing")
+
+    /** A whole number for a column older backups may not have: [default] when absent. */
+    fun int(name: String, default: Int): Int = if (row.containsKey(name)) int(name) else default
+
+    fun intOrNull(name: String): Int? {
+        val long = longOrNull(name) ?: return null
+        if (long !in Int.MIN_VALUE..Int.MAX_VALUE) bad(name, "is out of range")
+        return long.toInt()
     }
 
-    private fun toLong(value: Any?, nullable: Boolean, missing: Boolean, name: String, owner: String): Long? = when {
-        value == null -> if (nullable) null else throw BackupException.Malformed("\"$name\" is ${if (missing) "missing" else "empty"} in $owner")
-        value is Long -> value
-        value is Double && value == Math.rint(value) && !value.isInfinite() -> value.toLong()
-        else -> throw BackupException.Malformed("\"$name\" in $owner is not a whole number")
+    fun bool(name: String): Boolean = when (val value = row[name]) {
+        is Boolean -> value
+        is Long -> value != 0L
+        null -> bad(name, if (row.containsKey(name)) "is empty" else "is missing")
+        else -> bad(name, "has the wrong kind of value")
     }
-
-    private const val PENDING_SYNC = "pendingSync"
 }

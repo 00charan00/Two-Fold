@@ -116,7 +116,7 @@ object RestorePlanner {
                 assigned["coupleId"] = coupleId
                 table.reassign.forEach { assigned[it] = me }
                 try {
-                    toAdd += EntityCodec.build(table.entity, assigned)
+                    toAdd += table.build(RowReader(table.name, assigned))
                     known += id
                 } catch (e: BackupException.Malformed) {
                     skip(SkipReason.UNREADABLE)
