@@ -105,7 +105,17 @@ partner and category, history. **Renewal reminders** (local, configurable period
 active count, upcoming renewals, cost by paying partner; equivalents calculated correctly; actual amount clearly separated
 from calculated equivalents.
 
-## Home dashboard — TODO (placeholder)
+## Home dashboard — BUILT (B3), partly seen live
+Built in `feature/home/`: welcome (greeting by hour, both names, full date); upcoming reminders (first 4 open, overdue in red, quick-complete
+checkbox with the same roll-forward as the Reminders list and an Undo snackbar); upcoming trips (ongoing/upcoming/planning, countdown);
+bucket and wishlist progress bar; shared schedule (my status today, partner's status today, next day you are both free within 60 days,
+next leave of either partner); watchlist highlights (how many wait to be watched, what is being watched, how to reach the random picker);
+subscription overview (monthly and yearly per currency, renewals in the next 30 days); "Recently added" (the newest 6 things either
+partner added, from the creation records already on the phone). Every card opens its module; empty states are written. It only reads the local
+database that the sync keeps current, so it fetches no whole collections and updates live (and once a minute for "overdue").
+Known limits: "Recently added" lists additions only. There is no activity log of edits or deletions (that would need a new synced
+collection and a write in every repository), and the random picker itself lives in the Watchlist tab (the card explains where).
+Original spec:
 Sections: welcome (both names, greeting, date); upcoming reminders (quick complete); upcoming trips (countdown); bucket
 progress; shared schedule (upcoming office days/leave, next common free day); watchlist highlights + random picker link;
 subscription overview (renewals + monthly cost); recent activity (needs an activity record). Cards navigate to modules;

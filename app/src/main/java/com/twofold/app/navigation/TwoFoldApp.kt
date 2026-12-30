@@ -23,11 +23,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.twofold.app.R
 import com.twofold.app.domain.model.SessionState
 import com.twofold.app.feature.bucket.BucketEditScreen
 import com.twofold.app.feature.bucket.BucketEditViewModel
 import com.twofold.app.feature.bucket.BucketScreen
+import com.twofold.app.feature.home.HomeNavigation
+import com.twofold.app.feature.home.HomeScreen
 import com.twofold.app.feature.more.MoreScreen
 import com.twofold.app.feature.office.HolidaysScreen
 import com.twofold.app.feature.office.LeaveScreen
@@ -62,7 +63,6 @@ import com.twofold.app.feature.trips.TripEditScreen
 import com.twofold.app.feature.trips.TripEditViewModel
 import com.twofold.app.feature.trips.TripsScreen
 import com.twofold.app.ui.components.SyncStatusBar
-import com.twofold.app.ui.components.UnderConstructionScreen
 
 /** Routes inside the Planner tab (a nested graph whose route is [TopLevelDestination.Planner]). */
 private object PlannerRoutes {
@@ -188,7 +188,16 @@ fun TwoFoldApp(
                 modifier = Modifier.weight(1f),
             ) {
                 composable(TopLevelDestination.Home.route) {
-                    UnderConstructionScreen(stringResource(R.string.nav_home))
+                    HomeScreen(
+                        navigation = HomeNavigation(
+                            onOpenReminders = { navController.navigate(PlannerRoutes.REMINDERS) },
+                            onOpenTrips = { navController.navigate(PlannerRoutes.TRIPS) },
+                            onOpenBucket = { navController.navigate(PlannerRoutes.BUCKET) },
+                            onOpenOffice = { navController.navigate(PlannerRoutes.OFFICE) },
+                            onOpenWatchlist = { navController.navigate(TopLevelDestination.Watchlist.route) },
+                            onOpenSubscriptions = { navController.navigate(PlannerRoutes.SUBSCRIPTIONS) },
+                        ),
+                    )
                 }
                 navigation(route = TopLevelDestination.Planner.route, startDestination = PlannerRoutes.HUB) {
                     composable(PlannerRoutes.HUB) {

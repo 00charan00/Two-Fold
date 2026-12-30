@@ -760,6 +760,57 @@
     <string name="watch_err_rating">The rating must be between 0 and 5 stars.</string>
     <string name="watch_err_not_found">That title can&#8217;t be found any more. Your partner may have deleted it.</string>
 
+    <!-- Home dashboard -->
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_names">%1$s &amp; %2$s</string>
+    <string name="home_reminders_title">Upcoming reminders</string>
+    <string name="home_reminders_empty">Nothing to do right now. Enjoy the quiet.</string>
+    <plurals name="home_reminders_more">
+        <item quantity="one">%d more open reminder</item>
+        <item quantity="other">%d more open reminders</item>
+    </plurals>
+    <string name="home_reminder_overdue">Overdue: %s</string>
+    <string name="home_reminder_due">Due %s</string>
+    <string name="home_reminder_done_rolled">%1$s is done for now. The next one is %2$s.</string>
+    <string name="home_trips_title">Upcoming trips</string>
+    <string name="home_trips_empty">No trips planned yet.</string>
+    <string name="home_bucket_title">Bucket list and wishlist</string>
+    <string name="home_bucket_progress">%1$d of %2$d done (%3$d%%)</string>
+    <string name="home_bucket_empty">Nothing on the list yet. Add your first dream.</string>
+    <string name="home_office_title">Shared schedule</string>
+    <string name="home_office_not_set">Set your usual week in the Office schedule and it will show here.</string>
+    <string name="home_office_you_today">You today: %s</string>
+    <string name="home_office_partner_today">%1$s today: %2$s</string>
+    <string name="home_office_free_day">Next day you are both free: %s</string>
+    <string name="home_office_no_free">No day in the next 60 days when you are both free.</string>
+    <string name="home_office_next_leave">Next leave: %1$s, %2$s to %3$s</string>
+    <string name="home_office_next_leave_partner">Next leave (%1$s): %2$s, %3$s to %4$s</string>
+    <string name="home_watch_title">Watchlist</string>
+    <plurals name="home_watch_waiting">
+        <item quantity="one">%d title waiting to be watched</item>
+        <item quantity="other">%d titles waiting to be watched</item>
+    </plurals>
+    <string name="home_watch_none">Nothing waiting. Add a title to your watchlist.</string>
+    <string name="home_watch_watching">Watching now: %s</string>
+    <string name="home_watch_picker">Open the watchlist, then tap the shuffle button to pick something at random.</string>
+    <string name="home_subs_title">Subscriptions</string>
+    <string name="home_subs_none">No subscriptions tracked yet.</string>
+    <string name="home_subs_no_renewals">Nothing renews in the next 30 days.</string>
+    <string name="home_recent_title">Recently added</string>
+    <string name="home_recent_none">Nothing has been added yet.</string>
+    <string name="home_recent_line">%1$s added %2$s: %3$s</string>
+    <string name="home_recent_you">You</string>
+    <string name="home_recent_note">Shows what was added. Edits and deletions are not listed.</string>
+    <string name="home_kind_reminder">a reminder</string>
+    <string name="home_kind_bucket">a bucket list item</string>
+    <string name="home_kind_trip">a trip</string>
+    <string name="home_kind_place">a place</string>
+    <string name="home_kind_watch">a title</string>
+    <string name="home_kind_subscription">a subscription</string>
+    <string name="home_open">Open</string>
+
     <!-- Subscriptions (Module 7) -->
     <string name="planner_subscriptions">Subscriptions</string>
     <string name="planner_subscriptions_subtitle">Recurring payments, renewals and what they cost</string>
