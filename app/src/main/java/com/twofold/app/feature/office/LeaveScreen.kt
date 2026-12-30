@@ -208,7 +208,7 @@ private fun LeaveRow(leave: Leave, owner: String, past: Boolean, onClick: (() ->
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                stringResource(R.string.office_leave_row_title, owner, stringResource(leave.kind.labelRes())),
+                stringResource(R.string.office_leave_row_title, owner, leaveTitle(leave.kind, leave.typeName)),
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
@@ -244,10 +244,12 @@ private fun LeaveDialog(
     var startText by rememberSaveable { mutableStateOf((initial?.startDate ?: today).toString()) }
     var endText by rememberSaveable { mutableStateOf((initial?.endDate ?: today).toString()) }
     var note by rememberSaveable { mutableStateOf(initial?.note.orEmpty()) }
+    var typeName by rememberSaveable { mutableStateOf(initial?.typeName.orEmpty()) }
     var picking by rememberSaveable { mutableStateOf<DateTarget?>(null) }
     val start = LocalDate.parse(startText)
     val end = LocalDate.parse(endText)
     val noteTooLong = note.trim().length > OfficeValidation.MAX_NOTE
+    val typeNameTooLong = kind == LeaveKind.OTHER && typeName.trim().length > OfficeValidation.MAX_LEAVE_TYPE_NAME
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -263,6 +265,19 @@ private fun LeaveDialog(
                             shape = SegmentedButtonDefaults.itemShape(index, kinds.size),
                         ) { Text(stringResource(option.labelRes()), maxLines = 1) }
                     }
+                }
+                if (kind == LeaveKind.OTHER) {
+                    OutlinedTextField(
+                        value = typeName,
+                        onValueChange = { typeName = it },
+                        label = { Text(stringResource(R.string.office_leave_type_name)) },
+                        isError = typeNameTooLong,
+                        supportingText = {
+                            Text(stringResource(if (typeNameTooLong) R.string.office_err_type_name_long else R.string.office_leave_type_name_hint))
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
                 ClickableField(label = stringResource(R.string.office_from), value = start.formatTripDate(), onClick = { picking = DateTarget.Start })
                 ClickableField(label = stringResource(R.string.office_to), value = end.formatTripDate(), onClick = { picking = DateTarget.End })
@@ -286,7 +301,10 @@ private fun LeaveDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = !noteTooLong, onClick = { onSave(LeaveEdit(start, end, kind, note)) }) {
+            TextButton(
+                enabled = !noteTooLong && !typeNameTooLong,
+                onClick = { onSave(LeaveEdit(start, end, kind, note, typeName)) },
+            ) {
                 Text(stringResource(R.string.common_save))
             }
         },

@@ -272,6 +272,33 @@ class OfficeRepositoryImplTest {
     }
 
     @Test
+    fun leave_otherKeepsItsCustomName_otherKindsDropIt() = runTest {
+        val r = repo()
+        val named = r.addLeave(LeaveEdit(d, d, LeaveKind.OTHER, "", " Study leave ")).getOrThrow()
+        assertEquals("Study leave", leaves.rows.value.getValue(named).typeName)
+
+        val casual = r.addLeave(LeaveEdit(d.plusDays(2), d.plusDays(2), LeaveKind.CASUAL, "", "Ignored")).getOrThrow()
+        assertEquals("casual", leaves.rows.value.getValue(casual).kind)
+        assertEquals("", leaves.rows.value.getValue(casual).typeName)
+    }
+
+    @Test
+    fun leave_updateSendsTheNameOnlyWhenItChanges() = runTest {
+        val r = repo()
+        val id = r.addLeave(LeaveEdit(d, d, LeaveKind.OTHER, "", "Study")).getOrThrow()
+        remote.leaveUpdates.clear()
+        r.updateLeave(id, LeaveEdit(d, d, LeaveKind.OTHER, "", "Study leave")).getOrThrow()
+        assertEquals(setOf(LeaveFields.TYPE_NAME), remote.leaveUpdates.single().second.keys)
+    }
+
+    @Test
+    fun leave_rejectsATooLongCustomName() = runTest {
+        val e = repo().addLeave(LeaveEdit(d, d, LeaveKind.OTHER, "", "x".repeat(31))).exceptionOrNull() as OfficeException.InvalidLeave
+        assertEquals(LeaveValidationError.TypeNameTooLong, e.error)
+        assertTrue(leaves.rows.value.isEmpty())
+    }
+
+    @Test
     fun leave_rejectsBadRange_andOverlapOfOwnLeave_butNotThePartners() = runTest {
         val r = repo()
         val bad = r.addLeave(leaveEdit(d, d.minusDays(1))).exceptionOrNull() as OfficeException.InvalidLeave

@@ -26,7 +26,9 @@ Stack in the spec: Kotlin, Compose, Material 3, MVVM, Coroutines/Flow, Hilt, Nav
 ## Module 1 Reminders
 DONE: personal/shared, one-time, daily/weekly/monthly/custom (every N units), complete/edit/delete, upcoming + completed,
 filters, local notifications, no duplicates, reboot/time/time-zone rebuild, permission guidance.
-TODO: **configurable notification timing** (e.g. "10 minutes before"). Live checks (two phones, reboot, time zone).
+DONE (was wrongly listed as missing earlier): **configurable notification timing**: each reminder has a "remind me" lead
+time (at the time, 5/15/30/60 minutes, 1 day before; stored as `remindBeforeMinutes`).
+TODO: live checks (two phones, reboot, time zone).
 
 ## Module 2 Bucket List and Wishlist
 DONE: bucket + wish, built-in + custom categories, priority, optional date-only target, notes, added by, complete, filters,
@@ -46,12 +48,17 @@ category** card; **edit a template** (name, items, categories; templates remembe
 TODO: live check of all of the above; two-phone check of itinerary and packing; user must re-publish `firestore.rules`.
 
 ## Module 4 Office Schedule and Leave
-DONE: per-partner weekly pattern, one-day exceptions, holidays, leave (annual/sick/other, dates, note, timestamps,
-edit/cancel), combined MONTH calendar, shared free days (WFH is not free), notifications for "leave starts tomorrow" and an
-optional morning office/home note. No calendar integration.
-TODO: **weekly view** and **agenda/list view**; **filters** by partner and by schedule type; leave types **casual and
-custom**; reminders for **schedule changes** and **important work dates**; confirm the "indication, not a guarantee"
-wording; live checks (notifications, partner row, free days with real data, two phones).
+DONE (A7-A9, Room v11, 224 rules tests): per-partner weekly pattern, one-day exceptions, holidays, leave (annual, sick,
+**casual**, **other with a custom name**; dates, note, timestamps, edit/cancel), combined calendar in three views: **month,
+week and agenda** (the next 30 days, extendable to 365), **filters** by person (both / me / partner) and by kind of day
+(office, home, off, leave, holiday: month and week fade the other days, the agenda lists only matching days), shared free days
+(WFH is not free), no calendar integration. Notifications on this device: "leave starts tomorrow" (yours and your
+partner's), "holiday tomorrow", an optional morning office/home note, and **"your partner changed their schedule"**
+(usual week, one-day changes, leave, holidays they add) which appears when the change reaches this phone; the first look
+and your own edits are never announced. Each switch is per phone.
+TODO: confirm the "indication, not a guarantee" wording on the free-days card (it says WFH is not counted and that it is an
+indication, verify the text); live checks (all notifications, partner row, free days with real data, two phones, the
+change alert after the partner edits while this app is closed); user must re-publish `firestore.rules`.
 
 ## Module 5 Places Explorer
 Spec: add place manually; name; address/location description; category; notes; **optional planned visit date**; favourite;

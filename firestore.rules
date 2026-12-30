@@ -689,7 +689,9 @@ service cloud.firestore {
       // A block of leave for one person, start and end dates inclusive. Only the owner can write it.
       match /leaves/{leaveId} {
         function validLeave(d) {
-          return d.keys().hasOnly(['uid', 'startDate', 'endDate', 'kind', 'note', 'createdAt', 'updatedAt'])
+          // `typeName` (the person's own name for an 'other' leave) is optional so older leave stays editable.
+        return d.keys().hasOnly(['uid', 'startDate', 'endDate', 'kind', 'typeName', 'note', 'createdAt', 'updatedAt'])
+          && (!d.keys().hasAny(['typeName']) || (d.typeName is string && d.typeName.size() <= 30))
             && d.keys().hasAll(['uid', 'startDate', 'endDate', 'kind', 'note', 'createdAt', 'updatedAt'])
             && d.uid is string
             && d.startDate is string
@@ -697,7 +699,7 @@ service cloud.firestore {
             && d.endDate is string
             && d.endDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
             && d.endDate >= d.startDate
-            && d.kind in ['annual', 'sick', 'other']
+            && d.kind in ['annual', 'sick', 'casual', 'other']
             && d.note is string && d.note.size() <= 200;
         }
 

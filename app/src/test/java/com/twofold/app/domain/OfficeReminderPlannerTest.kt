@@ -9,6 +9,7 @@ import com.twofold.app.domain.model.OfficeBoard
 import com.twofold.app.domain.model.OfficeLogic
 import com.twofold.app.domain.model.WorkMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,8 +49,12 @@ class OfficeReminderPlannerTest {
         createdAt: Instant = Instant.EPOCH,
     ) = Leave("l-$uid-$start", uid, start, end, LeaveKind.ANNUAL, "", createdAt, createdAt, false)
 
-    private val leaveOnly = OfficeReminderSettings(leaveReminders = true, morningReminder = false)
-    private val morningOnly = OfficeReminderSettings(leaveReminders = false, morningReminder = true) // 08:00
+    private val leaveOnly = OfficeReminderSettings(leaveReminders = true, morningReminder = false, holidayReminders = false)
+    private val morningOnly = OfficeReminderSettings(leaveReminders = false, morningReminder = true, holidayReminders = false) // 08:00
+    private val holidayOnly = OfficeReminderSettings(leaveReminders = false, morningReminder = false, holidayReminders = true)
+
+    private fun holiday(date: LocalDate, id: String = "h-$date", updatedAt: Instant = Instant.EPOCH) =
+        Holiday(id, date, "Holi", "bob", updatedAt, false)
 
     private fun plan(
         board: OfficeBoard,
@@ -63,7 +68,8 @@ class OfficeReminderPlannerTest {
     @Test
     fun nothingEnabled_meansNothingDueAndNoAlarm() {
         val b = board(leaves = listOf(leave(wed)))
-        val result = plan(b, OfficeReminderSettings(leaveReminders = false, morningReminder = false), "2027-03-02T18:30:00Z")
+        val noneOn = OfficeReminderSettings(leaveReminders = false, morningReminder = false, holidayReminders = false)
+        val result = plan(b, noneOn, "2027-03-02T18:30:00Z")
         assertTrue(result.due.isEmpty())
         assertNull(result.nextWakeUp)
     }
@@ -136,9 +142,70 @@ class OfficeReminderPlannerTest {
     }
 
     @Test
-    fun leave_ofThePartnerIsNotAnnounced() {
+    fun leave_ofThePartnerIsAnnouncedWithTheirName() {
         val result = plan(board(leaves = listOf(leave(wed, uid = "bob"))), leaveOnly, "2027-03-02T18:30:00Z")
-        assertTrue(result.due.isEmpty())
+        val notice = result.due.single() as OfficeNotice.LeaveTomorrow
+        assertEquals("Bob", notice.ownerName)
+    }
+
+    @Test
+    fun leave_ofMineHasNoOwnerName() {
+        val result = plan(board(leaves = listOf(leave(wed))), leaveOnly, "2027-03-02T18:30:00Z")
+        assertNull((result.due.single() as OfficeNotice.LeaveTomorrow).ownerName)
+    }
+
+    @Test
+    fun leave_ofBothPartnersStartingTogether_givesTwoNotices() {
+        val b = board(leaves = listOf(leave(wed), leave(wed, uid = "bob")))
+        assertEquals(2, plan(b, leaveOnly, "2027-03-02T18:30:00Z").due.size)
+    }
+
+    @Test
+    fun leave_ofThePartnerAddedAfterTheNoticeTime_isNotAnnounced() {
+        val late = leave(wed, uid = "bob", createdAt = at("2027-03-02T20:00:00Z"))
+        assertTrue(plan(board(leaves = listOf(late)), leaveOnly, "2027-03-02T20:05:00Z").due.isEmpty())
+    }
+
+    // ---- holiday tomorrow ---------------------------------------------------------------------------------------
+
+    @Test
+    fun holiday_isArmedForSixPmTheEveningBefore_andDueOnceItHasCome() {
+        val b = board(holidays = listOf(holiday(wed)))
+        val before = plan(b, holidayOnly, "2027-03-01T10:00:00Z")
+        assertTrue(before.due.isEmpty())
+        assertEquals(at("2027-03-02T18:00:00Z"), before.nextWakeUp)
+
+        val result = plan(b, holidayOnly, "2027-03-02T18:30:00Z")
+        val notice = result.due.single() as OfficeNotice.HolidayTomorrow
+        assertEquals(wed, notice.date)
+        assertEquals("Holi", notice.name)
+    }
+
+    @Test
+    fun holiday_isShownOnlyOnce_andNotWhenItHasStartedOrWasAddedLate() {
+        val h = holiday(wed)
+        val shown = setOf(OfficeReminderPlanner.holidayKey(h.id, wed))
+        assertTrue(plan(board(holidays = listOf(h)), holidayOnly, "2027-03-02T19:00:00Z", notified = shown).due.isEmpty())
+        // The holiday day itself, and later, is not "tomorrow".
+        assertTrue(plan(board(holidays = listOf(h)), holidayOnly, "2027-03-03T09:00:00Z").due.isEmpty())
+        val late = holiday(wed, updatedAt = at("2027-03-02T20:00:00Z"))
+        assertTrue(plan(board(holidays = listOf(late)), holidayOnly, "2027-03-02T20:05:00Z").due.isEmpty())
+    }
+
+    @Test
+    fun holiday_switchOff_meansNoNotice() {
+        val b = board(holidays = listOf(holiday(wed)))
+        assertTrue(plan(b, leaveOnly, "2027-03-02T18:30:00Z").due.isEmpty())
+    }
+
+    @Test
+    fun scheduleChangeAlertsAlone_needNoAlarm_butStillCountAsEnabled() {
+        val only = OfficeReminderSettings(
+            leaveReminders = false, morningReminder = false, holidayReminders = false, scheduleChangeAlerts = true,
+        )
+        assertTrue(only.anyEnabled)
+        assertFalse(only.needsAlarm)
+        assertNull(plan(board(), only, "2027-03-01T10:00:00Z").nextWakeUp)
     }
 
     @Test
@@ -237,7 +304,7 @@ class OfficeReminderPlannerTest {
 
     @Test
     fun bothSwitches_giveTheEarlierAlarm() {
-        val both = OfficeReminderSettings(leaveReminders = true, morningReminder = true)
+        val both = OfficeReminderSettings(leaveReminders = true, morningReminder = true, holidayReminders = false)
         val result = plan(board(leaves = listOf(leave(wed))), both, "2027-03-01T10:00:00Z")
         assertEquals(at("2027-03-02T08:00:00Z"), result.nextWakeUp) // Tuesday morning before the 18:00 leave note
     }

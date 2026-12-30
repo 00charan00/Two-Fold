@@ -49,6 +49,9 @@ class OfficeBoard(
     fun leaveUsed(uid: String?, year: Int): Map<LeaveKind, Int> =
         OfficeLogic.leaveDaysUsed(year, patternOf(uid), holidays, leavesOf(uid))
 
+    /** Every one-day change [uid] has set. */
+    fun exceptionsOf(uid: String?): List<DayException> = exceptionsByUid[uid].orEmpty()
+
     /** The exception [uid] set for [date], if any. */
     fun exceptionOf(uid: String?, date: LocalDate): DayException? =
         exceptionsByUid[uid].orEmpty().firstOrNull { it.date == date }

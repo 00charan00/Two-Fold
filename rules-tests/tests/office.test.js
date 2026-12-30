@@ -271,4 +271,30 @@ describe('leave', () => {
     await assertFails(getDocs(col(dbFor(CAROL), 'leaves')));
     await assertFails(setDoc(leaveRef(dbFor(CAROL), 'l2'), leave(CAROL)));
   });
+
+  it('accepts casual leave, and a custom name on an "other" leave', async () => {
+    const db = dbFor(ALICE);
+    await assertSucceeds(setDoc(leaveRef(db, 'c1'), leave(ALICE, { kind: 'casual', typeName: '' })));
+    await assertSucceeds(setDoc(leaveRef(db, 'c2'), leave(ALICE, { startDate: '2027-05-05', endDate: '2027-05-06', kind: 'other', typeName: 'Study leave' })));
+    await assertSucceeds(setDoc(leaveRef(db, 'c3'), leave(ALICE, { startDate: '2027-06-05', endDate: '2027-06-06', kind: 'other', typeName: 'x'.repeat(30) })));
+  });
+
+  it('rejects a custom name that is too long or not text', async () => {
+    const db = dbFor(ALICE);
+    await assertFails(setDoc(leaveRef(db, 'a'), leave(ALICE, { kind: 'other', typeName: 'x'.repeat(31) })));
+    await assertFails(setDoc(leaveRef(db, 'b'), leave(ALICE, { kind: 'other', typeName: 5 })));
+    await assertFails(setDoc(leaveRef(db, 'c'), leave(ALICE, { kind: 'other', typeName: null })));
+  });
+
+  it('lets the owner rename an "other" leave, and edit leave saved before custom names existed', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(leaveRef(ctx.firestore(), 'old'), {
+        uid: ALICE, startDate: '2027-04-05', endDate: '2027-04-09', kind: 'other', note: '',
+        createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+      });
+    });
+    await assertSucceeds(updateDoc(leaveRef(dbFor(ALICE), 'old'), { note: 'now noted', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(leaveRef(dbFor(ALICE), 'old'), { typeName: 'Maternity', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(leaveRef(dbFor(BOB), 'old'), { typeName: 'Mine now', updatedAt: serverTimestamp() }));
+  });
 });

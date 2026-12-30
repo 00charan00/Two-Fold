@@ -231,6 +231,44 @@ class OfficeModelTest {
     }
 
     @Test
+    fun leaveTypeName_isLimitedToThirtyCharacters() {
+        assertNull(OfficeValidation.validateLeave(mon, mon, "", "x".repeat(30)))
+        assertEquals(LeaveValidationError.TypeNameTooLong, OfficeValidation.validateLeave(mon, mon, "", "x".repeat(31)))
+        // Spaces around the name do not count.
+        assertNull(OfficeValidation.validateLeave(mon, mon, "", "  " + "x".repeat(30) + " "))
+    }
+
+    @Test
+    fun leaveTypeName_isOnlyKeptForOtherLeave() {
+        assertEquals("Maternity", OfficeValidation.leaveTypeName(LeaveKind.OTHER, " Maternity "))
+        assertEquals("", OfficeValidation.leaveTypeName(LeaveKind.ANNUAL, "Maternity"))
+        assertEquals("", OfficeValidation.leaveTypeName(LeaveKind.CASUAL, "Maternity"))
+        assertEquals("", OfficeValidation.leaveTypeName(LeaveKind.OTHER, "   "))
+    }
+
+    @Test
+    fun statusOn_carriesTheLeaveKindAndItsCustomName() {
+        val named = Leave("l1", "me", mon, mon, LeaveKind.OTHER, "", Instant.EPOCH, Instant.EPOCH, false, typeName = "Study leave")
+        val s = status(mon, l = listOf(named))
+        assertEquals(LeaveKind.OTHER, s.leaveKind)
+        assertEquals("Study leave", s.leaveName)
+        assertEquals(LeaveKind.CASUAL, status(mon, l = listOf(leave(mon, mon, LeaveKind.CASUAL))).leaveKind)
+    }
+
+    @Test
+    fun leaveKindKeys_matchTheSecurityRules() {
+        // Mirrors `d.kind in [...]` in firestore.rules (the key is the lower-case name). Update the rules too if this fails.
+        assertEquals(setOf("annual", "sick", "casual", "other"), LeaveKind.entries.map { it.name.lowercase() }.toSet())
+    }
+
+    @Test
+    fun casualLeave_usesWorkingDaysLikeAnyOtherKind() {
+        val used = OfficeLogic.leaveDaysUsed(2027, pattern, emptyList(), listOf(leave(mon, mon.plusDays(6), LeaveKind.CASUAL)))
+        assertEquals(5, used[LeaveKind.CASUAL]) // Mon-Fri; the weekend does not count
+        assertEquals(0, used[LeaveKind.ANNUAL])
+    }
+
+    @Test
     fun exceptionNoteRules() {
         assertNull(OfficeValidation.validateException("x".repeat(200)))
         assertEquals(ExceptionValidationError.NoteTooLong, OfficeValidation.validateException("x".repeat(201)))

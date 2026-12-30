@@ -49,8 +49,14 @@ internal fun WorkMode.labelRes(): Int = when (this) {
 internal fun LeaveKind.labelRes(): Int = when (this) {
     LeaveKind.ANNUAL -> R.string.office_leave_annual
     LeaveKind.SICK -> R.string.office_leave_sick
+    LeaveKind.CASUAL -> R.string.office_leave_casual
     LeaveKind.OTHER -> R.string.office_leave_other
 }
+
+/** What to call a block of leave: the person's own name for an "other" leave that has one, else the kind. */
+@Composable
+internal fun leaveTitle(kind: LeaveKind, typeName: String): String =
+    if (kind == LeaveKind.OTHER && typeName.isNotBlank()) typeName else stringResource(kind.labelRes())
 
 /** Background and text colours for a day of this kind. */
 @Composable
@@ -77,7 +83,7 @@ internal fun DayKind.onContainer(): Color = when (this) {
 @Composable
 internal fun DayStatus.describe(): String = when (kind) {
     DayKind.HOLIDAY -> if (label.isBlank()) stringResource(kind.labelRes()) else stringResource(R.string.office_holiday_named, label)
-    DayKind.LEAVE -> stringResource(R.string.office_leave_described, leaveKind?.let { stringResource(it.labelRes()) }.orEmpty())
+    DayKind.LEAVE -> stringResource(R.string.office_leave_described, leaveKind?.let { leaveTitle(it, leaveName) }.orEmpty())
     else -> stringResource(kind.labelRes())
 }
 
@@ -101,6 +107,7 @@ internal fun Throwable.officeMessageRes(): Int = when (this) {
         LeaveValidationError.EndBeforeStart -> R.string.office_err_leave_end
         LeaveValidationError.TooLong -> R.string.office_err_leave_long
         LeaveValidationError.NoteTooLong -> R.string.office_err_note_long
+        LeaveValidationError.TypeNameTooLong -> R.string.office_err_type_name_long
     }
     is OfficeException.InvalidException -> R.string.office_err_note_long
     else -> R.string.err_unknown

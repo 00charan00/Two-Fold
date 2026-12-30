@@ -30,6 +30,13 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 ## Status
 
 ### Where we stopped (read this first)
+- **Group A of the spec gap plan is built (see `SPEC_CHECKLIST.md`)**: Places gaps (Room v9), Travel gaps (v10: trip statuses,
+  itinerary end time + reorder, packing categories, expense notes + breakdown, template editing, uncheck all), Office gaps
+  (v11: casual + custom leave, week + agenda views, filters, holiday reminders, partner-change alerts). Rules tests: 224;
+  all unit tests, build and lint pass. **NONE of Group A has been seen on a device** (adb hung while two emulators ran;
+  close `Partner_Phone` first). **The user must re-publish `firestore.rules`** (Places, Travel and Office all changed; new fields
+  are optional in the rules so older records stay editable). Next: Group B (Watchlist, Subscriptions, Home dashboard, Backup), then C.
+- Correction: Reminders already have a "remind me X before" setting, so that was never a gap.
 - **Last commit: `930fdc1`** (Module 4 stage 4 notifications; committed locally, push may still be pending - check `git status` / `git log origin/main`). Nothing is half-done in the tree.
 - **User action pending:** re-publish `firestore.rules` in the Firebase console (it changed in `67a9e76`: members may delete a
   missing `officeExceptions`/`leaves` doc). The user said they will do this. Until then the earlier published version

@@ -40,7 +40,11 @@ data class Holiday(
     val pendingSync: Boolean,
 )
 
-enum class LeaveKind { ANNUAL, SICK, OTHER }
+/**
+ * The kind of leave. [OTHER] is the custom kind: the person gives it a name of their own ("Maternity", "Study leave"),
+ * kept in [Leave.typeName]. The stored key is the lower-case name; never rename a constant.
+ */
+enum class LeaveKind { ANNUAL, SICK, CASUAL, OTHER }
 
 /** A block of leave for one person, from [startDate] to [endDate] inclusive. */
 data class Leave(
@@ -53,6 +57,8 @@ data class Leave(
     val createdAt: Instant,
     val updatedAt: Instant,
     val pendingSync: Boolean,
+    /** The person's own name for the leave when [kind] is [LeaveKind.OTHER]; empty otherwise (and for older leave). */
+    val typeName: String = "",
 )
 
 /** What a person is doing on a given day, after combining everything we know. */
@@ -68,6 +74,8 @@ data class DayStatus(
     /** Holiday name, leave note or exception note when there is one; otherwise empty. */
     val label: String = "",
     val leaveKind: LeaveKind? = null,
+    /** The custom name of the leave when [leaveKind] is [LeaveKind.OTHER] and it has one. */
+    val leaveName: String = "",
 ) {
     /** True when this person is not working that day: weekend/day off, leave or a holiday. Working from home is working. */
     val isFree: Boolean get() = kind == DayKind.OFF || kind == DayKind.LEAVE || kind == DayKind.HOLIDAY
@@ -77,13 +85,14 @@ data class DayStatus(
 
 enum class HolidayValidationError { NameEmpty, NameTooLong }
 
-enum class LeaveValidationError { EndBeforeStart, TooLong, NoteTooLong }
+enum class LeaveValidationError { EndBeforeStart, TooLong, NoteTooLong, TypeNameTooLong }
 
 enum class ExceptionValidationError { NoteTooLong }
 
 object OfficeValidation {
     const val MAX_HOLIDAY_NAME = 60
     const val MAX_NOTE = 200
+    const val MAX_LEAVE_TYPE_NAME = 30
 
     /** Longest single block of leave, in days. App-only limit (the rules cannot cheaply compare two dates). */
     const val MAX_LEAVE_DAYS = 366
@@ -94,12 +103,16 @@ object OfficeValidation {
         else -> null
     }
 
-    fun validateLeave(start: LocalDate, end: LocalDate, note: String): LeaveValidationError? = when {
+    fun validateLeave(start: LocalDate, end: LocalDate, note: String, typeName: String = ""): LeaveValidationError? = when {
         end.isBefore(start) -> LeaveValidationError.EndBeforeStart
         java.time.temporal.ChronoUnit.DAYS.between(start, end) + 1 > MAX_LEAVE_DAYS -> LeaveValidationError.TooLong
         note.trim().length > MAX_NOTE -> LeaveValidationError.NoteTooLong
+        typeName.trim().length > MAX_LEAVE_TYPE_NAME -> LeaveValidationError.TypeNameTooLong
         else -> null
     }
+
+    /** The name to store: the trimmed custom name for [LeaveKind.OTHER], and nothing for the built-in kinds. */
+    fun leaveTypeName(kind: LeaveKind, typeName: String): String = if (kind == LeaveKind.OTHER) typeName.trim() else ""
 
     fun validateException(note: String): ExceptionValidationError? =
         if (note.trim().length > MAX_NOTE) ExceptionValidationError.NoteTooLong else null
@@ -111,6 +124,8 @@ data class LeaveEdit(
     val endDate: LocalDate,
     val kind: LeaveKind,
     val note: String = "",
+    /** The person's own name for the leave; only used when [kind] is [LeaveKind.OTHER]. */
+    val typeName: String = "",
 )
 
 sealed class OfficeException(message: String) : Exception(message) {
@@ -172,7 +187,7 @@ object OfficeLogic {
             return DayStatus(date, DayKind.HOLIDAY, DaySource.HOLIDAY, it.name)
         }
         leaves.firstOrNull { !date.isBefore(it.startDate) && !date.isAfter(it.endDate) }?.let {
-            return DayStatus(date, DayKind.LEAVE, DaySource.LEAVE, it.note, it.kind)
+            return DayStatus(date, DayKind.LEAVE, DaySource.LEAVE, it.note, it.kind, it.typeName)
         }
         if (pattern != null) {
             return DayStatus(date, pattern.modeOn(date.dayOfWeek).toKind(), DaySource.PATTERN)

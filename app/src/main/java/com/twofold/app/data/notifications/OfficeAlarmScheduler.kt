@@ -11,6 +11,7 @@ import com.twofold.app.data.local.LeaveDao
 import com.twofold.app.data.local.OfficeExceptionDao
 import com.twofold.app.data.local.OfficePatternDao
 import com.twofold.app.data.office.toDomain
+import com.twofold.app.domain.OfficeChangeDetector
 import com.twofold.app.domain.OfficeReminderPlanner
 import com.twofold.app.domain.model.OfficeBoard
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -48,6 +49,8 @@ class OfficeAlarmScheduler @Inject constructor(
         val board = loadBoard()
         val settings = store.settings.value
 
+        reportPartnerChanges(board, settings.scheduleChangeAlerts, now.atZone(zone).toLocalDate(), now)
+
         var plan = OfficeReminderPlanner.plan(board, settings, now, zone, store.notifiedKeys())
         if (plan.due.isNotEmpty()) {
             for (notice in plan.due) {
@@ -60,6 +63,18 @@ class OfficeAlarmScheduler @Inject constructor(
 
         val next = plan.nextWakeUp
         if (next == null) cancel() else arm(next)
+    }
+
+    /**
+     * Compares what this phone last saw of the partner's schedule with what it holds now, remembers the new picture, and
+     * (when the switch is on) says what changed. The picture is kept up to date even with the switch off, so turning it on
+     * later does not dump old changes. Nothing is reported on the first look.
+     */
+    private fun reportPartnerChanges(board: OfficeBoard, alertsOn: Boolean, today: java.time.LocalDate, now: Instant) {
+        val me = board.meUid ?: return
+        val report = OfficeChangeDetector.detect(store.changeSnapshot(me), board, today)
+        store.saveChangeSnapshot(me, report.snapshot)
+        if (alertsOn && report.changes.isNotEmpty()) notifier.postChanges(board.partnerName, report.changes, now)
     }
 
     private suspend fun loadBoard(): OfficeBoard {

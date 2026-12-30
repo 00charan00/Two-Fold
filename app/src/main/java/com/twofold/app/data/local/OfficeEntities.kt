@@ -1,5 +1,6 @@
 package com.twofold.app.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -66,4 +67,6 @@ data class LeaveEntity(
     val createdAtMs: Long,
     val updatedAtMs: Long,
     val pendingSync: Boolean,
+    /** The custom name of an "other" leave. Added in database version 11; older leave has none. */
+    @ColumnInfo(defaultValue = "''") val typeName: String = "",
 )

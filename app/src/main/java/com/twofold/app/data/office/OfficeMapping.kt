@@ -49,6 +49,7 @@ internal object LeaveFields {
     const val START_DATE = "startDate"
     const val END_DATE = "endDate"
     const val KIND = "kind"
+    const val TYPE_NAME = "typeName"
     const val NOTE = "note"
     const val CREATED_AT = "createdAt"
     const val UPDATED_AT = "updatedAt"
@@ -123,6 +124,7 @@ internal fun LeaveEntity.toDomain(): Leave? = Leave(
     createdAt = Instant.ofEpochMilli(createdAtMs),
     updatedAt = Instant.ofEpochMilli(updatedAtMs),
     pendingSync = pendingSync,
+    typeName = typeName,
 )
 
 // ---- field diffs (only these are sent on update, so edits to different fields merge) ------------------------------
@@ -146,6 +148,7 @@ internal fun leaveChanges(old: LeaveEntity, new: LeaveEntity): Map<String, Any?>
     if (old.startDate != new.startDate) put(LeaveFields.START_DATE, new.startDate)
     if (old.endDate != new.endDate) put(LeaveFields.END_DATE, new.endDate)
     if (old.kind != new.kind) put(LeaveFields.KIND, new.kind)
+    if (old.typeName != new.typeName) put(LeaveFields.TYPE_NAME, new.typeName)
     if (old.note != new.note) put(LeaveFields.NOTE, new.note)
 }
 
@@ -181,6 +184,7 @@ internal fun LeaveEntity.toFirestoreCreate(): Map<String, Any?> = mapOf(
     LeaveFields.START_DATE to startDate,
     LeaveFields.END_DATE to endDate,
     LeaveFields.KIND to kind,
+    LeaveFields.TYPE_NAME to typeName,
     LeaveFields.NOTE to note,
     LeaveFields.CREATED_AT to FieldValue.serverTimestamp(),
     LeaveFields.UPDATED_AT to FieldValue.serverTimestamp(),
@@ -237,6 +241,8 @@ internal fun DocumentSnapshot.toLeaveEntity(coupleId: String, pending: Boolean):
     val now = System.currentTimeMillis()
     return LeaveEntity(
         id = id, coupleId = coupleId, uid = uid, startDate = start, endDate = end, kind = kind,
+        // Leave saved before custom names existed has no typeName.
+        typeName = getString(LeaveFields.TYPE_NAME).orEmpty(),
         note = getString(LeaveFields.NOTE).orEmpty(),
         createdAtMs = millis(LeaveFields.CREATED_AT) ?: now,
         updatedAtMs = millis(LeaveFields.UPDATED_AT) ?: now,

@@ -157,6 +157,7 @@ class OfficeRepositoryImpl @Inject constructor(
         val entity = LeaveEntity(
             id = UUID.randomUUID().toString(), coupleId = space.coupleId, uid = space.uid,
             startDate = edit.startDate.toString(), endDate = edit.endDate.toString(), kind = edit.kind.key(),
+            typeName = OfficeValidation.leaveTypeName(edit.kind, edit.typeName),
             note = edit.note.trim(), createdAtMs = now, updatedAtMs = now, pendingSync = true,
         )
         leaveDao.upsert(entity)
@@ -171,6 +172,7 @@ class OfficeRepositoryImpl @Inject constructor(
         checkLeave(space.uid, id, edit)?.let { return Result.failure(it) }
         val updated = existing.copy(
             startDate = edit.startDate.toString(), endDate = edit.endDate.toString(), kind = edit.kind.key(),
+            typeName = OfficeValidation.leaveTypeName(edit.kind, edit.typeName),
             note = edit.note.trim(), updatedAtMs = clock.millis(),
         )
         val changes = leaveChanges(existing, updated)
@@ -191,7 +193,7 @@ class OfficeRepositoryImpl @Inject constructor(
 
     /** Validation plus the overlap check against this person's other leave ([ignoreId] is the one being edited). */
     private suspend fun checkLeave(uid: String, ignoreId: String?, edit: LeaveEdit): OfficeException? {
-        OfficeValidation.validateLeave(edit.startDate, edit.endDate, edit.note)?.let {
+        OfficeValidation.validateLeave(edit.startDate, edit.endDate, edit.note, edit.typeName)?.let {
             return OfficeException.InvalidLeave(it)
         }
         val others = leaveDao.observeAll().first()

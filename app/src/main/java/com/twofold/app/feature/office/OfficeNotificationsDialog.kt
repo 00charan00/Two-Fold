@@ -43,6 +43,8 @@ internal fun OfficeNotificationsDialog(
     onLeaveReminders: (Boolean) -> Unit,
     onMorningReminder: (Boolean) -> Unit,
     onMorningTime: (LocalTime) -> Unit,
+    onHolidayReminders: (Boolean) -> Unit,
+    onScheduleChangeAlerts: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var pickingTime by rememberSaveable { mutableStateOf(false) }
@@ -64,6 +66,18 @@ internal fun OfficeNotificationsDialog(
                     hint = stringResource(R.string.office_notif_leave_switch_hint),
                     checked = settings.leaveReminders,
                     onChange = onLeaveReminders,
+                )
+                SwitchRow(
+                    title = stringResource(R.string.office_notif_holiday_switch),
+                    hint = stringResource(R.string.office_notif_holiday_switch_hint),
+                    checked = settings.holidayReminders,
+                    onChange = onHolidayReminders,
+                )
+                SwitchRow(
+                    title = stringResource(R.string.office_notif_changes_switch),
+                    hint = stringResource(R.string.office_notif_changes_switch_hint),
+                    checked = settings.scheduleChangeAlerts,
+                    onChange = onScheduleChangeAlerts,
                 )
                 SwitchRow(
                     title = stringResource(R.string.office_notif_morning_switch),

@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -62,6 +63,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
+import com.twofold.app.domain.model.CalendarFilter
+import com.twofold.app.domain.model.CalendarLogic
+import com.twofold.app.domain.model.CalendarView
 import com.twofold.app.domain.model.DayKind
 import com.twofold.app.domain.model.DayStatus
 import com.twofold.app.domain.model.DaySource
@@ -130,14 +134,37 @@ fun OfficeScreen(
             if (!board.hasPattern(board.meUid)) {
                 item(key = "setup") { SetupCard(onOpenPattern) }
             }
-            item(key = "month") {
-                MonthCard(
+            item(key = "controls") {
+                CalendarControls(
                     state = state,
-                    onPrevious = viewModel::previousMonth,
-                    onNext = viewModel::nextMonth,
-                    onToday = viewModel::goToToday,
-                    onSelect = viewModel::selectDay,
+                    onView = viewModel::setView,
+                    onPeople = viewModel::setPeople,
+                    onKind = viewModel::toggleKind,
+                    onClear = viewModel::clearFilter,
                 )
+            }
+            item(key = "calendar") {
+                when (state.view) {
+                    CalendarView.MONTH -> MonthCard(
+                        state = state,
+                        onPrevious = viewModel::previousMonth,
+                        onNext = viewModel::nextMonth,
+                        onToday = viewModel::goToToday,
+                        onSelect = viewModel::selectDay,
+                    )
+                    CalendarView.WEEK -> WeekCard(
+                        state = state,
+                        onPrevious = viewModel::previousWeek,
+                        onNext = viewModel::nextWeek,
+                        onThisWeek = viewModel::thisWeek,
+                        onSelect = viewModel::selectDay,
+                    )
+                    CalendarView.AGENDA -> AgendaCard(
+                        state = state,
+                        onSelect = viewModel::selectDay,
+                        onShowMore = viewModel::showMoreAgenda,
+                    )
+                }
             }
             item(key = "free") { FreeTogetherCard(board, state.freeStretches) }
             item(key = "links") {
@@ -165,6 +192,8 @@ fun OfficeScreen(
             onLeaveReminders = viewModel::setLeaveReminders,
             onMorningReminder = viewModel::setMorningReminder,
             onMorningTime = viewModel::setMorningTime,
+            onHolidayReminders = viewModel::setHolidayReminders,
+            onScheduleChangeAlerts = viewModel::setScheduleChangeAlerts,
             onDismiss = { showNotifications = false },
         )
     }
@@ -260,11 +289,15 @@ private fun MonthCard(
                             Box(Modifier.weight(1f))
                         } else {
                             val date = state.month.atDay(dayNumber)
+                            val mine = board.mine(date)
+                            val partners = board.partners(date)
                             DayCell(
                                 date = date,
                                 isToday = date == state.today,
-                                mine = board.mine(date),
-                                partners = board.partners(date),
+                                mine = mine,
+                                partners = partners,
+                                filter = state.filter,
+                                dimmed = !CalendarLogic.matches(state.filter, mine, partners),
                                 onClick = { onSelect(date) },
                                 modifier = Modifier.weight(1f),
                             )
@@ -283,6 +316,8 @@ private fun DayCell(
     isToday: Boolean,
     mine: DayStatus,
     partners: DayStatus,
+    filter: CalendarFilter,
+    dimmed: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -294,6 +329,7 @@ private fun DayCell(
     )
     Column(
         modifier = modifier
+            .alpha(if (dimmed) 0.35f else 1f)
             .clickable(onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = description }
             .padding(vertical = 2.dp),
@@ -311,8 +347,8 @@ private fun DayCell(
                 Modifier
             },
         )
-        Mark(mine.kind)
-        Mark(partners.kind)
+        if (filter.showsMe) Mark(mine.kind)
+        if (filter.showsPartner) Mark(partners.kind)
     }
 }
 
@@ -325,7 +361,7 @@ private val MarkTextStyle = ComposeTextStyle(
 
 /** A small coloured tag with a letter, one per person per day. */
 @Composable
-private fun Mark(kind: DayKind, modifier: Modifier = Modifier) {
+internal fun Mark(kind: DayKind, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()

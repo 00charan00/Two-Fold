@@ -10,18 +10,26 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * The two optional office notifications this device shows. Kept on the device (not synced): each phone decides for
- * itself whether it wants to be nudged.
+ * The optional office notifications this device shows. Kept on the device (not synced): each phone decides for itself
+ * whether it wants to be nudged.
  */
 data class OfficeReminderSettings(
-    /** "Your leave starts tomorrow", the evening before a block of the signed-in person's leave. */
+    /** "Your leave starts tomorrow" (and your partner's), the evening before a block of leave begins. */
     val leaveReminders: Boolean = true,
     /** "Office day today" / "Work-from-home day today", each working morning at [morningMinuteOfDay]. Off by default. */
     val morningReminder: Boolean = false,
     /** Minutes after midnight, local time. */
     val morningMinuteOfDay: Int = DEFAULT_MORNING_MINUTE,
+    /** "Holiday tomorrow": the evening before a holiday, the important dates of the office calendar. */
+    val holidayReminders: Boolean = true,
+    /** "Your partner changed their schedule", when a change by your partner arrives on this phone. */
+    val scheduleChangeAlerts: Boolean = true,
 ) {
-    val anyEnabled: Boolean get() = leaveReminders || morningReminder
+    /** True when any of the notifications is on (so the permission guidance is worth showing). */
+    val anyEnabled: Boolean get() = needsAlarm || scheduleChangeAlerts
+
+    /** True when a notification is tied to a time of day, so an alarm has to be armed for it. */
+    val needsAlarm: Boolean get() = leaveReminders || morningReminder || holidayReminders
 
     /** The same settings with an out-of-range time pulled back to a valid minute of the day. */
     fun normalized(): OfficeReminderSettings = copy(morningMinuteOfDay = morningMinuteOfDay.coerceIn(0, MINUTES_PER_DAY - 1))
@@ -43,7 +51,14 @@ sealed interface OfficeNotice {
         val start: LocalDate,
         val end: LocalDate,
         val note: String,
+        /** The leave's own name when it is an "other" leave that has one. */
+        val typeName: String = "",
+        /** The partner's name when this is the partner's leave; null for the signed-in person's own leave. */
+        val ownerName: String? = null,
     ) : OfficeNotice
+
+    /** A company or public holiday starts tomorrow. */
+    data class HolidayTomorrow(override val key: String, val date: LocalDate, val name: String) : OfficeNotice
 
     data class Morning(
         override val key: String,
@@ -82,7 +97,7 @@ object OfficeReminderPlanner {
         zone: ZoneId,
         alreadyNotified: Set<String>,
     ): OfficePlan {
-        if (!settings.anyEnabled) return OfficePlan(emptyList(), null)
+        if (!settings.needsAlarm) return OfficePlan(emptyList(), null)
         val me = board.meUid
         val today = now.atZone(zone).toLocalDate()
         val due = ArrayList<OfficeNotice>()
@@ -90,7 +105,13 @@ object OfficeReminderPlanner {
 
         // Until we know who "me" is, nothing can be said; look again at the horizon (the app also re-plans on every change).
         if (me != null) {
-            if (settings.leaveReminders) leaveNotices(board, me, today, now, zone, alreadyNotified, due, upcoming)
+            if (settings.leaveReminders) {
+                leaveNotices(board, me, null, today, now, zone, alreadyNotified, due, upcoming)
+                board.partnerUid?.let { partner ->
+                    leaveNotices(board, partner, board.partnerName ?: "", today, now, zone, alreadyNotified, due, upcoming)
+                }
+            }
+            if (settings.holidayReminders) holidayNotices(board, today, now, zone, alreadyNotified, due, upcoming)
             if (settings.morningReminder) morningNotices(board, settings, today, now, zone, alreadyNotified, due, upcoming)
         }
 
@@ -99,9 +120,11 @@ object OfficeReminderPlanner {
         return OfficePlan(due, next)
     }
 
+    /** Leave of [uid] (the signed-in person when [ownerName] is null, otherwise the partner called [ownerName]). */
     private fun leaveNotices(
         board: OfficeBoard,
-        me: String,
+        uid: String,
+        ownerName: String?,
         today: LocalDate,
         now: Instant,
         zone: ZoneId,
@@ -109,7 +132,7 @@ object OfficeReminderPlanner {
         due: MutableList<OfficeNotice>,
         upcoming: MutableList<Instant>,
     ) {
-        for (leave in board.leavesOf(me)) {
+        for (leave in board.leavesOf(uid)) {
             // Only leave that has not started yet; once it has begun, "starts tomorrow" would be wrong.
             if (!leave.startDate.isAfter(today)) continue
             val key = leaveKey(leave.id, leave.startDate)
@@ -120,7 +143,34 @@ object OfficeReminderPlanner {
             if (now.isBefore(trigger)) {
                 upcoming += trigger
             } else {
-                due += OfficeNotice.LeaveTomorrow(key, leave.kind, leave.startDate, leave.endDate, leave.note)
+                due += OfficeNotice.LeaveTomorrow(
+                    key, leave.kind, leave.startDate, leave.endDate, leave.note, leave.typeName, ownerName?.ifBlank { null },
+                )
+            }
+        }
+    }
+
+    /** Holidays that have not started yet get a heads-up the evening before, like leave does. */
+    private fun holidayNotices(
+        board: OfficeBoard,
+        today: LocalDate,
+        now: Instant,
+        zone: ZoneId,
+        notified: Set<String>,
+        due: MutableList<OfficeNotice>,
+        upcoming: MutableList<Instant>,
+    ) {
+        for (holiday in board.holidays) {
+            if (!holiday.date.isAfter(today)) continue
+            val key = holidayKey(holiday.id, holiday.date)
+            if (key in notified) continue
+            val trigger = holiday.date.minusDays(1).atTime(LEAVE_NOTICE_TIME).atZone(zone).toInstant()
+            // A holiday added after the notice time has passed needs no nudge: whoever added it knows (and the app told the other).
+            if (!holiday.updatedAt.isBefore(trigger)) continue
+            if (now.isBefore(trigger)) {
+                upcoming += trigger
+            } else {
+                due += OfficeNotice.HolidayTomorrow(key, holiday.date, holiday.name)
             }
         }
     }
@@ -160,4 +210,6 @@ object OfficeReminderPlanner {
     fun leaveKey(leaveId: String, start: LocalDate) = "leave:$leaveId:$start"
 
     fun morningKey(date: LocalDate) = "morning:$date"
+
+    fun holidayKey(holidayId: String, date: LocalDate) = "holiday:$holidayId:$date"
 }

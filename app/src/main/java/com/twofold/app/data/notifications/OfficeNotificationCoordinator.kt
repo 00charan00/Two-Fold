@@ -49,6 +49,17 @@ class OfficeNotificationCoordinator @Inject constructor(
             leaves.observeAll(),
         ) { _, _, _, _ -> }
 
+        // Signing out wipes the local data, so the remembered picture of the partner's schedule no longer matches it: forget
+        // it, or the refilling data would look like a pile of removals. (Not at start-up: the space is null until the
+        // session loads, and the picture must survive that.)
+        scope.launch {
+            var hadSpace = false
+            holder.space.collect { space ->
+                if (space == null && hadSpace) store.clearChangeSnapshot()
+                hadSpace = space != null
+            }
+        }
+
         scope.launch {
             combine(data, store.settings, identity) { _, _, _ -> }
                 .debounce(DEBOUNCE_MS) // a sync burst or a quick edit should cause one re-plan, not many
