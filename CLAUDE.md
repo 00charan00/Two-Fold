@@ -79,16 +79,24 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    group), deleted the trip (itinerary deleted with it, trip page closed itself, no sync failure reported).
    Lint gotcha: reading `Locale.getDefault()` inside a composable is a lint ERROR (NonObservableLocale); use
    `LocalConfiguration.current.locales[0]`.
+11. **Module 3 Travel Planner, stage 3 (Packing lists + templates): done and verified live on the emulator.**
+   `couples/{id}/packingItems` (flat, `tripId`, name, packed) and `couples/{id}/packingTemplates` (name + `itemsText`,
+   one item per line, because rules cannot inspect lists), Room v5 + migration 4->5 (checked against `5.json`, and
+   installed over v4), rules + 21 tests (published by the user, live-confirmed), `core/sync/mirrorCollection` (the one
+   generic whole-collection sync used by trips, itinerary, packing and templates), `PackingRepositoryImpl` is also a
+   `TripCascade`. UI: a "Packing list" card on the trip page (live "x of y packed") opens `PackingScreen`: add box,
+   progress card, checklist (unpacked first in written order, packed struck through at the bottom), tap a name to
+   rename/delete, overflow menu with "Add from a template" (picker with per-template delete) and "Save as a template".
+   Live on the emulator: added 3 items, ticked one (33%), saved a template, deleted an item and re-applied the
+   template ("Added 1 from Beach test (2 were already on the list)"), deleted the template, deleted the trip (list
+   removed with it; no write failure in the log). Strings gotcha: a straight `"` in strings.xml is silently dropped by
+   Android; use `\"` or curly-quote entities (`&#8220;` `&#8221;`). Not done: editing a template's items or name,
+   "uncheck everything" for reusing a list, ViewModel tests, a second-device check.
 
 ### Next (in order)
-- Module 3 Travel Planner, remaining stages: **3 packing lists + templates: data layer done and committed (domain,
-  Room v5 + migration 4->5 verified against `5.json`, `core/sync/mirrorCollection` shared sync helper now used by trips,
-  itinerary, packing and templates, `PackingRepositoryImpl` is also a `TripCascade`, rules + 21 emulator tests, 38 unit
-  tests). NOT yet live: the user must publish the new rules, then build the UI: a Packing section reachable from the
-  trip page (checklist with progress, add item, tick/untick, rename, delete, "Add from a template" picker that reports
-  how many were added, "Save this list as a template" name dialog, template delete; templates are create/apply/delete
-  only, no editing yet) and verify on the emulator**, 4 budget + expenses (integer minor units, who paid; also a `TripCascade`). Each stage:
-  domain + tests, Room migration, sync, rules + tests, UI; user re-publishes rules after each rules change.
+- Module 3 Travel Planner, last stage: 4 budget + expenses (per-trip budget, expenses as integer minor units with who
+  paid and a simple "who owes whom" balance; register a `TripCascade`). Same recipe as stages 2 and 3: domain + tests,
+  Room migration (v6), sync via `mirrorCollection`, rules + tests, UI; user re-publishes rules after the rules change.
 - Module 4 Office Schedule & Leave (manual only; weekly patterns, exceptions, holidays, leave, combined calendar,
   shared free-day detection, reminders).
 - Module 5 Places, Module 6 Watchlist (+ random picker), Module 7 Subscriptions (cost maths, renewal reminders).
@@ -102,7 +110,7 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 - Themed (monochrome) launcher icon missing (needs a single-colour vector silhouette; lint warns).
 - Invites cannot be revoked from the UI (rules allow it); "Generate a new code" leaves the old one valid until expiry.
 - Home, Explore, Watchlist tabs and the Office schedule Planner entry are honest placeholders ("not built yet").
-- Trip, trip-page and itinerary screens/view-models have no tests of their own (repositories, mapping, domain logic and
+- Trip, trip-page, itinerary and packing screens/view-models have no tests of their own (repositories, mapping, domain logic and
   rules are tested). `ItineraryEditViewModel` has real logic worth a test (date clamping, load/close paths).
 - Cascade delete of itinerary items was verified live only indirectly (no write failure was reported and the trip
   page closed); the server-side deletion of the child documents was not inspected in the Firebase console. A child

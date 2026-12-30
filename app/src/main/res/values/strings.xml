@@ -311,6 +311,45 @@
     <string name="itinerary_err_date_outside">Pick a day that is part of the trip.</string>
     <string name="itinerary_err_not_found">This plan no longer exists.</string>
 
+    <!-- Travel planner: packing lists and templates -->
+    <string name="packing_title">Packing list</string>
+    <string name="packing_entry_progress">%1$d of %2$d packed</string>
+    <string name="packing_entry_empty">Nothing on the list yet</string>
+    <string name="packing_progress">%1$d of %2$d packed (%3$d%%)</string>
+    <string name="packing_all_packed">Everything is packed!</string>
+    <string name="packing_add_hint">Add something to pack</string>
+    <string name="packing_add">Add to the list</string>
+    <string name="packing_empty">Nothing to pack yet. Add items above, or start from a template.</string>
+    <string name="packing_menu">More options</string>
+    <string name="packing_from_template">Add from a template</string>
+    <string name="packing_save_template">Save as a template</string>
+    <string name="packing_edit_title">Edit item</string>
+    <string name="packing_item_name">Item</string>
+    <string name="packing_templates_empty">No templates yet. Use &#8220;Save as a template&#8221; on a list you want to reuse.</string>
+    <plurals name="packing_template_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="packing_template_delete_cd">Delete template %1$s</string>
+    <string name="packing_template_delete_title">Delete this template?</string>
+    <string name="packing_template_delete_body">Trips that already used it keep their items. The template is deleted for both of you.</string>
+    <string name="packing_save_template_title">Save as a template</string>
+    <string name="packing_save_template_name">Template name</string>
+    <string name="packing_save_template_hint">You can both add this list to any trip. It is saved with the %1$d items on the list now.</string>
+    <string name="packing_msg_added">Added %1$d from &#8220;%2$s&#8221;.</string>
+    <string name="packing_msg_added_skipped">Added %1$d from &#8220;%2$s&#8221; (%3$d were already on the list).</string>
+    <string name="packing_msg_nothing_new">Everything in &#8220;%1$s&#8221; is already on the list.</string>
+    <string name="packing_msg_saved">Saved the template &#8220;%1$s&#8221;.</string>
+    <string name="packing_err_name_empty">Type what to pack.</string>
+    <string name="packing_err_name_long">An item can be at most 80 characters.</string>
+    <string name="packing_err_not_found">This item no longer exists.</string>
+    <string name="template_err_name_empty">Give the template a name.</string>
+    <string name="template_err_name_long">The name can be at most 60 characters.</string>
+    <string name="template_err_no_items">Add some items to the list first.</string>
+    <string name="template_err_too_many">A template holds at most 100 items.</string>
+    <string name="template_err_item_long">An item is longer than 80 characters.</string>
+    <string name="template_err_not_found">This template no longer exists.</string>
+
     <!-- Notifications -->
     <string name="notif_channel_reminders">Reminders</string>
     <string name="notif_channel_reminders_description">Notifications for your personal and shared reminders</string>

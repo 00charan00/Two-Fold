@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Card
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.domain.model.DayPlan
 import com.twofold.app.domain.model.ItineraryItem
+import com.twofold.app.domain.model.PackingProgress
 import com.twofold.app.domain.model.Trip
 import java.time.LocalDate
 
@@ -58,6 +60,7 @@ fun TripDetailScreen(
     onEditTrip: (String) -> Unit,
     onAddItem: (tripId: String, date: LocalDate) -> Unit,
     onOpenItem: (tripId: String, itemId: String) -> Unit,
+    onOpenPacking: (tripId: String) -> Unit,
     viewModel: TripDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -108,6 +111,7 @@ fun TripDetailScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "summary") { TripSummary(trip, state.today) }
+            item(key = "packing") { PackingEntry(state.packing, onClick = { onOpenPacking(trip.id) }) }
             items(schedule.days, key = { "day-${it.date}" }) { day ->
                 DaySection(
                     day = day,
@@ -168,6 +172,36 @@ private fun TripSummary(trip: Trip, today: LocalDate) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/** The way into the trip's packing list, with a live count of what is packed. */
+@Composable
+private fun PackingEntry(progress: PackingProgress, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(Icons.Rounded.Checklist, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Column {
+                Text(text = stringResource(R.string.packing_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = if (progress.total == 0) {
+                        stringResource(R.string.packing_entry_empty)
+                    } else {
+                        stringResource(R.string.packing_entry_progress, progress.packed, progress.total)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

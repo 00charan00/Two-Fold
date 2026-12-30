@@ -35,6 +35,8 @@ import com.twofold.app.feature.reminders.ReminderEditViewModel
 import com.twofold.app.feature.reminders.RemindersScreen
 import com.twofold.app.feature.trips.ItineraryEditScreen
 import com.twofold.app.feature.trips.ItineraryEditViewModel
+import com.twofold.app.feature.trips.PackingScreen
+import com.twofold.app.feature.trips.PackingViewModel
 import com.twofold.app.feature.trips.TripDetailScreen
 import com.twofold.app.feature.trips.TripDetailViewModel
 import com.twofold.app.feature.trips.TripEditScreen
@@ -51,6 +53,7 @@ private object PlannerRoutes {
     const val TRIPS = "planner/trips"
     const val TRIP_EDIT = "planner/trips/edit?${TripEditViewModel.ARG_TRIP_ID}={${TripEditViewModel.ARG_TRIP_ID}}"
     const val TRIP_DETAIL = "planner/trip/{${TripDetailViewModel.ARG_TRIP_ID}}"
+    const val PACKING = "planner/trip/{${PackingViewModel.ARG_TRIP_ID}}/packing"
     const val ITINERARY_EDIT =
         "planner/trip/{${ItineraryEditViewModel.ARG_TRIP_ID}}/plan" +
             "?${ItineraryEditViewModel.ARG_ITEM_ID}={${ItineraryEditViewModel.ARG_ITEM_ID}}" +
@@ -62,6 +65,8 @@ private object PlannerRoutes {
         if (id == null) "planner/bucket/edit" else "planner/bucket/edit?${BucketEditViewModel.ARG_ITEM_ID}=$id"
 
     fun tripDetail(id: String): String = "planner/trip/$id"
+
+    fun packing(tripId: String): String = "planner/trip/$tripId/packing"
 
     /** A new plan on [date] of the trip. */
     fun itineraryNew(tripId: String, date: String): String = "planner/trip/$tripId/plan?${ItineraryEditViewModel.ARG_DATE}=$date"
@@ -144,7 +149,14 @@ fun TwoFoldApp(
                             onEditTrip = { id -> navController.navigate(PlannerRoutes.tripEdit(id)) },
                             onAddItem = { tripId, date -> navController.navigate(PlannerRoutes.itineraryNew(tripId, date.toString())) },
                             onOpenItem = { tripId, itemId -> navController.navigate(PlannerRoutes.itineraryEdit(tripId, itemId)) },
+                            onOpenPacking = { tripId -> navController.navigate(PlannerRoutes.packing(tripId)) },
                         )
+                    }
+                    composable(
+                        route = PlannerRoutes.PACKING,
+                        arguments = listOf(navArgument(PackingViewModel.ARG_TRIP_ID) { type = NavType.StringType }),
+                    ) {
+                        PackingScreen(onBack = { navController.popBackStack() })
                     }
                     composable(
                         route = PlannerRoutes.ITINERARY_EDIT,

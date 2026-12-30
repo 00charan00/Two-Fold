@@ -9,8 +9,8 @@ integration, and no paid service is required.
 > invite-based pairing, security rules, the Room + Firestore offline-first foundation with a sync-status indicator,
 > the complete **Reminders** module (personal and shared, repeating, filters, local notifications) and the
 > **Bucket List & Wishlist** module (categories, priorities, date-only targets, progress). The **Travel Planner** is
-> in progress: trips (dates, destination, notes) and the day-by-day itinerary are done; packing lists and budget are
-> still to come.
+> in progress: trips (dates, destination, notes), the day-by-day itinerary and packing lists with reusable templates
+> are done; the budget is still to come.
 > Also to come: the other four modules, the dashboard and backup/restore. Sections that are not built yet say so
 > on screen.
 
