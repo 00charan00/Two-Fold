@@ -44,6 +44,8 @@ checks are proven on two emulators.
 
 ## Rules for the work
 
+- **After finishing each item, report: what was done, the full table above with the new status and % totals, and what the user must do (for example publish rules). Then ask to start the next item.**
+
 - The user is a beginner: explain simply, step by step.
 - Test on emulators 5554 (Sharu) and 5556 (testc1) without asking; one command at a time per emulator.
 - Commit and push after each step with no co-author lines; record results in `TEST_STATUS.md` in the same commit.

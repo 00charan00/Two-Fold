@@ -18,6 +18,10 @@ integration** (Office Schedule is fully manual); no analytics/ads SDKs; no place
 working; security enforced by Firestore rules, not by hiding UI. Package: `com.twofold.app`. minSdk 31, targetSdk 37.
 
 ## How to work with this user (important)
+- **AFTER COMPLETING EACH ITEM, ALWAYS REPORT IN THIS FORMAT (user's standing request, 2026-12-31):** (1) what you did, in plain words; (2) the FULL
+  table from `PROJECT_PLAN.md` with updated Status and the done / to-do totals in %; (3) exactly what the user should do next (for example "publish
+  `firestore.rules`" with the steps, or "nothing"); (4) ask whether to start the next item. Update `PROJECT_PLAN.md`, `TEST_STATUS.md` and this file in
+  the same commit, then commit and push.
 - The user is a **beginner**: "I don't know anything". Always give **step-by-step instructions** with what they should
   see after each step. Never assume Android Studio / Firebase / terminal knowledge.
 - **Commit and push after each logical change** to https://github.com/00charan00/Two-Fold.git (branch `main`).
