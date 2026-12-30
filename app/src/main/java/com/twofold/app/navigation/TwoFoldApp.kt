@@ -36,6 +36,9 @@ import com.twofold.app.feature.office.PatternScreen
 import com.twofold.app.feature.places.PlaceEditScreen
 import com.twofold.app.feature.places.PlaceEditViewModel
 import com.twofold.app.feature.places.PlacesScreen
+import com.twofold.app.feature.watch.WatchEditScreen
+import com.twofold.app.feature.watch.WatchEditViewModel
+import com.twofold.app.feature.watch.WatchlistScreen
 import com.twofold.app.feature.planner.PlannerScreen
 import com.twofold.app.feature.reminders.ReminderEditScreen
 import com.twofold.app.feature.reminders.ReminderEditViewModel
@@ -119,6 +122,15 @@ private object ExploreRoutes {
 
     fun placeEdit(id: String?): String =
         if (id == null) "explore/place" else "explore/place?${PlaceEditViewModel.ARG_PLACE_ID}=$id"
+}
+
+/** Routes inside the Watchlist tab (a nested graph whose route is [TopLevelDestination.Watchlist]). */
+private object WatchRoutes {
+    const val LIST = "watchlist/list"
+    const val EDIT = "watchlist/item?${WatchEditViewModel.ARG_ITEM_ID}={${WatchEditViewModel.ARG_ITEM_ID}}"
+
+    fun edit(id: String?): String =
+        if (id == null) "watchlist/item" else "watchlist/item?${WatchEditViewModel.ARG_ITEM_ID}=$id"
 }
 
 /** App shell for a fully paired couple: sync status, bottom navigation and the top-level NavHost. */
@@ -339,8 +351,25 @@ fun TwoFoldApp(
                         PlaceEditScreen(onClose = { navController.popBackStack() })
                     }
                 }
-                composable(TopLevelDestination.Watchlist.route) {
-                    UnderConstructionScreen(stringResource(R.string.nav_watchlist))
+                navigation(route = TopLevelDestination.Watchlist.route, startDestination = WatchRoutes.LIST) {
+                    composable(WatchRoutes.LIST) {
+                        WatchlistScreen(
+                            onAdd = { navController.navigate(WatchRoutes.edit(null)) },
+                            onEdit = { id -> navController.navigate(WatchRoutes.edit(id)) },
+                        )
+                    }
+                    composable(
+                        route = WatchRoutes.EDIT,
+                        arguments = listOf(
+                            navArgument(WatchEditViewModel.ARG_ITEM_ID) {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                        ),
+                    ) {
+                        WatchEditScreen(onClose = { navController.popBackStack() })
+                    }
                 }
                 composable(TopLevelDestination.More.route) {
                     MoreScreen(session = session, onSignOut = onSignOut)

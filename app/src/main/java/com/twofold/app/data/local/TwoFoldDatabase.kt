@@ -12,7 +12,7 @@ import androidx.room.RoomDatabase
  * 5 = + packing_items, packing_templates; 6 = + expenses, trip_budgets;
  * 7 = + office_patterns, office_exceptions, holidays, leaves; 8 = + places; 9 = places gain scope, ownerUid, plannedOn;
  * 10 = trips.status, itinerary_items.endTime/position, packing_items.category, expenses.notes;
- * 11 = leaves.typeName; 12 = places.mapLink.
+ * 11 = leaves.typeName; 12 = places.mapLink; 13 = + watch_items.
  */
 @Database(
     entities = [
@@ -29,8 +29,9 @@ import androidx.room.RoomDatabase
         HolidayEntity::class,
         LeaveEntity::class,
         PlaceEntity::class,
+        WatchItemEntity::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = true,
 )
 abstract class TwoFoldDatabase : RoomDatabase() {
@@ -47,4 +48,5 @@ abstract class TwoFoldDatabase : RoomDatabase() {
     abstract fun holidayDao(): HolidayDao
     abstract fun leaveDao(): LeaveDao
     abstract fun placeDao(): PlaceDao
+    abstract fun watchItemDao(): WatchItemDao
 }

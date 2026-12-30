@@ -86,12 +86,20 @@ them. Holidays apply to both, so either partner can write those. Every field is 
 `endDate >= startDate` for leave, and `updatedAt` is the server's time. Covered by `rules-tests/tests/office.test.js`.
 Not enforced by the rules (app-side only): the 366-day limit on one block of leave and the no-overlap check.
 
-**Places** (`places`) are shared only, like trips: members read, create, edit and delete; nobody else can. Every field is
-validated (category and status from fixed lists, length limits, `visitedOn` date-only text or null, `rating` an integer 0-5,
-`favourite` a boolean), a place still marked `want` must have no visit date and no rating, `createdBy`/`createdAt` are
-immutable and `updatedAt` is the server's time. Covered by `rules-tests/tests/places.test.js`. Privacy: no images or
-coordinates are stored, and the app calls no maps service. "Open in Maps" only hands the place's name and address to the
-phone's own maps app (or browser) when the user taps it.
+**Places** (`places`) are `shared` or `personal` like the bucket list: a shared place can be read, edited and deleted by
+both members; a personal one only by its owner (the partner cannot even read it, so clients must query by scope). Every
+field is validated (category and status from fixed lists, length limits, `plannedOn`/`visitedOn` date-only text or null,
+`rating` an integer 0-5, `favourite` a boolean, `mapLink` empty or an `https://` link, so never `javascript:` or `intent:`),
+a place still marked `want` has no visit date and no rating, a `visited` one has no planned date, `scope`, `ownerUid`,
+`createdBy` and `createdAt` are immutable and `updatedAt` is the server's time. Covered by
+`rules-tests/tests/places.test.js`. Privacy: no images or coordinates are stored, and the app calls no maps service.
+"Open in Maps" only hands the place's link (or name and address) to the phone's own maps app or browser when the user taps it.
+
+**Watchlist** (`watchItems`) follows the same model as places: `shared` or `personal` scope, clients must query by scope,
+identity fields are immutable and `updatedAt` is the server's time. Every field is validated (type and status from fixed
+lists, length limits, `releaseYear` null or 1888-2100, `rating` an integer 0-5 and 0 while still "want", `watchedOn`
+date-only text that is only allowed while the status is `watched`). Covered by `rules-tests/tests/watch.test.js`. No
+posters, no movie database and no network calls: everything is typed in by the couple.
 
 ## Android components and permissions
 

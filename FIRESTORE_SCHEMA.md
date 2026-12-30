@@ -1,6 +1,6 @@
 # Two Fold — Firestore schema
 
-Status: covers **authentication, pairing, reminders, the bucket list, trips, itineraries, packing lists, trip budgets and expenses, the office schedule and places**. Module collections are added as each module is built.
+Status: covers **authentication, pairing, reminders, the bucket list, trips, itineraries, packing lists, trip budgets and expenses, the office schedule, places and the watchlist**. Module collections are added as each module is built.
 Paths are defined once in `core/firestore/FirestorePaths.kt`. All timestamps are Firestore server timestamps (UTC).
 
 ## `users/{uid}`
@@ -270,17 +270,22 @@ weekly pattern; with none of these the day is "not set".
 
 ## `couples/{coupleId}/places/{placeId}`
 
-Places the couple wants to go to or has been to (Places Explorer, the Explore tab). Always shared: there is no `scope`, so
-the app listens to the whole collection. Document ID: a client-generated UUID. Text only: no images, no coordinates.
+Places the couple wants to go to or has been to (Places Explorer, the Explore tab). Each place is `shared` (both partners)
+or `personal` (only its owner), chosen when it is added; the app runs two scope-correct listeners (`scope == 'shared'`, and
+`scope == 'personal' && ownerUid == me`). Document ID: a client-generated UUID. Text only: no images, no coordinates.
 
 | Field | Type | Notes |
 |---|---|---|
+| `scope` | string | `shared` or `personal`; immutable |
+| `ownerUid` | string | uid of the creator; immutable |
 | `name` | string | 1-80 characters |
-| `category` | string | one of `restaurant`, `cafe`, `park`, `museum`, `shopping`, `nightlife`, `viewpoint`, `stay`, `event`, `other` |
+| `category` | string | one of `restaurant`, `cafe`, `attraction`, `park`, `beach`, `shopping`, `adventure`, `entertainment`, `other` |
 | `area` | string | up to 80 characters, may be empty (city or neighbourhood) |
 | `address` | string | up to 200 characters, may be empty (only used as search text for the phone's maps app) |
+| `mapLink` | string | optional field; empty, or an `https://` link of at most 500 characters (opened by "Open in Maps") |
 | `notes` | string | up to 2000 characters, may be empty |
 | `status` | string | `want` or `visited` |
+| `plannedOn` | string or null | `YYYY-MM-DD` (date only), or null; must be null while `status` is `visited` |
 | `visitedOn` | string or null | `YYYY-MM-DD` (date only), or null; must be null while `status` is `want` |
 | `rating` | number (int) | 0 (not rated) to 5; must be 0 while `status` is `want` |
 | `favourite` | boolean | |
@@ -288,8 +293,34 @@ the app listens to the whole collection. Document ID: a client-generated UUID. T
 | `createdAt` | timestamp | server time; immutable |
 | `updatedAt` | timestamp | server time on every write |
 
-Every field is required (`visitedOn` is written as an explicit null). The app clears `visitedOn` and `rating` itself when a
-place is put back to `want`, so the rules and the app agree.
+Every field is required except `mapLink`, which is optional so places saved before it existed stay editable (the app always
+writes it). `plannedOn` and `visitedOn` are written as explicit nulls. The app clears the fields that do not apply when the
+status changes, so the rules and the app agree.
+
+## `couples/{coupleId}/watchItems/{itemId}`
+
+Movies, series and other titles (Watchlist tab). Like places, each entry is `shared` or `personal`, with the same two
+scope-correct listeners. Document ID: a client-generated UUID. Text only: no posters, no movie database.
+
+| Field | Type | Notes |
+|---|---|---|
+| `scope` | string | `shared` or `personal`; immutable |
+| `ownerUid` | string | uid of the creator; immutable |
+| `title` | string | 1-100 characters |
+| `type` | string | `movie`, `series`, `web_series`, `documentary` or `other` |
+| `genre`, `language`, `platform` | string | free text, up to 40 characters each, may be empty |
+| `releaseYear` | number (int) or null | 1888 to 2100, or null |
+| `description` | string | up to 500 characters, may be empty |
+| `notes` | string | the review; up to 2000 characters, may be empty |
+| `status` | string | `want`, `watching`, `watched`, `on_hold` or `dropped` |
+| `rating` | number (int) | 0 (not rated) to 5; must be 0 while `status` is `want` |
+| `watchedOn` | string or null | `YYYY-MM-DD` (date only), or null; may only be set while `status` is `watched` |
+| `createdBy` | string | uid of the creator; immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+Every field is required (`releaseYear` and `watchedOn` are written as explicit nulls). Queries must filter on scope, exactly
+like places, or the rules refuse them.
 
 ## Indexes
 

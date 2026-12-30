@@ -388,6 +388,70 @@ service cloud.firestore {
         allow delete: if canSeePlace(resource.data);
       }
 
+      // ------------------------------------------------------------ watchlist
+      //
+      // Movies, series and other titles. Same visibility model as places:
+      //   scope 'shared':   both partners may read, edit and delete.
+      //   scope 'personal': only the owner may do anything (the partner cannot even read it).
+      // Clients must query `scope == 'shared'` or `scope == 'personal' && ownerUid == me`.
+      // Text only, no posters. watchedOn is a date-only string (YYYY-MM-DD) or null, and only a 'watched' title has one.
+      // A title still 'want' has no rating (0 means not rated). releaseYear is null or a whole year 1888-2100.
+
+      match /watchItems/{itemId} {
+        function canSeeWatchItem(data) {
+          return isMember(coupleId)
+            && (data.scope == 'shared' || data.ownerUid == request.auth.uid);
+        }
+
+        function validWatchItem(d) {
+          return d.keys().hasOnly([
+              'scope', 'ownerUid', 'title', 'type', 'genre', 'language', 'platform', 'releaseYear', 'description', 'notes',
+              'status', 'rating', 'watchedOn', 'createdBy', 'createdAt', 'updatedAt'
+            ])
+            && d.keys().hasAll([
+              'scope', 'ownerUid', 'title', 'type', 'genre', 'language', 'platform', 'releaseYear', 'description', 'notes',
+              'status', 'rating', 'watchedOn', 'createdBy', 'createdAt', 'updatedAt'
+            ])
+            && d.scope in ['personal', 'shared']
+            && d.ownerUid is string
+            && d.title is string && d.title.size() >= 1 && d.title.size() <= 100
+            && d.type in ['movie', 'series', 'web_series', 'documentary', 'other']
+            && d.genre is string && d.genre.size() <= 40
+            && d.language is string && d.language.size() <= 40
+            && d.platform is string && d.platform.size() <= 40
+            && (d.releaseYear == null || (d.releaseYear is int && d.releaseYear >= 1888 && d.releaseYear <= 2100))
+            && d.description is string && d.description.size() <= 500
+            && d.notes is string && d.notes.size() <= 2000
+            && d.status in ['want', 'watching', 'watched', 'on_hold', 'dropped']
+            && d.rating is int && d.rating >= 0 && d.rating <= 5
+            && (d.status != 'want' || d.rating == 0)
+            && (d.watchedOn == null
+                || (d.status == 'watched' && d.watchedOn is string
+                    && d.watchedOn.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')))
+            && d.createdBy is string;
+        }
+
+        allow read: if canSeeWatchItem(resource.data);
+
+        allow create: if isMember(coupleId)
+          && validWatchItem(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        // Identity fields are immutable; updatedAt is always the server time.
+        allow update: if canSeeWatchItem(resource.data)
+          && validWatchItem(request.resource.data)
+          && request.resource.data.scope == resource.data.scope
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if canSeeWatchItem(resource.data);
+      }
+
       // ------------------------------------------------------------ itinerary items
       //
       // The day-by-day plan of a trip. Always shared (both partners read, create, edit, delete; nobody else).

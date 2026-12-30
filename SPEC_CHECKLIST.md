@@ -75,8 +75,16 @@ pasted text; https only, at most 500 characters). "Open in Maps" opens that exac
 and address as before. The user has published the rules up to Group A; **the map-link rules change needs one more publish**.
 TODO: live check of Places.
 
-## Module 6 Movie and Entertainment Watchlist — TODO (nothing built)
-Content types: movie, TV series, web series, documentary, other. Fields: title, type, genre, language, platform, release
+## Module 6 Movie and Entertainment Watchlist — BUILT (B1), NOT seen on a device, rules NOT yet published
+DONE (Room v13, 248 rules tests, 40 unit tests; see TEST_STATUS.md): all five content types, all five statuses, title, genre,
+language, platform, release year, description, review/notes, rating 0-5 (cleared again while "want to watch"), watched date,
+**shared or personal** per entry (the spec said rating "personal or shared"; we chose per-entry scope like places), added by,
+add/edit/delete, quick status change from the list with Undo, search, filters (status, type, genre, language, platform,
+shared/just me, added by), sorts (recently added, A to Z, watch history), stats card, **random picker** (top-bar shuffle
+button; picks only from "Want to watch", narrowed by type, genre, language; "Pick again" never repeats the title just shown;
+"Start watching" moves it to Watching). No movie API, no posters.
+TODO: live check on a phone; two-phone check; user must publish `firestore.rules` (new `watchItems` block).
+Original spec text: Content types: movie, TV series, web series, documentary, other. Fields: title, type, genre, language, platform, release
 year, description, added by, status, rating (personal or shared), review/notes. Statuses: Want to Watch, Watching, Watched,
 Dropped, On Hold. Add/edit/delete, change status; filter by genre, language, platform, type; sort recently added and
 alphabetical; watch history; **random picker** over Want to Watch (filter movie/series, genre, language), local data only.

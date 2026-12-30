@@ -30,6 +30,12 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 ## Status
 
 ### Where we stopped (read this first)
+- **READ `TEST_STATUS.md`**: it says, per area, what is rules-tested, unit-tested, migration-checked, seen live on one phone,
+  or seen on two phones. Keep it updated in every commit. Almost everything after Module 4 stage 3 has NOT been seen on a device.
+- **Group B is underway (the user gave the go-ahead).** B1 **Watchlist (Module 6) is built** (Room v13, `watchItems`, 248 rules
+  tests, 40 new unit tests, build + lint pass, NOT seen on a device, **rules not yet published**: the user must publish
+  `firestore.rules` again). Next: B2 Subscriptions (Module 7), B3 Home dashboard + activity log, B4 Backup/Restore, then Group C.
+  Code for the watchlist: `domain/model/Watch.kt`, `data/watch/`, `feature/watch/`, nested graph `WatchRoutes` in `TwoFoldApp.kt`.
 - **Group A of the spec gap plan is built (see `SPEC_CHECKLIST.md`)**: Places gaps (Room v9), Travel gaps (v10: trip statuses,
   itinerary end time + reorder, packing categories, expense notes + breakdown, template editing, uncheck all), Office gaps
   (v11: casual + custom leave, week + agenda views, filters, holiday reminders, partner-change alerts). Rules tests: 224;

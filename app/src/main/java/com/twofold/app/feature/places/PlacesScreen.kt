@@ -290,7 +290,7 @@ private fun Filters(state: PlacesUiState, viewModel: PlacesViewModel) {
 /** A filter chip that opens a menu of [options] (value to label); [active] shows it is narrowing the list. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> MenuChip(
+internal fun <T> MenuChip(
     title: String,
     active: Boolean,
     valueLabel: String,
