@@ -360,6 +360,73 @@ service cloud.firestore {
 
         allow delete: if isMember(coupleId);
       }
+
+      // ------------------------------------------------------------ packing items
+      //
+      // One thing to pack for a trip. Always shared: both partners read, create, tick off, rename and delete;
+      // nobody else can. Stored flat with a `tripId` (must exist on create, immutable afterwards).
+
+      match /packingItems/{itemId} {
+        function validPackingItem(d) {
+          return d.keys().hasOnly(['tripId', 'name', 'packed', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['tripId', 'name', 'packed', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.tripId is string && d.tripId.size() >= 1 && d.tripId.size() <= 100
+            && d.name is string && d.name.size() >= 1 && d.name.size() <= 80
+            && d.packed is bool
+            && d.createdBy is string;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validPackingItem(request.resource.data)
+          && exists(/databases/$(database)/documents/couples/$(coupleId)/trips/$(request.resource.data.tripId))
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        // Identity fields are immutable; updatedAt is always the server time.
+        allow update: if isMember(coupleId)
+          && validPackingItem(request.resource.data)
+          && request.resource.data.tripId == resource.data.tripId
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId);
+      }
+
+      // ------------------------------------------------------------ packing templates
+      //
+      // A reusable packing list. Always shared. Firestore rules cannot look inside a list, so the items are kept as
+      // one text (one item per line) and the rules limit its total size (at most 100 items of 80 characters plus line
+      // breaks). That each item is non-empty and at most 80 characters is enforced by the app.
+
+      match /packingTemplates/{templateId} {
+        function validPackingTemplate(d) {
+          return d.keys().hasOnly(['name', 'itemsText', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['name', 'itemsText', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+            && d.itemsText is string && d.itemsText.size() >= 1 && d.itemsText.size() <= 8200
+            && d.createdBy is string;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validPackingTemplate(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId)
+          && validPackingTemplate(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId);
+      }
     }
 
     // ------------------------------------------------------------------ invites

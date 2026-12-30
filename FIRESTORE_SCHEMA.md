@@ -1,6 +1,6 @@
 # Two Fold — Firestore schema
 
-Status: covers **authentication, pairing, reminders, the bucket list, trips and trip itineraries**. Module collections are added as each module is built.
+Status: covers **authentication, pairing, reminders, the bucket list, trips, trip itineraries and packing lists**. Module collections are added as each module is built.
 Paths are defined once in `core/firestore/FirestorePaths.kt`. All timestamps are Firestore server timestamps (UTC).
 
 ## `users/{uid}`
@@ -139,6 +139,39 @@ Document ID: 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`.
 | `usedBy` | string \| null | uid of the joiner |
 
 `get` by ID: any signed-in user. `list`: only queries filtered on `createdBy == auth.uid`.
+
+## `couples/{coupleId}/packingItems/{itemId}`
+
+One thing to pack for a trip. Always shared (either partner ticks it off, renames or deletes it). Document ID: a
+client-generated UUID.
+
+| Field | Type | Notes |
+|---|---|---|
+| `tripId` | string | the trip this belongs to; must exist on create; immutable |
+| `name` | string | 1-80 characters, one line |
+| `packed` | bool | ticked off |
+| `createdBy` | string | creator's uid; immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+Access: any member reads, creates, edits and deletes; nobody else. One whole-collection listener. The app sends only
+the changed field on update, so one partner ticking an item while the other renames it merges.
+
+## `couples/{coupleId}/packingTemplates/{templateId}`
+
+A reusable packing list ("Beach weekend"). Always shared. Document ID: a client-generated UUID.
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | string | 1-60 characters |
+| `itemsText` | string | the items, **one per line**; 1-8200 characters |
+| `createdBy` | string | creator's uid; immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+The items are one text, not a list, because Firestore rules cannot look inside a list. The rules therefore limit the
+total size (100 items of 80 characters plus line breaks is 8099 characters); that every item is non-empty, at most 80
+characters and not a repeat, and that there are at most 100, is enforced by the app only.
 
 ## Indexes
 

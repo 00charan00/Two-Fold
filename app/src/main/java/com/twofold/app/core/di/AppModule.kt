@@ -8,6 +8,8 @@ import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.ALL_MIGRATIONS
 import com.twofold.app.data.local.BucketItemDao
 import com.twofold.app.data.local.ItineraryItemDao
+import com.twofold.app.data.local.PackingItemDao
+import com.twofold.app.data.local.PackingTemplateDao
 import com.twofold.app.data.local.ReminderDao
 import com.twofold.app.data.local.TripDao
 import com.twofold.app.data.local.TwoFoldDatabase
@@ -62,6 +64,12 @@ object AppModule {
     fun provideItineraryItemDao(db: TwoFoldDatabase): ItineraryItemDao = db.itineraryItemDao()
 
     @Provides
+    fun providePackingItemDao(db: TwoFoldDatabase): PackingItemDao = db.packingItemDao()
+
+    @Provides
+    fun providePackingTemplateDao(db: TwoFoldDatabase): PackingTemplateDao = db.packingTemplateDao()
+
+    @Provides
     @Singleton
     fun provideWriteTracker(reporter: SyncReporter, @ApplicationScope scope: CoroutineScope): WriteTracker =
         WriteTracker(reporter, scope)
@@ -70,6 +78,16 @@ object AppModule {
     @Provides
     @IntoSet
     fun provideBucketPendingSource(dao: BucketItemDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun providePackingPendingSource(dao: PackingItemDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideTemplatePendingSource(dao: PackingTemplateDao): PendingChangeSource =
         PendingChangeSource { dao.observePendingCount() }
 
     @Provides

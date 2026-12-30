@@ -8,11 +8,19 @@ import androidx.room.RoomDatabase
  * truth), wiped on sign-out. Schemas are exported to `app/schemas`; every change needs a version bump and an
  * explicit migration in `Migrations.kt` (destructive fallback is deliberately not enabled).
  *
- * Version history: 1 = reminders; 2 = + bucket_items; 3 = + trips; 4 = + itinerary_items.
+ * Version history: 1 = reminders; 2 = + bucket_items; 3 = + trips; 4 = + itinerary_items;
+ * 5 = + packing_items, packing_templates.
  */
 @Database(
-    entities = [ReminderEntity::class, BucketItemEntity::class, TripEntity::class, ItineraryItemEntity::class],
-    version = 4,
+    entities = [
+        ReminderEntity::class,
+        BucketItemEntity::class,
+        TripEntity::class,
+        ItineraryItemEntity::class,
+        PackingItemEntity::class,
+        PackingTemplateEntity::class,
+    ],
+    version = 5,
     exportSchema = true,
 )
 abstract class TwoFoldDatabase : RoomDatabase() {
@@ -20,4 +28,6 @@ abstract class TwoFoldDatabase : RoomDatabase() {
     abstract fun bucketItemDao(): BucketItemDao
     abstract fun tripDao(): TripDao
     abstract fun itineraryItemDao(): ItineraryItemDao
+    abstract fun packingItemDao(): PackingItemDao
+    abstract fun packingTemplateDao(): PackingTemplateDao
 }

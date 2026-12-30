@@ -52,4 +52,25 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+/** v4 -> v5: adds `packing_items` and `packing_templates` (travel planner packing lists). Existing tables are untouched. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `packing_items` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, " +
+                "`tripId` TEXT NOT NULL, `name` TEXT NOT NULL, `packed` INTEGER NOT NULL, `createdBy` TEXT NOT NULL, " +
+                "`createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, `pendingSync` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_packing_items_coupleId` ON `packing_items` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_packing_items_tripId` ON `packing_items` (`tripId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `packing_templates` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, " +
+                "`name` TEXT NOT NULL, `itemsText` TEXT NOT NULL, `createdBy` TEXT NOT NULL, " +
+                "`createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, `pendingSync` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_packing_templates_coupleId` ON `packing_templates` (`coupleId`)")
+    }
+}
+
+val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)

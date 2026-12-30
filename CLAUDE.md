@@ -57,7 +57,7 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    `core/sync/RemoteWrite.kt` (`snapshotFlow`, `retryWithBackoff`, `WriteTracker`); shared form widgets in
    `ui/components/FormFields.kt` (`ClickableField`, `DropdownField`). New modules use `ItemScope`/`ScopeFilter`
    (`domain/model/Scope.kt`); reminders still use their older identical `ReminderScope`.
-8. **Quality:** 207 JVM unit tests, 102 rules tests, build + lint clean at last run. Docs written for all of the above.
+8. **Quality:** 245 JVM unit tests, 123 rules tests, build + lint clean at last run. Docs written for all of the above.
 9. **Module 3 Travel Planner, stage 1 (Trips): done and verified live on the emulator.** Trips are **shared only** (no
    `scope`; the user was told this and did not object). Model/validation/status/ordering in `domain/model/Trip.kt`
    (`TripLogic`, date-only `LocalDate`, max 366 days enforced in the app only), Room v3 table `trips` with migration
@@ -81,8 +81,13 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    `LocalConfiguration.current.locales[0]`.
 
 ### Next (in order)
-- Module 3 Travel Planner, remaining stages: 3 packing lists + templates (register a `TripCascade` so deleting a trip
-  deletes its packing data), 4 budget + expenses (integer minor units, who paid; also a `TripCascade`). Each stage:
+- Module 3 Travel Planner, remaining stages: **3 packing lists + templates: data layer done and committed (domain,
+  Room v5 + migration 4->5 verified against `5.json`, `core/sync/mirrorCollection` shared sync helper now used by trips,
+  itinerary, packing and templates, `PackingRepositoryImpl` is also a `TripCascade`, rules + 21 emulator tests, 38 unit
+  tests). NOT yet live: the user must publish the new rules, then build the UI: a Packing section reachable from the
+  trip page (checklist with progress, add item, tick/untick, rename, delete, "Add from a template" picker that reports
+  how many were added, "Save this list as a template" name dialog, template delete; templates are create/apply/delete
+  only, no editing yet) and verify on the emulator**, 4 budget + expenses (integer minor units, who paid; also a `TripCascade`). Each stage:
   domain + tests, Room migration, sync, rules + tests, UI; user re-publishes rules after each rules change.
 - Module 4 Office Schedule & Leave (manual only; weekly patterns, exceptions, holidays, leave, combined calendar,
   shared free-day detection, reminders).

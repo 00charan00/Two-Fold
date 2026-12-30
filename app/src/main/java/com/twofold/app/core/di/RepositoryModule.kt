@@ -13,6 +13,14 @@ import com.twofold.app.data.itinerary.FirestoreItineraryRemote
 import com.twofold.app.data.itinerary.FirestoreItinerarySync
 import com.twofold.app.data.itinerary.ItineraryRemote
 import com.twofold.app.data.itinerary.ItineraryRepositoryImpl
+import com.twofold.app.data.packing.FirestorePackingRemote
+import com.twofold.app.data.packing.FirestorePackingSync
+import com.twofold.app.data.packing.FirestorePackingTemplateRemote
+import com.twofold.app.data.packing.FirestorePackingTemplateSync
+import com.twofold.app.data.packing.PackingRemote
+import com.twofold.app.data.packing.PackingRepositoryImpl
+import com.twofold.app.data.packing.PackingTemplateRemote
+import com.twofold.app.data.packing.PackingTemplateRepositoryImpl
 import com.twofold.app.data.reminders.FirestoreReminderRemote
 import com.twofold.app.data.reminders.FirestoreReminderSync
 import com.twofold.app.data.reminders.ReminderRemote
@@ -27,6 +35,8 @@ import com.twofold.app.domain.repository.AuthRepository
 import com.twofold.app.domain.repository.BucketRepository
 import com.twofold.app.domain.repository.CoupleRepository
 import com.twofold.app.domain.repository.ItineraryRepository
+import com.twofold.app.domain.repository.PackingRepository
+import com.twofold.app.domain.repository.PackingTemplateRepository
 import com.twofold.app.domain.repository.ReminderRepository
 import com.twofold.app.domain.repository.SessionRepository
 import com.twofold.app.domain.repository.TripRepository
@@ -98,6 +108,34 @@ abstract class RepositoryModule {
     @Binds
     @IntoSet
     abstract fun bindItinerarySync(impl: FirestoreItinerarySync): SyncModule
+
+    @Binds
+    @Singleton
+    abstract fun bindPackingRepository(impl: PackingRepositoryImpl): PackingRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPackingRemote(impl: FirestorePackingRemote): PackingRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindPackingSync(impl: FirestorePackingSync): SyncModule
+
+    @Binds
+    @Singleton
+    abstract fun bindPackingTemplateRepository(impl: PackingTemplateRepositoryImpl): PackingTemplateRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPackingTemplateRemote(impl: FirestorePackingTemplateRemote): PackingTemplateRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindPackingTemplateSync(impl: FirestorePackingTemplateSync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindPackingCascade(impl: PackingRepositoryImpl): TripCascade
 
     // Everything a trip owns registers a cascade here so deleting a trip deletes it too.
     @Binds

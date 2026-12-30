@@ -65,6 +65,11 @@ cannot express (366-day maximum, real calendar days) are checked in the app and 
 server's time. A new item must reference a trip that exists (`exists()` in the rules). Covered by
 `rules-tests/tests/itinerary.test.js`. "The date is inside the trip" is an app-side check, not a security boundary.
 
+**Packing items and templates** (`packingItems`, `packingTemplates`) follow the same model: members only, every field
+validated, `createdBy`/`createdAt` immutable (and `tripId` for items, which must exist on create), `updatedAt` the
+server's time. Covered by `rules-tests/tests/packing.test.js`. Rules cannot inspect list contents, so a template's items
+are one text whose total size is limited by the rules; the per-item checks are app-side and not a security boundary.
+
 ## Android components and permissions
 
 - Permissions requested: `ACCESS_NETWORK_STATE` (online/offline indicator), `POST_NOTIFICATIONS` (reminders),

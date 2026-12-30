@@ -29,6 +29,12 @@ class FirestorePaths(private val db: FirebaseFirestore) {
     fun itineraryItems(coupleId: String): CollectionReference = couple(coupleId).collection(ITINERARY_ITEMS)
     fun itineraryItem(coupleId: String, id: String): DocumentReference = itineraryItems(coupleId).document(id)
 
+    fun packingItems(coupleId: String): CollectionReference = couple(coupleId).collection(PACKING_ITEMS)
+    fun packingItem(coupleId: String, id: String): DocumentReference = packingItems(coupleId).document(id)
+
+    fun packingTemplates(coupleId: String): CollectionReference = couple(coupleId).collection(PACKING_TEMPLATES)
+    fun packingTemplate(coupleId: String, id: String): DocumentReference = packingTemplates(coupleId).document(id)
+
     fun invites(): CollectionReference = db.collection(INVITES)
     fun invite(code: String): DocumentReference = invites().document(code)
 
@@ -40,6 +46,8 @@ class FirestorePaths(private val db: FirebaseFirestore) {
         const val BUCKET_ITEMS = "bucketItems"
         const val TRIPS = "trips"
         const val ITINERARY_ITEMS = "itineraryItems"
+        const val PACKING_ITEMS = "packingItems"
+        const val PACKING_TEMPLATES = "packingTemplates"
         const val INVITES = "invites"
     }
 }
