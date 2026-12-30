@@ -14,11 +14,16 @@ import com.twofold.app.data.reminders.FirestoreReminderSync
 import com.twofold.app.data.reminders.ReminderRemote
 import com.twofold.app.data.reminders.ReminderRepositoryImpl
 import com.twofold.app.data.session.DefaultSessionRepository
+import com.twofold.app.data.trips.FirestoreTripRemote
+import com.twofold.app.data.trips.FirestoreTripSync
+import com.twofold.app.data.trips.TripRemote
+import com.twofold.app.data.trips.TripRepositoryImpl
 import com.twofold.app.domain.repository.AuthRepository
 import com.twofold.app.domain.repository.BucketRepository
 import com.twofold.app.domain.repository.CoupleRepository
 import com.twofold.app.domain.repository.ReminderRepository
 import com.twofold.app.domain.repository.SessionRepository
+import com.twofold.app.domain.repository.TripRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -63,6 +68,18 @@ abstract class RepositoryModule {
     @Binds
     @IntoSet
     abstract fun bindBucketSync(impl: FirestoreBucketSync): SyncModule
+
+    @Binds
+    @Singleton
+    abstract fun bindTripRepository(impl: TripRepositoryImpl): TripRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTripRemote(impl: FirestoreTripRemote): TripRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindTripSync(impl: FirestoreTripSync): SyncModule
 
     // Each synchronised collection registers itself here; SyncCoordinator runs every module in this set.
     @Binds

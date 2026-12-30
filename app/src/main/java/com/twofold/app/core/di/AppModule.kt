@@ -8,6 +8,7 @@ import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.ALL_MIGRATIONS
 import com.twofold.app.data.local.BucketItemDao
 import com.twofold.app.data.local.ReminderDao
+import com.twofold.app.data.local.TripDao
 import com.twofold.app.data.local.TwoFoldDatabase
 import dagger.Module
 import dagger.Provides
@@ -54,6 +55,9 @@ object AppModule {
     fun provideBucketItemDao(db: TwoFoldDatabase): BucketItemDao = db.bucketItemDao()
 
     @Provides
+    fun provideTripDao(db: TwoFoldDatabase): TripDao = db.tripDao()
+
+    @Provides
     @Singleton
     fun provideWriteTracker(reporter: SyncReporter, @ApplicationScope scope: CoroutineScope): WriteTracker =
         WriteTracker(reporter, scope)
@@ -62,6 +66,11 @@ object AppModule {
     @Provides
     @IntoSet
     fun provideBucketPendingSource(dao: BucketItemDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideTripPendingSource(dao: TripDao): PendingChangeSource =
         PendingChangeSource { dao.observePendingCount() }
 
     @Provides

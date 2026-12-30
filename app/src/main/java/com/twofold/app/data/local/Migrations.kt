@@ -23,4 +23,18 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+/** v2 -> v3: adds the `trips` table (travel planner). Reminders and bucket items are untouched. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `trips` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, " +
+                "`name` TEXT NOT NULL, `destination` TEXT NOT NULL, `startDate` TEXT NOT NULL, " +
+                "`endDate` TEXT NOT NULL, `notes` TEXT NOT NULL, `createdBy` TEXT NOT NULL, " +
+                "`createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, `pendingSync` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_trips_coupleId` ON `trips` (`coupleId`)")
+    }
+}
+
+val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
