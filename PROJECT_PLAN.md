@@ -5,6 +5,8 @@ rough estimate of effort that add up to 100%, not exact measurements. **Update t
 Details of each requirement live in `SPEC_CHECKLIST.md` (what was asked), `TEST_STATUS.md` (what is proven on a phone),
 `CLAUDE.md` (where we stopped and how to work).
 
+**Rules status (2026-12-31): the user has published the latest `firestore.rules`, which covers everything up to and including item 13. Nothing is waiting to be published.** The next publishes are needed after items 15, 19 and 20.
+
 "Done" means built, covered by the automatic tests and mostly seen working on an emulator. Item 21 is where the remaining older
 checks are proven on two emulators.
 
