@@ -33,6 +33,10 @@ import com.twofold.app.feature.planner.PlannerScreen
 import com.twofold.app.feature.reminders.ReminderEditScreen
 import com.twofold.app.feature.reminders.ReminderEditViewModel
 import com.twofold.app.feature.reminders.RemindersScreen
+import com.twofold.app.feature.trips.BudgetScreen
+import com.twofold.app.feature.trips.BudgetViewModel
+import com.twofold.app.feature.trips.ExpenseEditScreen
+import com.twofold.app.feature.trips.ExpenseEditViewModel
 import com.twofold.app.feature.trips.ItineraryEditScreen
 import com.twofold.app.feature.trips.ItineraryEditViewModel
 import com.twofold.app.feature.trips.PackingScreen
@@ -53,6 +57,10 @@ private object PlannerRoutes {
     const val TRIPS = "planner/trips"
     const val TRIP_EDIT = "planner/trips/edit?${TripEditViewModel.ARG_TRIP_ID}={${TripEditViewModel.ARG_TRIP_ID}}"
     const val TRIP_DETAIL = "planner/trip/{${TripDetailViewModel.ARG_TRIP_ID}}"
+    const val BUDGET = "planner/trip/{${BudgetViewModel.ARG_TRIP_ID}}/budget"
+    const val EXPENSE_EDIT =
+        "planner/trip/{${ExpenseEditViewModel.ARG_TRIP_ID}}/expense" +
+            "?${ExpenseEditViewModel.ARG_EXPENSE_ID}={${ExpenseEditViewModel.ARG_EXPENSE_ID}}"
     const val PACKING = "planner/trip/{${PackingViewModel.ARG_TRIP_ID}}/packing"
     const val ITINERARY_EDIT =
         "planner/trip/{${ItineraryEditViewModel.ARG_TRIP_ID}}/plan" +
@@ -67,6 +75,13 @@ private object PlannerRoutes {
     fun tripDetail(id: String): String = "planner/trip/$id"
 
     fun packing(tripId: String): String = "planner/trip/$tripId/packing"
+
+    fun budget(tripId: String): String = "planner/trip/$tripId/budget"
+
+    fun expenseNew(tripId: String): String = "planner/trip/$tripId/expense"
+
+    fun expenseEdit(tripId: String, expenseId: String): String =
+        "planner/trip/$tripId/expense?${ExpenseEditViewModel.ARG_EXPENSE_ID}=$expenseId"
 
     /** A new plan on [date] of the trip. */
     fun itineraryNew(tripId: String, date: String): String = "planner/trip/$tripId/plan?${ItineraryEditViewModel.ARG_DATE}=$date"
@@ -150,7 +165,32 @@ fun TwoFoldApp(
                             onAddItem = { tripId, date -> navController.navigate(PlannerRoutes.itineraryNew(tripId, date.toString())) },
                             onOpenItem = { tripId, itemId -> navController.navigate(PlannerRoutes.itineraryEdit(tripId, itemId)) },
                             onOpenPacking = { tripId -> navController.navigate(PlannerRoutes.packing(tripId)) },
+                            onOpenBudget = { tripId -> navController.navigate(PlannerRoutes.budget(tripId)) },
                         )
+                    }
+                    composable(
+                        route = PlannerRoutes.BUDGET,
+                        arguments = listOf(navArgument(BudgetViewModel.ARG_TRIP_ID) { type = NavType.StringType }),
+                    ) { entry ->
+                        val tripId = entry.arguments?.getString(BudgetViewModel.ARG_TRIP_ID).orEmpty()
+                        BudgetScreen(
+                            onBack = { navController.popBackStack() },
+                            onAddExpense = { navController.navigate(PlannerRoutes.expenseNew(tripId)) },
+                            onOpenExpense = { id -> navController.navigate(PlannerRoutes.expenseEdit(tripId, id)) },
+                        )
+                    }
+                    composable(
+                        route = PlannerRoutes.EXPENSE_EDIT,
+                        arguments = listOf(
+                            navArgument(ExpenseEditViewModel.ARG_TRIP_ID) { type = NavType.StringType },
+                            navArgument(ExpenseEditViewModel.ARG_EXPENSE_ID) {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                        ),
+                    ) {
+                        ExpenseEditScreen(onClose = { navController.popBackStack() })
                     }
                     composable(
                         route = PlannerRoutes.PACKING,

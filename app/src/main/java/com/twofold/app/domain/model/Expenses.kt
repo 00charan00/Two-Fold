@@ -34,6 +34,9 @@ object Money {
         null
     }
 
+    /** The currency to start with for a trip that has none yet: the phone's, or US dollars if it has none. */
+    fun suggestedCurrency(locale: Locale): String = currencyOf(locale) ?: "USD"
+
     /**
      * Reads what a person typed ("12", "12.5", "12,50") as minor units, or null if it is not a plain amount.
      * Only digits and a single `.` or `,` are accepted; spaces are ignored. More decimals than [fractionDigits] are

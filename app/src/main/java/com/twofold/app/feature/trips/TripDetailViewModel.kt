@@ -3,13 +3,16 @@ package com.twofold.app.feature.trips
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.twofold.app.core.sync.ActiveSpaceHolder
-import com.twofold.app.data.session.MemberDirectory
+import com.twofold.app.domain.model.BudgetStatus
+import com.twofold.app.domain.model.ExpenseLogic
 import com.twofold.app.domain.model.ItineraryLogic
+import com.twofold.app.domain.model.Money
 import com.twofold.app.domain.model.PackingLogic
 import com.twofold.app.domain.model.PackingProgress
 import com.twofold.app.domain.model.Schedule
 import com.twofold.app.domain.model.Trip
+import com.twofold.app.domain.repository.BudgetRepository
+import com.twofold.app.domain.repository.ExpenseRepository
 import com.twofold.app.domain.repository.ItineraryRepository
 import com.twofold.app.domain.repository.PackingRepository
 import com.twofold.app.domain.repository.TripRepository
@@ -20,7 +23,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import java.time.Clock
 import java.time.LocalDate
+import java.util.Locale
 import javax.inject.Inject
+
+/** What the "Budget & expenses" card on the trip page shows. */
+data class MoneySummary(val currency: String, val status: BudgetStatus, val expenseCount: Int)
 
 data class TripDetailUiState(
     val trip: Trip? = null,
@@ -28,9 +35,8 @@ data class TripDetailUiState(
     val schedule: Schedule? = null,
     /** How much of the packing list is packed, shown on the "Packing list" card. */
     val packing: PackingProgress = PackingProgress(packed = 0, total = 0),
+    val money: MoneySummary = MoneySummary("USD", BudgetStatus(spentMinor = 0, budgetMinor = null), expenseCount = 0),
     val today: LocalDate = LocalDate.of(1970, 1, 1),
-    val names: Map<String, String> = emptyMap(),
-    val myUid: String? = null,
     val isLoading: Boolean = true,
     /** True once we know the trip does not exist (e.g. your partner deleted it), so the screen should close. */
     val missing: Boolean = false,
@@ -42,8 +48,8 @@ class TripDetailViewModel @Inject constructor(
     tripRepository: TripRepository,
     itineraryRepository: ItineraryRepository,
     packingRepository: PackingRepository,
-    directory: MemberDirectory,
-    holder: ActiveSpaceHolder,
+    expenseRepository: ExpenseRepository,
+    budgetRepository: BudgetRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -53,9 +59,9 @@ class TripDetailViewModel @Inject constructor(
         tripRepository.observe(tripId),
         itineraryRepository.observeForTrip(tripId),
         packingRepository.observeForTrip(tripId),
-        directory.names,
-        holder.space,
-    ) { trip, items, packingItems, names, space ->
+        expenseRepository.observeForTrip(tripId),
+        budgetRepository.observe(tripId),
+    ) { trip, items, packingItems, expenses, budget ->
         if (trip == null) {
             TripDetailUiState(isLoading = false, missing = true)
         } else {
@@ -63,9 +69,12 @@ class TripDetailViewModel @Inject constructor(
                 trip = trip,
                 schedule = ItineraryLogic.schedule(trip, items),
                 packing = PackingLogic.progress(packingItems),
+                money = MoneySummary(
+                    currency = budget?.currency ?: Money.suggestedCurrency(Locale.getDefault()),
+                    status = ExpenseLogic.status(expenses, budget?.budgetMinor),
+                    expenseCount = expenses.size,
+                ),
                 today = LocalDate.now(clock),
-                names = names,
-                myUid = space?.uid,
                 isLoading = false,
             )
         }

@@ -93,20 +93,24 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    Android; use `\"` or curly-quote entities (`&#8220;` `&#8221;`). Not done: editing a template's items or name,
    "uncheck everything" for reusing a list, ViewModel tests, a second-device check.
 
+12. **Module 3 Travel Planner, stage 4 (Budget & expenses): done and verified live on the emulator.** Data layer:
+   `domain/model/Expenses.kt` (`Money` parse/format in minor units, never floats; `ExpenseLogic` totals, budget status,
+   `balanceFor`), Room v6 + migration 5->6 (checked against `6.json`, installed over v5), `expenses` and `tripBudgets`
+   collections (budget doc id IS the trip id; currency locked once the trip has expenses), both repositories are
+   `TripCascade`s, rules + 24 tests (published, live-confirmed), 48 unit tests. `NumberFormat.setCurrency` does not
+   change the decimals, so `Money.format` sets them explicitly. UI in `feature/trips/`: a "Budget & expenses" card on
+   the trip page ("Spent X of Y", red when over), `BudgetScreen` (spent, progress, left/over budget, who-owes-whom card,
+   expense list, "Set/Change budget" dialog with the currency locked and explained once expenses exist),
+   `ExpenseEditScreen` (title, amount, paid by You/partner, split equally/not shared, category, date, delete). Live: set
+   a EUR 200 budget, added 45.50 paid by me (partner owes 22.75), added 10.01 paid by partner (net 17.75, odd cent stays
+   with the payer), switched it to "Not shared" (back to 22.75), budget lowered to 40 ("15.51 over budget" in red),
+   currency field disabled, deleted the trip (page closed, no PERMISSION_DENIED or sync failure in the log). Not done:
+   settle-up payments, multi-currency, expense delete not exercised live (only trip cascade), ViewModel/UI tests, a
+   second-device check.
+
 ### Next (in order)
-- Module 3 Travel Planner, last stage: **4 budget + expenses: data layer done and committed** (domain `Expenses.kt`:
-  `Money` parse/format/minor units, `Expense`, `TripBudget`, `ExpenseLogic` totals/budget status/`balanceFor`; Room v6
-  + migration 5->6 checked against `6.json`; `expenses` and `tripBudgets` collections (the budget doc id IS the trip id,
-  currency locked once the trip has expenses); `ExpenseRepositoryImpl` and `BudgetRepositoryImpl` are both
-  `TripCascade`s; rules + 24 emulator tests; 48 unit tests). Bug caught by a test: `NumberFormat.setCurrency` does not
-  change the decimals, so `Money.format` sets them explicitly (yen must not show ".00"). NOT yet live: the user must
-  publish the rules, then build the UI: a "Budget & expenses" card on the trip page ("Spent X of Y"), a screen with
-  budget status + progress, a who-owes-whom card (`ExpenseLogic.balanceFor(me, expenses)`; names from
-  `MemberDirectory.names`, partner = the other uid), "Set budget & currency" dialog (currency code field defaulting to
-  `Money.currencyOf(locale)`, locked with an explanation once expenses exist), expense list, and an add/edit expense
-  screen (title, amount via `Money.parse`, paid by You/partner, split equally/not shared, category, date, delete);
-  then verify on the emulator. Not planned: recording settle-up payments, multi-currency, editing the currency after
-  expenses exist.
+- Module 3 Travel Planner is complete (see item 12). Optional follow-ups: edit a template, "uncheck everything",
+  settle-up payments, ViewModel/UI tests, a second-device check of everything in Module 3.
 - Module 4 Office Schedule & Leave (manual only; weekly patterns, exceptions, holidays, leave, combined calendar,
   shared free-day detection, reminders).
 - Module 5 Places, Module 6 Watchlist (+ random picker), Module 7 Subscriptions (cost maths, renewal reminders).

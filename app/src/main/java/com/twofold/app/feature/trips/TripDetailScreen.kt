@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,6 +62,7 @@ fun TripDetailScreen(
     onAddItem: (tripId: String, date: LocalDate) -> Unit,
     onOpenItem: (tripId: String, itemId: String) -> Unit,
     onOpenPacking: (tripId: String) -> Unit,
+    onOpenBudget: (tripId: String) -> Unit,
     viewModel: TripDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -112,6 +114,7 @@ fun TripDetailScreen(
         ) {
             item(key = "summary") { TripSummary(trip, state.today) }
             item(key = "packing") { PackingEntry(state.packing, onClick = { onOpenPacking(trip.id) }) }
+            item(key = "budget") { BudgetEntry(state.money, onClick = { onOpenBudget(trip.id) }) }
             items(schedule.days, key = { "day-${it.date}" }) { day ->
                 DaySection(
                     day = day,
@@ -202,6 +205,38 @@ private fun PackingEntry(progress: PackingProgress, onClick: () -> Unit) {
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** The way into the trip's budget and expenses, with what has been spent so far. */
+@Composable
+private fun BudgetEntry(money: MoneySummary, onClick: () -> Unit) {
+    val spent = moneyText(money.status.spentMinor, money.currency)
+    val budget = money.status.budgetMinor
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(Icons.Rounded.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Column {
+                Text(text = stringResource(R.string.budget_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = when {
+                        money.expenseCount == 0 && budget == null -> stringResource(R.string.budget_entry_none)
+                        budget == null -> stringResource(R.string.budget_entry_spent, spent)
+                        else -> stringResource(R.string.budget_entry_spent_of, spent, moneyText(budget, money.currency))
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (money.status.isOver) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
