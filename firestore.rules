@@ -385,7 +385,8 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if canSeePlace(resource.data);
+        // Same reasoning as for the watchlist: removing a missing document is a harmless no-op.
+        allow delete: if isMember(coupleId) && (resource == null || canSeePlace(resource.data));
       }
 
       // ------------------------------------------------------------ watchlist
@@ -449,7 +450,9 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if canSeeWatchItem(resource.data);
+        // Deleting something that is not there is harmless, and a quick edit-then-delete can reach the server
+        // out of step after a dropped connection, so a missing document is allowed through.
+        allow delete: if isMember(coupleId) && (resource == null || canSeeWatchItem(resource.data));
       }
 
       // ------------------------------------------------------------ itinerary items

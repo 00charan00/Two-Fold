@@ -274,4 +274,9 @@ describe('updating and deleting watchlist entries', () => {
     await assertSucceeds(deleteDoc(itemRef(dbFor(BOB), 'w1')));
     await assertFails(deleteDoc(itemRef(dbFor(CAROL), 'w1')));
   });
+
+  it('lets members delete an entry that is already gone, but not outsiders', async () => {
+    await assertSucceeds(deleteDoc(itemRef(dbFor(ALICE), 'never-existed')));
+    await assertFails(deleteDoc(itemRef(dbFor(CAROL), 'never-existed')));
+  });
 });

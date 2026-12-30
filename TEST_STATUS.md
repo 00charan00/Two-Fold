@@ -38,10 +38,27 @@ working on a phone".
 | Module 4 Group A additions (week + agenda views, filters, casual + custom leave, holiday and partner-leave notices, partner-change alerts) | yes | yes | yes | SQL checked only | **no** | **no** |
 | Module 4 notifications (leave tomorrow, morning note, alarms) | n/a | yes (planner, change detector, codec) | yes | n/a | **no** | **no** |
 | Module 5 Places (scope, planned date, categories, filters, map link) | yes | yes | yes | SQL checked only (v8 to v12) | **no** | **no** |
-| Module 6 Watchlist | yes (20 tests) | yes (40 tests) | yes | SQL compared with `13.json` | **no** | **no** |
+| Module 6 Watchlist | yes (21 tests) | yes (40 tests) | yes | SQL compared with `13.json`; the new build also installed over existing data on both emulators and started normally | **yes, 2026-12-30 (see below)** | **yes** for add, status change, sync and "Just me" privacy |
 | Module 7 Subscriptions | not built | not built | not built | not built | not built | not built |
 | Home dashboard | not built | not built | not built | not built | not built | not built |
 | Backup / Restore | not built | not built | not built | not built | not built | not built |
+
+## Live test log
+
+### 2026-12-30: Watchlist on two emulators (5554 and 5556, same space, rules published)
+Seen working: tab opens; add a title (all fields, TV series type); it appears on the other phone as "Added by <name>" with the
+same details; status change from the list (Watched gets today's date, snackbar with Undo) reaches the other phone; stats card
+counts; "Start watching" from the picker; status and type filters; rating (stars) and review saved from the edit screen; the
+random picker chose only from "Want to watch" and showed the count; a "Just me" title synced for its owner and was NOT visible
+or counted on the partner's phone; delete (with confirm) of shared and personal titles, single or after an edit.
+Odd things seen: (1) after a dropped connection a status change took about 30 s to confirm and to reach the other phone;
+(2) once a write was refused with PERMISSION_DENIED during a fast run of edits followed by deletes. I could not reproduce it
+in 4 follow-up runs (add, status, rating and review, delete, Just-me add and delete: all clean). Most likely a delete reaching
+the server out of step after the dropped connection, so `watchItems` and `places` deletes now allow a missing document (like
+Office does). That rule change is unproven live. (3) The red "A change was refused ... Tap to dismiss" banner can stay on
+screen until tapped, so a script that waits for "All changes synced" can be fooled by it.
+NOT checked: sort orders A to Z / watch history on screen, genre / language / platform / added-by filters on screen, search,
+the "Just me"/"Shared" filter, picker narrowing by genre/language, Undo on the snackbar, portrait only (no rotation), TalkBack.
 
 ## Things nobody has verified yet (do these before calling a module "done")
 
