@@ -95,5 +95,40 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+/** v6 -> v7: adds the office schedule tables (patterns, exceptions, holidays, leaves). Existing tables are untouched. */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `office_patterns` (`uid` TEXT NOT NULL, `coupleId` TEXT NOT NULL, " +
+                "`mon` TEXT NOT NULL, `tue` TEXT NOT NULL, `wed` TEXT NOT NULL, `thu` TEXT NOT NULL, " +
+                "`fri` TEXT NOT NULL, `sat` TEXT NOT NULL, `sun` TEXT NOT NULL, `updatedAtMs` INTEGER NOT NULL, " +
+                "`pendingSync` INTEGER NOT NULL, PRIMARY KEY(`uid`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_office_patterns_coupleId` ON `office_patterns` (`coupleId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `office_exceptions` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, " +
+                "`uid` TEXT NOT NULL, `date` TEXT NOT NULL, `mode` TEXT NOT NULL, `note` TEXT NOT NULL, " +
+                "`updatedAtMs` INTEGER NOT NULL, `pendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_office_exceptions_coupleId` ON `office_exceptions` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_office_exceptions_uid` ON `office_exceptions` (`uid`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `holidays` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, " +
+                "`date` TEXT NOT NULL, `name` TEXT NOT NULL, `createdBy` TEXT NOT NULL, " +
+                "`createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, `pendingSync` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_holidays_coupleId` ON `holidays` (`coupleId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `leaves` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, `uid` TEXT NOT NULL, " +
+                "`startDate` TEXT NOT NULL, `endDate` TEXT NOT NULL, `kind` TEXT NOT NULL, `note` TEXT NOT NULL, " +
+                "`createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, `pendingSync` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_leaves_coupleId` ON `leaves` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_leaves_uid` ON `leaves` (`uid`)")
+    }
+}
+
 val ALL_MIGRATIONS: Array<Migration> =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)

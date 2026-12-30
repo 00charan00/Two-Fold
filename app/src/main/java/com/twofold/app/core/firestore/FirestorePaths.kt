@@ -43,6 +43,22 @@ class FirestorePaths(private val db: FirebaseFirestore) {
     /** A trip's budget document has the same id as the trip. */
     fun tripBudget(coupleId: String, tripId: String): DocumentReference = tripBudgets(coupleId).document(tripId)
 
+    fun officePatterns(coupleId: String): CollectionReference = couple(coupleId).collection(OFFICE_PATTERNS)
+
+    /** A pattern's document id is its owner's uid. */
+    fun officePattern(coupleId: String, uid: String): DocumentReference = officePatterns(coupleId).document(uid)
+
+    fun officeExceptions(coupleId: String): CollectionReference = couple(coupleId).collection(OFFICE_EXCEPTIONS)
+
+    /** An exception's document id is `<uid>_<date>`. */
+    fun officeException(coupleId: String, id: String): DocumentReference = officeExceptions(coupleId).document(id)
+
+    fun holidays(coupleId: String): CollectionReference = couple(coupleId).collection(HOLIDAYS)
+    fun holiday(coupleId: String, id: String): DocumentReference = holidays(coupleId).document(id)
+
+    fun leaves(coupleId: String): CollectionReference = couple(coupleId).collection(LEAVES)
+    fun leave(coupleId: String, id: String): DocumentReference = leaves(coupleId).document(id)
+
     fun invites(): CollectionReference = db.collection(INVITES)
     fun invite(code: String): DocumentReference = invites().document(code)
 
@@ -58,6 +74,10 @@ class FirestorePaths(private val db: FirebaseFirestore) {
         const val PACKING_TEMPLATES = "packingTemplates"
         const val EXPENSES = "expenses"
         const val TRIP_BUDGETS = "tripBudgets"
+        const val OFFICE_PATTERNS = "officePatterns"
+        const val OFFICE_EXCEPTIONS = "officeExceptions"
+        const val HOLIDAYS = "holidays"
+        const val LEAVES = "leaves"
         const val INVITES = "invites"
     }
 }

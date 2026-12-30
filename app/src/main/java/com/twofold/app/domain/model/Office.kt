@@ -105,10 +105,27 @@ object OfficeValidation {
         if (note.trim().length > MAX_NOTE) ExceptionValidationError.NoteTooLong else null
 }
 
+/** The user-editable part of a leave block. */
+data class LeaveEdit(
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    val kind: LeaveKind,
+    val note: String = "",
+)
+
 sealed class OfficeException(message: String) : Exception(message) {
     class NoActiveSpace : OfficeException("No active couple space")
     class NotFound : OfficeException("Not found")
-    class Invalid(val detail: String) : OfficeException("Invalid: $detail")
+
+    /** Leave and exceptions belong to one person; the other partner can see them but not change them. */
+    class NotYours : OfficeException("This belongs to your partner")
+
+    /** The new leave block overlaps another one of the same person. */
+    class LeaveOverlaps : OfficeException("Overlaps existing leave")
+
+    class InvalidHoliday(val error: HolidayValidationError) : OfficeException("Invalid holiday: $error")
+    class InvalidLeave(val error: LeaveValidationError) : OfficeException("Invalid leave: $error")
+    class InvalidException(val error: ExceptionValidationError) : OfficeException("Invalid exception: $error")
 }
 
 // ---- logic ----------------------------------------------------------------------------------------------------

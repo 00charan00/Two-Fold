@@ -8,6 +8,10 @@ import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.ALL_MIGRATIONS
 import com.twofold.app.data.local.BucketItemDao
 import com.twofold.app.data.local.ExpenseDao
+import com.twofold.app.data.local.HolidayDao
+import com.twofold.app.data.local.LeaveDao
+import com.twofold.app.data.local.OfficeExceptionDao
+import com.twofold.app.data.local.OfficePatternDao
 import com.twofold.app.data.local.ItineraryItemDao
 import com.twofold.app.data.local.PackingItemDao
 import com.twofold.app.data.local.PackingTemplateDao
@@ -78,6 +82,18 @@ object AppModule {
     fun providePackingTemplateDao(db: TwoFoldDatabase): PackingTemplateDao = db.packingTemplateDao()
 
     @Provides
+    fun provideOfficePatternDao(db: TwoFoldDatabase): OfficePatternDao = db.officePatternDao()
+
+    @Provides
+    fun provideOfficeExceptionDao(db: TwoFoldDatabase): OfficeExceptionDao = db.officeExceptionDao()
+
+    @Provides
+    fun provideHolidayDao(db: TwoFoldDatabase): HolidayDao = db.holidayDao()
+
+    @Provides
+    fun provideLeaveDao(db: TwoFoldDatabase): LeaveDao = db.leaveDao()
+
+    @Provides
     @Singleton
     fun provideWriteTracker(reporter: SyncReporter, @ApplicationScope scope: CoroutineScope): WriteTracker =
         WriteTracker(reporter, scope)
@@ -106,6 +122,26 @@ object AppModule {
     @Provides
     @IntoSet
     fun provideTemplatePendingSource(dao: PackingTemplateDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideOfficePatternPendingSource(dao: OfficePatternDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideOfficeExceptionPendingSource(dao: OfficeExceptionDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideHolidayPendingSource(dao: HolidayDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideLeavePendingSource(dao: LeaveDao): PendingChangeSource =
         PendingChangeSource { dao.observePendingCount() }
 
     @Provides

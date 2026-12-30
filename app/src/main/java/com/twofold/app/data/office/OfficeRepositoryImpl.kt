@@ -1,0 +1,206 @@
+package com.twofold.app.data.office
+
+import com.twofold.app.core.sync.ActiveSpaceHolder
+import com.twofold.app.core.sync.WriteTracker
+import com.twofold.app.data.local.HolidayDao
+import com.twofold.app.data.local.HolidayEntity
+import com.twofold.app.data.local.LeaveDao
+import com.twofold.app.data.local.LeaveEntity
+import com.twofold.app.data.local.OfficeExceptionDao
+import com.twofold.app.data.local.OfficeExceptionEntity
+import com.twofold.app.data.local.OfficePatternDao
+import com.twofold.app.domain.model.DayException
+import com.twofold.app.domain.model.Holiday
+import com.twofold.app.domain.model.Leave
+import com.twofold.app.domain.model.LeaveEdit
+import com.twofold.app.domain.model.OfficeException
+import com.twofold.app.domain.model.OfficeLogic
+import com.twofold.app.domain.model.OfficeValidation
+import com.twofold.app.domain.model.WeeklyPattern
+import com.twofold.app.domain.model.WorkMode
+import com.twofold.app.domain.repository.OfficeRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Offline-first office schedules, same contract as the other modules: every write updates Room at once with
+ * `pendingSync = true` and hands the same change to Firestore (queued durably, retried); only the sync listeners
+ * clear `pendingSync`, once the server confirms. Edits send only changed fields; a no-op edit writes nothing.
+ * Patterns, exceptions and leave are always written as the signed-in person; holidays are shared.
+ */
+@Singleton
+class OfficeRepositoryImpl @Inject constructor(
+    private val patternDao: OfficePatternDao,
+    private val exceptionDao: OfficeExceptionDao,
+    private val holidayDao: HolidayDao,
+    private val leaveDao: LeaveDao,
+    private val remote: OfficeRemote,
+    private val holder: ActiveSpaceHolder,
+    private val tracker: WriteTracker,
+    private val clock: Clock,
+) : OfficeRepository {
+
+    override fun observePatterns(): Flow<Map<String, WeeklyPattern>> = patternDao.observeAll().map { rows ->
+        rows.mapNotNull { it.toDomain() }.associateBy { it.uid }
+    }
+
+    override fun observeExceptions(): Flow<List<DayException>> =
+        exceptionDao.observeAll().map { rows -> rows.mapNotNull { it.toDomain() } }
+
+    override fun observeHolidays(): Flow<List<Holiday>> =
+        holidayDao.observeAll().map { rows -> rows.mapNotNull { it.toDomain() } }
+
+    override fun observeLeaves(): Flow<List<Leave>> =
+        leaveDao.observeAll().map { rows -> rows.mapNotNull { it.toDomain() } }
+
+    // ---- pattern ---------------------------------------------------------------------------------------------
+
+    override suspend fun savePattern(modes: Map<DayOfWeek, WorkMode>): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        val fresh = patternEntity(space.uid, space.coupleId, modes, clock.millis(), pending = true)
+        val existing = patternDao.get(space.uid)
+        if (existing == null) {
+            patternDao.upsert(fresh)
+            tracker.track(remote.createPattern(space, fresh))
+            return Result.success(Unit)
+        }
+        val changes = patternChanges(existing, fresh)
+        if (changes.isEmpty()) return Result.success(Unit)
+        patternDao.upsert(fresh)
+        tracker.track(remote.updatePattern(space, space.uid, changes))
+        return Result.success(Unit)
+    }
+
+    // ---- one-day exceptions -------------------------------------------------------------------------------------
+
+    override suspend fun setException(date: LocalDate, mode: WorkMode, note: String): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        val cleanNote = note.trim()
+        OfficeValidation.validateException(cleanNote)?.let {
+            return Result.failure(OfficeException.InvalidException(it))
+        }
+        val id = exceptionId(space.uid, date)
+        val fresh = OfficeExceptionEntity(
+            id = id, coupleId = space.coupleId, uid = space.uid, date = date.toString(), mode = mode.key(),
+            note = cleanNote, updatedAtMs = clock.millis(), pendingSync = true,
+        )
+        val existing = exceptionDao.get(id)
+        if (existing == null) {
+            exceptionDao.upsert(fresh)
+            tracker.track(remote.createException(space, fresh))
+            return Result.success(Unit)
+        }
+        val changes = exceptionChanges(existing, fresh)
+        if (changes.isEmpty()) return Result.success(Unit)
+        exceptionDao.upsert(fresh)
+        tracker.track(remote.updateException(space, id, changes))
+        return Result.success(Unit)
+    }
+
+    override suspend fun clearException(date: LocalDate): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        val id = exceptionId(space.uid, date)
+        exceptionDao.get(id) ?: return Result.success(Unit)
+        exceptionDao.delete(id)
+        tracker.track(remote.deleteException(space, id))
+        return Result.success(Unit)
+    }
+
+    // ---- holidays (shared) ----------------------------------------------------------------------------------------
+
+    override suspend fun addHoliday(date: LocalDate, name: String): Result<String> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        OfficeValidation.validateHoliday(name)?.let { return Result.failure(OfficeException.InvalidHoliday(it)) }
+        val now = clock.millis()
+        val entity = HolidayEntity(
+            id = UUID.randomUUID().toString(), coupleId = space.coupleId, date = date.toString(), name = name.trim(),
+            createdBy = space.uid, createdAtMs = now, updatedAtMs = now, pendingSync = true,
+        )
+        holidayDao.upsert(entity)
+        tracker.track(remote.createHoliday(space, entity))
+        return Result.success(entity.id)
+    }
+
+    override suspend fun updateHoliday(id: String, date: LocalDate, name: String): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        OfficeValidation.validateHoliday(name)?.let { return Result.failure(OfficeException.InvalidHoliday(it)) }
+        val existing = holidayDao.get(id) ?: return Result.failure(OfficeException.NotFound())
+        val updated = existing.copy(date = date.toString(), name = name.trim(), updatedAtMs = clock.millis())
+        val changes = holidayChanges(existing, updated)
+        if (changes.isEmpty()) return Result.success(Unit)
+        holidayDao.upsert(updated.copy(pendingSync = true))
+        tracker.track(remote.updateHoliday(space, id, changes))
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteHoliday(id: String): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        holidayDao.get(id) ?: return Result.failure(OfficeException.NotFound())
+        holidayDao.delete(id)
+        tracker.track(remote.deleteHoliday(space, id))
+        return Result.success(Unit)
+    }
+
+    // ---- leave (own only) -------------------------------------------------------------------------------------------
+
+    override suspend fun addLeave(edit: LeaveEdit): Result<String> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        checkLeave(space.uid, null, edit)?.let { return Result.failure(it) }
+        val now = clock.millis()
+        val entity = LeaveEntity(
+            id = UUID.randomUUID().toString(), coupleId = space.coupleId, uid = space.uid,
+            startDate = edit.startDate.toString(), endDate = edit.endDate.toString(), kind = edit.kind.key(),
+            note = edit.note.trim(), createdAtMs = now, updatedAtMs = now, pendingSync = true,
+        )
+        leaveDao.upsert(entity)
+        tracker.track(remote.createLeave(space, entity))
+        return Result.success(entity.id)
+    }
+
+    override suspend fun updateLeave(id: String, edit: LeaveEdit): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        val existing = leaveDao.get(id) ?: return Result.failure(OfficeException.NotFound())
+        if (existing.uid != space.uid) return Result.failure(OfficeException.NotYours())
+        checkLeave(space.uid, id, edit)?.let { return Result.failure(it) }
+        val updated = existing.copy(
+            startDate = edit.startDate.toString(), endDate = edit.endDate.toString(), kind = edit.kind.key(),
+            note = edit.note.trim(), updatedAtMs = clock.millis(),
+        )
+        val changes = leaveChanges(existing, updated)
+        if (changes.isEmpty()) return Result.success(Unit)
+        leaveDao.upsert(updated.copy(pendingSync = true))
+        tracker.track(remote.updateLeave(space, id, changes))
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteLeave(id: String): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        val existing = leaveDao.get(id) ?: return Result.failure(OfficeException.NotFound())
+        if (existing.uid != space.uid) return Result.failure(OfficeException.NotYours())
+        leaveDao.delete(id)
+        tracker.track(remote.deleteLeave(space, id))
+        return Result.success(Unit)
+    }
+
+    /** Validation plus the overlap check against this person's other leave ([ignoreId] is the one being edited). */
+    private suspend fun checkLeave(uid: String, ignoreId: String?, edit: LeaveEdit): OfficeException? {
+        OfficeValidation.validateLeave(edit.startDate, edit.endDate, edit.note)?.let {
+            return OfficeException.InvalidLeave(it)
+        }
+        val others = leaveDao.observeAll().first()
+            .filter { it.uid == uid && it.id != ignoreId }
+            .mapNotNull { it.toDomain() }
+        return if (others.any { OfficeLogic.overlaps(edit.startDate, edit.endDate, it) }) {
+            OfficeException.LeaveOverlaps()
+        } else {
+            null
+        }
+    }
+}

@@ -1,0 +1,264 @@
+import { readFileSync } from 'node:fs';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  Timestamp,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+
+const ALICE = 'alice';
+const BOB = 'bob';
+const CAROL = 'carol';
+const COUPLE = 'couple1';
+
+let env;
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-twofold',
+    firestore: { rules: readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8') },
+  });
+});
+
+after(async () => env.cleanup());
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  // Alice and Bob are paired; Carol is a member of nothing.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'couples', COUPLE), {
+      createdBy: ALICE, memberIds: [ALICE, BOB], memberCount: 2, createdAt: Timestamp.now(),
+    });
+    await setDoc(doc(db, 'couples', COUPLE, 'members', ALICE), { displayName: 'Alice', joinedAt: Timestamp.now() });
+    await setDoc(doc(db, 'couples', COUPLE, 'members', BOB), { displayName: 'Bob', joinedAt: Timestamp.now() });
+  });
+});
+
+const dbFor = (uid) => env.authenticatedContext(uid).firestore();
+const patRef = (db, id) => doc(db, 'couples', COUPLE, 'officePatterns', id);
+const exRef = (db, id) => doc(db, 'couples', COUPLE, 'officeExceptions', id);
+const holRef = (db, id) => doc(db, 'couples', COUPLE, 'holidays', id);
+const leaveRef = (db, id) => doc(db, 'couples', COUPLE, 'leaves', id);
+const col = (db, name) => collection(db, 'couples', COUPLE, name);
+
+function pattern(overrides = {}) {
+  return {
+    mon: 'office', tue: 'office', wed: 'home', thu: 'office', fri: 'home', sat: 'off', sun: 'off',
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+function exception(uid, date = '2027-03-10', overrides = {}) {
+  return { uid, date, mode: 'home', note: 'plumber', updatedAt: serverTimestamp(), ...overrides };
+}
+
+const exId = (uid, date = '2027-03-10') => `${uid}_${date}`;
+
+function holiday(uid, overrides = {}) {
+  return {
+    date: '2027-03-22', name: 'Holi', createdBy: uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+function leave(uid, overrides = {}) {
+  return {
+    uid, startDate: '2027-04-05', endDate: '2027-04-09', kind: 'annual', note: 'Trip',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+async function seed(refFn, id, data) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(refFn(ctx.firestore(), id), data);
+  });
+}
+
+const seedTs = { createdAt: Timestamp.now(), updatedAt: Timestamp.now() };
+
+// ------------------------------------------------------------------------------------------ patterns
+
+describe('weekly patterns', () => {
+  it('lets a person write their own pattern, and read the partner\'s', async () => {
+    await assertSucceeds(setDoc(patRef(dbFor(ALICE), ALICE), pattern()));
+    await assertSucceeds(setDoc(patRef(dbFor(BOB), BOB), pattern({ mon: 'off' })));
+    await assertSucceeds(getDoc(patRef(dbFor(ALICE), BOB)));
+    await assertSucceeds(getDocs(col(dbFor(BOB), 'officePatterns')));
+  });
+
+  it('does not let anyone write the partner\'s pattern', async () => {
+    await assertFails(setDoc(patRef(dbFor(ALICE), BOB), pattern()));
+    await seed(patRef, BOB, pattern({ updatedAt: Timestamp.now() }));
+    await assertFails(updateDoc(patRef(dbFor(ALICE), BOB), { mon: 'off', updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(patRef(dbFor(ALICE), BOB)));
+  });
+
+  it('lets the owner change one day and delete the pattern', async () => {
+    await seed(patRef, ALICE, pattern({ updatedAt: Timestamp.now() }));
+    await assertSucceeds(updateDoc(patRef(dbFor(ALICE), ALICE), { fri: 'office', updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(patRef(dbFor(ALICE), ALICE)));
+  });
+
+  it('rejects an unknown mode, a missing day, an extra field and a stale updatedAt', async () => {
+    await assertFails(setDoc(patRef(dbFor(ALICE), ALICE), pattern({ mon: 'beach' })));
+    const { sun, ...missing } = pattern();
+    await assertFails(setDoc(patRef(dbFor(ALICE), ALICE), missing));
+    await assertFails(setDoc(patRef(dbFor(ALICE), ALICE), pattern({ extra: 1 })));
+    await assertFails(setDoc(patRef(dbFor(ALICE), ALICE), pattern({ updatedAt: Timestamp.fromMillis(1000) })));
+  });
+
+  it('keeps outsiders out entirely', async () => {
+    await seed(patRef, ALICE, pattern({ updatedAt: Timestamp.now() }));
+    await assertFails(getDoc(patRef(dbFor(CAROL), ALICE)));
+    await assertFails(getDocs(col(dbFor(CAROL), 'officePatterns')));
+    await assertFails(setDoc(patRef(dbFor(CAROL), CAROL), pattern()));
+  });
+});
+
+// ---------------------------------------------------------------------------------------- exceptions
+
+describe('one-day exceptions', () => {
+  it('lets a person create, edit and delete their own, with the id <uid>_<date>', async () => {
+    await assertSucceeds(setDoc(exRef(dbFor(ALICE), exId(ALICE)), exception(ALICE)));
+    await assertSucceeds(updateDoc(exRef(dbFor(ALICE), exId(ALICE)), { mode: 'office', note: '', updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(exRef(dbFor(ALICE), exId(ALICE))));
+  });
+
+  it('lets the partner read it but not change it', async () => {
+    await seed(exRef, exId(ALICE), exception(ALICE, '2027-03-10', { updatedAt: Timestamp.now() }));
+    await assertSucceeds(getDoc(exRef(dbFor(BOB), exId(ALICE))));
+    await assertFails(updateDoc(exRef(dbFor(BOB), exId(ALICE)), { mode: 'off', updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(exRef(dbFor(BOB), exId(ALICE))));
+  });
+
+  it('does not let someone create an exception for the partner', async () => {
+    await assertFails(setDoc(exRef(dbFor(ALICE), exId(BOB)), exception(BOB)));
+  });
+
+  it('requires the id to match uid and date (one exception per person per day)', async () => {
+    await assertFails(setDoc(exRef(dbFor(ALICE), 'random-id'), exception(ALICE)));
+    await assertFails(setDoc(exRef(dbFor(ALICE), exId(ALICE, '2027-03-11')), exception(ALICE, '2027-03-10')));
+  });
+
+  it('rejects a bad mode, a bad date, a long note and extra fields', async () => {
+    await assertFails(setDoc(exRef(dbFor(ALICE), exId(ALICE)), exception(ALICE, '2027-03-10', { mode: 'leave' })));
+    await assertFails(setDoc(exRef(dbFor(ALICE), exId(ALICE, '2027-13-40')), exception(ALICE, '2027-13-40')));
+    await assertFails(setDoc(exRef(dbFor(ALICE), exId(ALICE)), exception(ALICE, '2027-03-10', { note: 'x'.repeat(201) })));
+    await assertSucceeds(setDoc(exRef(dbFor(ALICE), exId(ALICE)), exception(ALICE, '2027-03-10', { note: 'x'.repeat(200) })));
+    await assertFails(setDoc(exRef(dbFor(ALICE), exId(ALICE, '2027-03-12')), exception(ALICE, '2027-03-12', { extra: 1 })));
+  });
+
+  it('keeps uid and date immutable on update', async () => {
+    await seed(exRef, exId(ALICE), exception(ALICE, '2027-03-10', { updatedAt: Timestamp.now() }));
+    await assertFails(updateDoc(exRef(dbFor(ALICE), exId(ALICE)), { date: '2027-03-11', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(exRef(dbFor(ALICE), exId(ALICE)), { uid: BOB, updatedAt: serverTimestamp() }));
+  });
+
+  it('keeps outsiders out', async () => {
+    await seed(exRef, exId(ALICE), exception(ALICE, '2027-03-10', { updatedAt: Timestamp.now() }));
+    await assertFails(getDoc(exRef(dbFor(CAROL), exId(ALICE))));
+  });
+});
+
+// ------------------------------------------------------------------------------------------ holidays
+
+describe('holidays', () => {
+  it('lets either partner add, edit and delete a holiday', async () => {
+    await assertSucceeds(setDoc(holRef(dbFor(ALICE), 'h1'), holiday(ALICE)));
+    await assertSucceeds(updateDoc(holRef(dbFor(BOB), 'h1'), { name: 'Holi (day 2)', updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(holRef(dbFor(BOB), 'h1')));
+  });
+
+  it('requires createdBy to be the signer and server times', async () => {
+    await assertFails(setDoc(holRef(dbFor(ALICE), 'h1'), holiday(BOB)));
+    await assertFails(setDoc(holRef(dbFor(ALICE), 'h1'), holiday(ALICE, { createdAt: Timestamp.fromMillis(5) })));
+  });
+
+  it('validates name and date', async () => {
+    await assertFails(setDoc(holRef(dbFor(ALICE), 'h1'), holiday(ALICE, { name: '' })));
+    await assertFails(setDoc(holRef(dbFor(ALICE), 'h1'), holiday(ALICE, { name: 'x'.repeat(61) })));
+    await assertSucceeds(setDoc(holRef(dbFor(ALICE), 'h2'), holiday(ALICE, { name: 'x'.repeat(60) })));
+    await assertFails(setDoc(holRef(dbFor(ALICE), 'h3'), holiday(ALICE, { date: '22-03-2027' })));
+    await assertFails(setDoc(holRef(dbFor(ALICE), 'h4'), holiday(ALICE, { extra: true })));
+  });
+
+  it('keeps createdBy and createdAt immutable', async () => {
+    await seed(holRef, 'h1', holiday(ALICE, seedTs));
+    await assertFails(updateDoc(holRef(dbFor(BOB), 'h1'), { createdBy: BOB, updatedAt: serverTimestamp() }));
+  });
+
+  it('keeps outsiders out', async () => {
+    await seed(holRef, 'h1', holiday(ALICE, seedTs));
+    await assertFails(getDoc(holRef(dbFor(CAROL), 'h1')));
+    await assertFails(setDoc(holRef(dbFor(CAROL), 'h2'), holiday(CAROL)));
+    await assertFails(deleteDoc(holRef(dbFor(CAROL), 'h1')));
+  });
+});
+
+// --------------------------------------------------------------------------------------------- leave
+
+describe('leave', () => {
+  it('lets a person create, edit and delete their own leave', async () => {
+    await assertSucceeds(setDoc(leaveRef(dbFor(ALICE), 'l1'), leave(ALICE)));
+    await assertSucceeds(updateDoc(leaveRef(dbFor(ALICE), 'l1'), { endDate: '2027-04-12', kind: 'sick', updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(leaveRef(dbFor(ALICE), 'l1')));
+  });
+
+  it('lets the partner read it but not write it', async () => {
+    await seed(leaveRef, 'l1', leave(ALICE, seedTs));
+    await assertSucceeds(getDoc(leaveRef(dbFor(BOB), 'l1')));
+    await assertSucceeds(getDocs(col(dbFor(BOB), 'leaves')));
+    await assertFails(updateDoc(leaveRef(dbFor(BOB), 'l1'), { note: 'mine now', updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(leaveRef(dbFor(BOB), 'l1')));
+  });
+
+  it('does not let someone create leave for the partner', async () => {
+    await assertFails(setDoc(leaveRef(dbFor(ALICE), 'l1'), leave(BOB)));
+  });
+
+  it('accepts a single-day block and rejects an end before the start', async () => {
+    await assertSucceeds(setDoc(leaveRef(dbFor(ALICE), 'l1'), leave(ALICE, { startDate: '2027-04-05', endDate: '2027-04-05' })));
+    await assertFails(setDoc(leaveRef(dbFor(ALICE), 'l2'), leave(ALICE, { startDate: '2027-04-05', endDate: '2027-04-04' })));
+  });
+
+  it('compares dates across a year change correctly', async () => {
+    await assertSucceeds(setDoc(leaveRef(dbFor(ALICE), 'l1'), leave(ALICE, { startDate: '2026-12-28', endDate: '2027-01-03' })));
+    await assertFails(setDoc(leaveRef(dbFor(ALICE), 'l2'), leave(ALICE, { startDate: '2027-01-03', endDate: '2026-12-28' })));
+  });
+
+  it('rejects an unknown kind, a bad date, a long note and extra fields', async () => {
+    await assertFails(setDoc(leaveRef(dbFor(ALICE), 'l1'), leave(ALICE, { kind: 'holiday' })));
+    await assertFails(setDoc(leaveRef(dbFor(ALICE), 'l2'), leave(ALICE, { startDate: 'tomorrow' })));
+    await assertFails(setDoc(leaveRef(dbFor(ALICE), 'l3'), leave(ALICE, { note: 'x'.repeat(201) })));
+    await assertSucceeds(setDoc(leaveRef(dbFor(ALICE), 'l4'), leave(ALICE, { note: 'x'.repeat(200) })));
+    await assertFails(setDoc(leaveRef(dbFor(ALICE), 'l5'), leave(ALICE, { extra: 1 })));
+  });
+
+  it('keeps uid and createdAt immutable, and requires a fresh updatedAt', async () => {
+    await seed(leaveRef, 'l1', leave(ALICE, seedTs));
+    await assertFails(updateDoc(leaveRef(dbFor(ALICE), 'l1'), { uid: BOB, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(leaveRef(dbFor(ALICE), 'l1'), { createdAt: Timestamp.fromMillis(1), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(leaveRef(dbFor(ALICE), 'l1'), { note: 'x', updatedAt: Timestamp.fromMillis(1) }));
+  });
+
+  it('keeps outsiders out', async () => {
+    await seed(leaveRef, 'l1', leave(ALICE, seedTs));
+    await assertFails(getDoc(leaveRef(dbFor(CAROL), 'l1')));
+    await assertFails(getDocs(col(dbFor(CAROL), 'leaves')));
+    await assertFails(setDoc(leaveRef(dbFor(CAROL), 'l2'), leave(CAROL)));
+  });
+});

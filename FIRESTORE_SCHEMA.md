@@ -210,6 +210,64 @@ The trip must exist on create. The first save is a create, later saves are updat
 code is a real ISO currency, and that the currency is not changed once the trip has expenses, are enforced by the app
 only (the rules cannot look up other documents' counts).
 
+## Office schedule (four collections)
+
+Both partners can **read** all four; only holidays can be written by either partner. Dates are date-only text
+`YYYY-MM-DD`, never timestamps.
+
+### `couples/{coupleId}/officePatterns/{uid}`
+
+One person's usual week. **The document id is the owner's uid**, so a person has at most one. Only the owner writes it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `mon` `tue` `wed` `thu` `fri` `sat` `sun` | string | each `office`, `home` or `off` |
+| `updatedAt` | timestamp | server time on every write |
+
+### `couples/{coupleId}/officeExceptions/{uid}_{date}`
+
+A one-off change for one person on one day (beats the weekly pattern). **The id is `<uid>_<date>`** (the rules check
+it), so there is at most one per person per day. Only the owner writes it; `uid` and `date` never change.
+
+| Field | Type | Notes |
+|---|---|---|
+| `uid` | string | the owner |
+| `date` | string | `YYYY-MM-DD` |
+| `mode` | string | `office`, `home` or `off` |
+| `note` | string | up to 200 characters, may be empty |
+| `updatedAt` | timestamp | server time on every write |
+
+### `couples/{coupleId}/holidays/{holidayId}`
+
+A public or company holiday. Shared: either partner may add, edit or delete one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `date` | string | `YYYY-MM-DD` |
+| `name` | string | 1 to 60 characters |
+| `createdBy` | string | uid; immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+### `couples/{coupleId}/leaves/{leaveId}`
+
+A block of leave for one person, both end dates inclusive. Only the owner writes it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `uid` | string | the owner; immutable |
+| `startDate`, `endDate` | string | `YYYY-MM-DD`; the rules require `endDate >= startDate` |
+| `kind` | string | `annual`, `sick` or `other` |
+| `note` | string | up to 200 characters, may be empty |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+App-side only (not security boundaries): the 366-day limit on one block, and refusing a block that overlaps the same
+person's other leave.
+
+How a day is worked out (in this order): the person's exception for that day, then a holiday, then leave, then their
+weekly pattern; with none of these the day is "not set".
+
 ## Indexes
 
 None required yet (`firestore.indexes.json` is empty). The "active invite" lookup filters on `createdBy` only and

@@ -508,6 +508,129 @@ service cloud.firestore {
 
         allow delete: if isMember(coupleId);
       }
+
+      // ------------------------------------------------------------ office schedule
+      //
+      // Both partners can READ everything here (that is the point: a combined calendar). Each person can only WRITE
+      // their own schedule: patterns, one-day exceptions and leave. Holidays are shared and either partner may edit.
+      // Dates are date-only text (YYYY-MM-DD), never timestamps. Strings in this format compare correctly, which is
+      // how "end is not before start" is checked.
+
+      // One document per person; the document id IS the owner's uid, so a person has at most one pattern.
+      match /officePatterns/{ownerUid} {
+        function validPattern(d) {
+          return d.keys().hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun', 'updatedAt'])
+            && d.keys().hasAll(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun', 'updatedAt'])
+            && d.mon in ['office', 'home', 'off']
+            && d.tue in ['office', 'home', 'off']
+            && d.wed in ['office', 'home', 'off']
+            && d.thu in ['office', 'home', 'off']
+            && d.fri in ['office', 'home', 'off']
+            && d.sat in ['office', 'home', 'off']
+            && d.sun in ['office', 'home', 'off'];
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create, update: if isMember(coupleId)
+          && ownerUid == request.auth.uid
+          && validPattern(request.resource.data)
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId) && ownerUid == request.auth.uid;
+      }
+
+      // One-off change for one person on one date. The id is `<uid>_<date>`, so there is at most one per person per day.
+      match /officeExceptions/{exceptionId} {
+        function validException(d) {
+          return d.keys().hasOnly(['uid', 'date', 'mode', 'note', 'updatedAt'])
+            && d.keys().hasAll(['uid', 'date', 'mode', 'note', 'updatedAt'])
+            && d.uid is string
+            && d.date is string
+            && d.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && exceptionId == d.uid + '_' + d.date
+            && d.mode in ['office', 'home', 'off']
+            && d.note is string && d.note.size() <= 200;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validException(request.resource.data)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.updatedAt == request.time;
+
+        // Who and which day never change; only the mode and note do.
+        allow update: if isMember(coupleId)
+          && resource.data.uid == request.auth.uid
+          && validException(request.resource.data)
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.date == resource.data.date
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId) && resource.data.uid == request.auth.uid;
+      }
+
+      // Holidays apply to both partners, so either may add, change or delete one.
+      match /holidays/{holidayId} {
+        function validHoliday(d) {
+          return d.keys().hasOnly(['date', 'name', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['date', 'name', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.date is string
+            && d.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+            && d.createdBy is string;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validHoliday(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId)
+          && validHoliday(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId);
+      }
+
+      // A block of leave for one person, start and end dates inclusive. Only the owner can write it.
+      match /leaves/{leaveId} {
+        function validLeave(d) {
+          return d.keys().hasOnly(['uid', 'startDate', 'endDate', 'kind', 'note', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['uid', 'startDate', 'endDate', 'kind', 'note', 'createdAt', 'updatedAt'])
+            && d.uid is string
+            && d.startDate is string
+            && d.startDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && d.endDate is string
+            && d.endDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && d.endDate >= d.startDate
+            && d.kind in ['annual', 'sick', 'other']
+            && d.note is string && d.note.size() <= 200;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validLeave(request.resource.data)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId)
+          && resource.data.uid == request.auth.uid
+          && validLeave(request.resource.data)
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId) && resource.data.uid == request.auth.uid;
+      }
     }
 
     // ------------------------------------------------------------------ invites

@@ -10,6 +10,14 @@ import com.twofold.app.data.bucket.BucketRepositoryImpl
 import com.twofold.app.data.bucket.FirestoreBucketRemote
 import com.twofold.app.data.bucket.FirestoreBucketSync
 import com.twofold.app.data.expenses.BudgetRemote
+import com.twofold.app.data.office.FirestoreHolidaySync
+import com.twofold.app.data.office.FirestoreLeaveSync
+import com.twofold.app.data.office.FirestoreOfficeExceptionSync
+import com.twofold.app.data.office.FirestoreOfficePatternSync
+import com.twofold.app.data.office.FirestoreOfficeRemote
+import com.twofold.app.data.office.OfficeRemote
+import com.twofold.app.data.office.OfficeRepositoryImpl
+import com.twofold.app.domain.repository.OfficeRepository
 import com.twofold.app.data.expenses.BudgetRepositoryImpl
 import com.twofold.app.data.expenses.ExpenseRemote
 import com.twofold.app.data.expenses.ExpenseRepositoryImpl
@@ -178,6 +186,30 @@ abstract class RepositoryModule {
     @Binds
     @IntoSet
     abstract fun bindBudgetCascade(impl: BudgetRepositoryImpl): TripCascade
+
+    @Binds
+    @Singleton
+    abstract fun bindOfficeRepository(impl: OfficeRepositoryImpl): OfficeRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindOfficeRemote(impl: FirestoreOfficeRemote): OfficeRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindOfficePatternSync(impl: FirestoreOfficePatternSync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindOfficeExceptionSync(impl: FirestoreOfficeExceptionSync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindHolidaySync(impl: FirestoreHolidaySync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindLeaveSync(impl: FirestoreLeaveSync): SyncModule
 
     // Everything a trip owns registers a cascade here so deleting a trip deletes it too.
     @Binds

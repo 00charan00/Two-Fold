@@ -78,6 +78,14 @@ cannot be forged. A trip has at most one budget record because its document id i
 `rules-tests/tests/expenses.test.js`. Not enforced by the rules (app-side only, not security boundaries): that the
 currency is a real ISO code and that it cannot change once a trip has expenses.
 
+**Office schedule** (`officePatterns`, `officeExceptions`, `holidays`, `leaves`): both partners can read everything
+(the combined calendar needs it), but the rules decide who can write. A person can only write their own pattern (the
+document id must be their uid), their own exceptions (the id must be `<uid>_<date>` and `uid` must be the signer) and
+their own leave (`uid` must be the signer on create and is immutable). The partner can see them, not change or delete
+them. Holidays apply to both, so either partner can write those. Every field is validated, dates are date-only text,
+`endDate >= startDate` for leave, and `updatedAt` is the server's time. Covered by `rules-tests/tests/office.test.js`.
+Not enforced by the rules (app-side only): the 366-day limit on one block of leave and the no-overlap check.
+
 ## Android components and permissions
 
 - Permissions requested: `ACCESS_NETWORK_STATE` (online/offline indicator), `POST_NOTIFICATIONS` (reminders),

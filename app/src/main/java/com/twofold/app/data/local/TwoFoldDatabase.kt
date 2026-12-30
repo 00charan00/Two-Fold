@@ -9,7 +9,8 @@ import androidx.room.RoomDatabase
  * explicit migration in `Migrations.kt` (destructive fallback is deliberately not enabled).
  *
  * Version history: 1 = reminders; 2 = + bucket_items; 3 = + trips; 4 = + itinerary_items;
- * 5 = + packing_items, packing_templates; 6 = + expenses, trip_budgets.
+ * 5 = + packing_items, packing_templates; 6 = + expenses, trip_budgets;
+ * 7 = + office_patterns, office_exceptions, holidays, leaves.
  */
 @Database(
     entities = [
@@ -21,8 +22,12 @@ import androidx.room.RoomDatabase
         PackingTemplateEntity::class,
         ExpenseEntity::class,
         TripBudgetEntity::class,
+        OfficePatternEntity::class,
+        OfficeExceptionEntity::class,
+        HolidayEntity::class,
+        LeaveEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class TwoFoldDatabase : RoomDatabase() {
@@ -34,4 +39,8 @@ abstract class TwoFoldDatabase : RoomDatabase() {
     abstract fun packingTemplateDao(): PackingTemplateDao
     abstract fun expenseDao(): ExpenseDao
     abstract fun tripBudgetDao(): TripBudgetDao
+    abstract fun officePatternDao(): OfficePatternDao
+    abstract fun officeExceptionDao(): OfficeExceptionDao
+    abstract fun holidayDao(): HolidayDao
+    abstract fun leaveDao(): LeaveDao
 }

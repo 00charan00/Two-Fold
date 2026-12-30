@@ -115,11 +115,25 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    + `pull` and read the PNG; send taps with `adb -s <id> shell input`; long chained shell commands time out when two
    emulators run (the commands still run, just late), so keep each call short.
 
+13. **Module 4 Office Schedule & Leave, stages 1-2 (domain + data layer): built, NOT yet live.** Domain
+   `domain/model/Office.kt`: `WorkMode` (office/home/off), `WeeklyPattern`, `DayException`, `Holiday`, `Leave`/`LeaveKind`
+   (annual/sick/other), `DayStatus`/`DayKind`, `OfficeLogic.statusOn` (precedence: one-day exception > holiday > leave >
+   weekly pattern > UNSET), `sharedFreeDays` (both people off/leave/holiday; WFH is not free; UNSET is never free),
+   `stretches`, `leaveDaysUsed` (weekends and holidays inside a block do not use leave), `overlaps`. Data: four
+   collections `officePatterns/{uid}`, `officeExceptions/{uid}_{date}`, `holidays`, `leaves` (see FIRESTORE_SCHEMA.md),
+   Room v7 + migration 6->7 (checked against `7.json`), `data/office/` (mapping, `OfficeRemote`, four `mirrorCollection`
+   syncs, `OfficeRepositoryImpl`), rules + 25 emulator tests (`rules-tests/tests/office.test.js`). Everyone reads
+   everything; patterns/exceptions/leave are writable only by their owner, holidays by either. Tests: 325 unit, 172
+   rules, build + lint clean. **The user must publish the rules before any live test.** Still to do for Module 4:
+   stage 3 UI (weekly pattern editor, month calendar showing both partners, day sheet with exception, holidays list,
+   leave list/form with per-kind totals, shared free days card), stage 4 reminders (e.g. "leave starts tomorrow",
+   optional morning office/home reminder) through `data/notifications/`, then live check on two emulators.
+
 ### Next (in order)
 - Module 3 Travel Planner is complete (see item 12). Optional follow-ups: edit a template, "uncheck everything",
   settle-up payments, ViewModel/UI tests, a second-device check of everything in Module 3.
-- Module 4 Office Schedule & Leave (manual only; weekly patterns, exceptions, holidays, leave, combined calendar,
-  shared free-day detection, reminders).
+- Module 4 Office Schedule & Leave: stages 3 (UI) and 4 (reminders) remain, see item 13. Manual only, no calendar
+  integration.
 - Module 5 Places, Module 6 Watchlist (+ random picker), Module 7 Subscriptions (cost maths, renewal reminders).
 - **Home dashboard** (currently a placeholder tab) driven by real data, no whole-collection fetches.
 - **Backup/Restore** (SAF, versioned JSON, validation, write `BACKUP_FORMAT.md`), More tab Settings.
