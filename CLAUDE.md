@@ -3,6 +3,10 @@
 Read this first. It is the source of truth for **what is done, what is next, and how to work here**.
 Design details live in README.md, ARCHITECTURE.md, SECURITY.md, FIRESTORE_SCHEMA.md (keep them in sync with the code).
 
+> **READ `SPEC_CHECKLIST.md` too.** It condenses the user's full original specification into a per-module checklist with
+> DONE/TODO status and the agreed order of work (Group A fixes, B new modules, C quality). Earlier sessions called modules
+> "complete" while spec items were missing; never do that. Update its Status column with every commit.
+
 ## The product (from the original spec)
 Native Android app (Kotlin, Compose, Material 3, MVVM, Hilt, Room, Firebase Auth + Firestore) for **exactly two partners**
 sharing one private space. Seven modules: Reminders, Bucket List & Wishlist, Travel Planner, Office Schedule & Leave,

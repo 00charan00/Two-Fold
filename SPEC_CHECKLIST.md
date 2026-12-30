@@ -1,0 +1,102 @@
+# Two Fold — spec checklist (the user's original requirements vs. what is built)
+
+This is the user's own initial specification, condensed into a checklist. **CLAUDE.md says where we stopped; this file
+says what the user actually asked for.** Update the Status column whenever something changes. Legend: DONE, PARTLY, TODO.
+"Live" means seen working on an emulator/device, not only unit-tested.
+
+Hard constraints (never violate): Firebase Spark only (Auth + Firestore); no Cloud Functions, Storage, paid APIs or custom
+backend; no images of any kind; NO Google Calendar / external calendar; no analytics/ads SDKs; no fake data or placeholder
+buttons; security enforced by Firestore rules; each device schedules its own local notifications; minimise Firestore usage
+without losing correctness.
+Stack in the spec: Kotlin, Compose, Material 3, MVVM, Coroutines/Flow, Hilt, Navigation Compose, **DataStore**, Room,
+**WorkManager** where appropriate, Firebase Auth + Firestore.
+
+## Foundation
+| Requirement | Status |
+|---|---|
+| Email auth, create space, invite code (random, expiry, single use), exactly two members, rules-enforced | DONE |
+| Firestore rules + emulator tests (non-members, third member, ownership, invite reuse) | DONE (194 tests) |
+| Room + offline queue, sync states Online/Offline/Syncing/Synced/Failed, conflict policy | DONE |
+| Light + dark theme, 5-tab navigation, logo icon | DONE (dark-theme pass, themed icon pending) |
+| DataStore and WorkManager used where appropriate | TODO (declared in the version catalog, unused; SharedPreferences + AlarmManager used instead) |
+| Pagination for growing lists | TODO (whole-collection listeners today) |
+| Compose UI tests, ViewModel tests, Room instrumented tests | TODO |
+| Accessibility + dark theme verification pass | TODO |
+
+## Module 1 Reminders
+DONE: personal/shared, one-time, daily/weekly/monthly/custom (every N units), complete/edit/delete, upcoming + completed,
+filters, local notifications, no duplicates, reboot/time/time-zone rebuild, permission guidance.
+TODO: **configurable notification timing** (e.g. "10 minutes before"). Live checks (two phones, reboot, time zone).
+
+## Module 2 Bucket List and Wishlist
+DONE: bucket + wish, built-in + custom categories, priority, optional date-only target, notes, added by, complete, filters,
+progress, personal vs shared. TODO: live check of edit and "Just me".
+
+## Module 3 Travel Planner
+DONE: trips (name, destination, dates, description), estimated budget (own screen), itinerary (title, place, date, start
+time, notes), packing list + progress + reusable templates (copy never changes the original), expenses (description,
+amount, date, category, paid by, split), who-owes-whom.
+TODO (gaps against the spec): trip **status** Planning/Upcoming/Ongoing/Completed/Cancelled (today only computed from
+dates); itinerary **end time**; itinerary **reordering**; **packing categories** (Clothing, Toiletries, Electronics,
+Documents, Medicines, Accessories, Other); **expense notes**; expense **breakdown by category** (verify); edit a template;
+"uncheck all"; two-phone check of itinerary and packing.
+
+## Module 4 Office Schedule and Leave
+DONE: per-partner weekly pattern, one-day exceptions, holidays, leave (annual/sick/other, dates, note, timestamps,
+edit/cancel), combined MONTH calendar, shared free days (WFH is not free), notifications for "leave starts tomorrow" and an
+optional morning office/home note. No calendar integration.
+TODO: **weekly view** and **agenda/list view**; **filters** by partner and by schedule type; leave types **casual and
+custom**; reminders for **schedule changes** and **important work dates**; confirm the "indication, not a guarantee"
+wording; live checks (notifications, partner row, free days with real data, two phones).
+
+## Module 5 Places Explorer
+Spec: add place manually; name; address/location description; category; notes; **optional planned visit date**; favourite;
+visited; edit/delete. Categories: Restaurants, Cafes, Tourist attractions, Parks, Beaches, Shopping, Adventure,
+Entertainment, Other. Filters: category, favourite, visited, not visited, **planned visit**, **added by partner**. History:
+visited together, want to visit, favourites, **recently added**. "Personal and shared" module. No paid map API; works offline;
+no photos.
+DONE (first pass): name, address/area, 10 own categories, notes, favourite, visited + date, rating, search, status/category/
+favourites filters, Open in Maps via the phone's maps app. Shared only.
+TODO: planned visit date; personal + shared scope; the spec's category list; planned-visit and added-by filters; recently
+added / visited-together views; live check; user must publish rules.
+
+## Module 6 Movie and Entertainment Watchlist — TODO (nothing built)
+Content types: movie, TV series, web series, documentary, other. Fields: title, type, genre, language, platform, release
+year, description, added by, status, rating (personal or shared), review/notes. Statuses: Want to Watch, Watching, Watched,
+Dropped, On Hold. Add/edit/delete, change status; filter by genre, language, platform, type; sort recently added and
+alphabetical; watch history; **random picker** over Want to Watch (filter movie/series, genre, language), local data only.
+No movie API, no posters.
+
+## Module 7 Subscription Tracker — TODO (nothing built)
+Fields: name, amount, billing frequency (weekly, monthly, quarterly, half-yearly, yearly, custom interval), next billing
+date, category, payment method/account description, paying partner, notes, status (Active, Cancelled, Expired, Paused).
+Add/edit/delete, record cancellation, update next renewal, upcoming renewals, active/cancelled views, filter by paying
+partner and category, history. **Renewal reminders** (local, configurable period). Overview: total monthly, total yearly,
+active count, upcoming renewals, cost by paying partner; equivalents calculated correctly; actual amount clearly separated
+from calculated equivalents.
+
+## Home dashboard — TODO (placeholder)
+Sections: welcome (both names, greeting, date); upcoming reminders (quick complete); upcoming trips (countdown); bucket
+progress; shared schedule (upcoming office days/leave, next common free day); watchlist highlights + random picker link;
+subscription overview (renewals + monthly cost); recent activity (needs an activity record). Cards navigate to modules;
+empty/loading/offline states; live updates; never fetch whole collections for small summaries.
+
+## Backup and Restore — TODO
+Export all relevant data as versioned JSON via the Storage Access Framework (no broad storage permission): schema version,
+creation timestamp, couple data, personal data of the exporter, shared records, module configuration, settings. Restore:
+pick a file, validate structure/version/required fields/malformed data/duplicate IDs, confirmation step, clearly say
+merge/replace/skip, never silently overwrite, migration for older versions, meaningful errors. Write `BACKUP_FORMAT.md`.
+
+## Documentation
+README, ARCHITECTURE (add notification architecture), FIRESTORE_SCHEMA, SECURITY, BACKUP_FORMAT (missing). README status
+paragraph and test counts are stale.
+
+## Agreed plan (user said "start group A"; groups B, C follow)
+Group A, fix finished modules, in this order: (1) Places gaps, (2) Travel trip status, (3) itinerary end time + reorder,
+(4) packing categories, (5) expense notes + breakdown, (6) template edit + uncheck all, (7) Office weekly + agenda views and
+filters, (8) casual + custom leave types, (9) office reminders for schedule changes and work dates, (10) reminder
+"remind me X before".
+Group B: Watchlist, Subscriptions, Home dashboard (+ activity log), Backup/Restore.
+Group C: WorkManager + DataStore, pagination, UI/ViewModel/Room tests, dark-theme + accessibility pass, docs refresh,
+live checks on two emulators.
+Optional extras only if the user asks: invite revoke, CSV export, settle-up payments, quick-add.
