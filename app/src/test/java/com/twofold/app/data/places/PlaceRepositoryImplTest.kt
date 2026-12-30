@@ -7,7 +7,9 @@ import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.PlaceDao
 import com.twofold.app.data.local.PlaceEntity
+import com.twofold.app.domain.model.ItemScope
 import com.twofold.app.domain.model.PlaceCategory
+import com.twofold.app.domain.model.PlaceDraft
 import com.twofold.app.domain.model.PlaceEdit
 import com.twofold.app.domain.model.PlaceException
 import com.twofold.app.domain.model.PlaceStatus
@@ -46,8 +48,8 @@ class PlaceRepositoryImplTest {
             rows.value = rows.value - id
         }
         override suspend fun deleteAll(ids: List<String>) = ids.forEach { delete(it) }
-        override suspend fun confirmedIds(coupleId: String): List<String> =
-            rows.value.values.filter { it.coupleId == coupleId && !it.pendingSync }.map { it.id }
+        override suspend fun confirmedIds(coupleId: String, scope: String): List<String> =
+            rows.value.values.filter { it.coupleId == coupleId && it.scope == scope && !it.pendingSync }.map { it.id }
         override fun observePendingCount(): Flow<Int> = rows.map { m -> m.values.count { it.pendingSync } }
     }
 
@@ -83,9 +85,13 @@ class PlaceRepositoryImplTest {
         dao, remote, holder, WriteTracker(reporter, backgroundScope), Clock.fixed(now, ZoneId.of("UTC")),
     )
 
+    /** Most tests only care about the content, so they add shared places. */
+    private suspend fun PlaceRepositoryImpl.create(edit: PlaceEdit): Result<String> = create(PlaceDraft(ItemScope.SHARED, edit))
+
     private fun edit(
         name: String = "Blue Door Cafe",
         status: PlaceStatus = PlaceStatus.WANT,
+        plannedOn: LocalDate? = null,
         visitedOn: LocalDate? = null,
         rating: Int = 0,
         favourite: Boolean = false,
@@ -95,6 +101,7 @@ class PlaceRepositoryImplTest {
         area = "Old Town",
         address = "12 Market Street",
         status = status,
+        plannedOn = plannedOn,
         visitedOn = visitedOn,
         rating = rating,
         favourite = favourite,
@@ -114,6 +121,51 @@ class PlaceRepositoryImplTest {
         assertEquals("couple1", saved.coupleId)
         assertTrue("pending until the server confirms", saved.pendingSync)
         assertEquals(listOf(saved), remote.creates)
+    }
+
+    @Test
+    fun create_recordsTheChosenScope_andTheOwner() = runTest {
+        val repo = repo()
+        val shared = repo.create(PlaceDraft(ItemScope.SHARED, edit())).getOrThrow()
+        val mine = repo.create(PlaceDraft(ItemScope.PERSONAL, edit(name = "Secret spot"))).getOrThrow()
+
+        assertEquals("shared", dao.rows.value.getValue(shared).scope)
+        assertEquals("personal", dao.rows.value.getValue(mine).scope)
+        assertEquals("alice", dao.rows.value.getValue(mine).ownerUid)
+        assertTrue(remote.creates.last().ownerUid == "alice" && remote.creates.last().scope == "personal")
+    }
+
+    @Test
+    fun scope_isNeverSentOnUpdate_soItCannotChange() = runTest {
+        val repo = repo()
+        val id = repo.create(PlaceDraft(ItemScope.PERSONAL, edit())).getOrThrow()
+        repo.update(id, edit(favourite = true, name = "Renamed")).getOrThrow()
+        val keys = remote.updates.single().second.keys
+        assertFalse(PlaceFields.SCOPE in keys)
+        assertFalse(PlaceFields.OWNER_UID in keys)
+        assertEquals("personal", dao.rows.value.getValue(id).scope)
+    }
+
+    @Test
+    fun create_keepsAPlannedDateOnAWantPlace_asDateOnlyText() = runTest {
+        val id = repo().create(edit(plannedOn = LocalDate.of(2027, 8, 15))).getOrThrow()
+        assertEquals("2027-08-15", dao.rows.value.getValue(id).plannedOn)
+    }
+
+    @Test
+    fun create_ofAVisitedPlace_dropsThePlannedDate() = runTest {
+        val id = repo().create(edit(status = PlaceStatus.VISITED, plannedOn = may4, visitedOn = may4)).getOrThrow()
+        assertNull(dao.rows.value.getValue(id).plannedOn)
+    }
+
+    @Test
+    fun update_sendsThePlannedDateWhenItChanges() = runTest {
+        val repo = repo()
+        val id = repo.create(edit()).getOrThrow()
+        repo.update(id, edit(plannedOn = may4)).getOrThrow()
+        val changes = remote.updates.single().second
+        assertEquals(setOf(PlaceFields.PLANNED_ON), changes.keys)
+        assertEquals("2027-05-04", changes[PlaceFields.PLANNED_ON])
     }
 
     @Test
@@ -220,6 +272,23 @@ class PlaceRepositoryImplTest {
     }
 
     @Test
+    fun markVisited_clearsThePlannedDate_andMarkWantedRestoresIt() = runTest {
+        val repo = repo()
+        val planned = LocalDate.of(2027, 5, 1)
+        val id = repo.create(edit(plannedOn = planned)).getOrThrow()
+
+        repo.markVisited(id, may4).getOrThrow()
+        assertNull(dao.rows.value.getValue(id).plannedOn)
+        assertTrue(PlaceFields.PLANNED_ON in remote.updates.last().second.keys)
+
+        repo.markWanted(id, planned).getOrThrow()
+        val back = dao.rows.value.getValue(id)
+        assertEquals("want", back.status)
+        assertEquals("2027-05-01", back.plannedOn)
+        assertNull(back.visitedOn)
+    }
+
+    @Test
     fun markWanted_undoesAVisit_andClearsDateAndRating() = runTest {
         val repo = repo()
         val id = repo.create(edit(status = PlaceStatus.VISITED, visitedOn = may4, rating = 4)).getOrThrow()
@@ -281,6 +350,8 @@ class PlaceRepositoryImplTest {
         dao.upsert(good.copy(id = "bad-category", category = "spaceport"))
         dao.upsert(good.copy(id = "bad-status", status = "maybe"))
         dao.upsert(good.copy(id = "bad-date", status = "visited", visitedOn = "not-a-date"))
+        dao.upsert(good.copy(id = "bad-planned", plannedOn = "not-a-date"))
+        dao.upsert(good.copy(id = "bad-scope", scope = "friends"))
         assertEquals(listOf(id), repo.observeAll().first().map { it.id })
     }
 }

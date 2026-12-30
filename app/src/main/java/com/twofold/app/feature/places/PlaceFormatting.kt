@@ -6,10 +6,12 @@ import android.content.Intent
 import android.net.Uri
 import androidx.annotation.StringRes
 import com.twofold.app.R
+import com.twofold.app.domain.model.AddedByFilter
 import com.twofold.app.domain.model.Place
 import com.twofold.app.domain.model.PlaceCategory
 import com.twofold.app.domain.model.PlaceException
 import com.twofold.app.domain.model.PlaceLogic
+import com.twofold.app.domain.model.PlaceSort
 import com.twofold.app.domain.model.PlaceStatus
 import com.twofold.app.domain.model.PlaceValidationError
 
@@ -17,14 +19,26 @@ import com.twofold.app.domain.model.PlaceValidationError
 internal fun PlaceCategory.labelRes(): Int = when (this) {
     PlaceCategory.RESTAURANT -> R.string.place_cat_restaurant
     PlaceCategory.CAFE -> R.string.place_cat_cafe
+    PlaceCategory.ATTRACTION -> R.string.place_cat_attraction
     PlaceCategory.PARK -> R.string.place_cat_park
-    PlaceCategory.MUSEUM -> R.string.place_cat_museum
+    PlaceCategory.BEACH -> R.string.place_cat_beach
     PlaceCategory.SHOPPING -> R.string.place_cat_shopping
-    PlaceCategory.NIGHTLIFE -> R.string.place_cat_nightlife
-    PlaceCategory.VIEWPOINT -> R.string.place_cat_viewpoint
-    PlaceCategory.STAY -> R.string.place_cat_stay
-    PlaceCategory.EVENT -> R.string.place_cat_event
+    PlaceCategory.ADVENTURE -> R.string.place_cat_adventure
+    PlaceCategory.ENTERTAINMENT -> R.string.place_cat_entertainment
     PlaceCategory.OTHER -> R.string.place_cat_other
+}
+
+@StringRes
+internal fun AddedByFilter.labelRes(): Int = when (this) {
+    AddedByFilter.ANYONE -> R.string.places_added_by_anyone
+    AddedByFilter.ME -> R.string.places_added_by_me
+    AddedByFilter.PARTNER -> R.string.places_added_by_partner
+}
+
+@StringRes
+internal fun PlaceSort.labelRes(): Int = when (this) {
+    PlaceSort.DEFAULT -> R.string.places_sort_default
+    PlaceSort.RECENT -> R.string.places_sort_recent
 }
 
 @StringRes

@@ -55,10 +55,11 @@ visited; edit/delete. Categories: Restaurants, Cafes, Tourist attractions, Parks
 Entertainment, Other. Filters: category, favourite, visited, not visited, **planned visit**, **added by partner**. History:
 visited together, want to visit, favourites, **recently added**. "Personal and shared" module. No paid map API; works offline;
 no photos.
-DONE (first pass): name, address/area, 10 own categories, notes, favourite, visited + date, rating, search, status/category/
-favourites filters, Open in Maps via the phone's maps app. Shared only.
-TODO: planned visit date; personal + shared scope; the spec's category list; planned-visit and added-by filters; recently
-added / visited-together views; live check; user must publish rules.
+DONE (A1, Room v9, 202 rules tests): name, address/area, the spec's 9 categories, notes, favourite, visited + date, rating,
+**planned visit date**, **personal + shared scope** (chosen when adding, like the bucket list), search, filters (status, scope,
+category, added by me/partner, favourites, planned), order choice (to-visit-first or recently added; visited together = status
+Been there + scope Shared), Open in Maps via the phone's maps app.
+TODO: live check; the user must re-publish `firestore.rules` (places rules changed: scope, ownerUid, plannedOn, new categories).
 
 ## Module 6 Movie and Entertainment Watchlist — TODO (nothing built)
 Content types: movie, TV series, web series, documentary, other. Fields: title, type, genre, language, platform, release

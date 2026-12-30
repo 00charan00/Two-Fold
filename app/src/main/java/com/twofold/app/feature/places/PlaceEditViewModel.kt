@@ -4,7 +4,9 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.twofold.app.domain.model.ItemScope
 import com.twofold.app.domain.model.PlaceCategory
+import com.twofold.app.domain.model.PlaceDraft
 import com.twofold.app.domain.model.PlaceEdit
 import com.twofold.app.domain.model.PlaceStatus
 import com.twofold.app.domain.model.PlaceValidation
@@ -20,7 +22,11 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 data class PlaceFormState(
+    /** Chosen when the place is added; fixed afterwards. */
+    val scope: ItemScope = ItemScope.SHARED,
     val name: String = "",
+    /** Only meaningful (and only saved) while [status] is WANT. */
+    val plannedOn: LocalDate? = null,
     val category: PlaceCategory = PlaceCategory.RESTAURANT,
     val area: String = "",
     val address: String = "",
@@ -64,6 +70,8 @@ class PlaceEditViewModel @Inject constructor(
             }
             _state.update {
                 it.copy(
+                    scope = place.scope,
+                    plannedOn = place.plannedOn,
                     name = place.name,
                     category = place.category,
                     area = place.area,
@@ -86,6 +94,8 @@ class PlaceEditViewModel @Inject constructor(
     fun onAddressChange(value: String) = edit { copy(address = value) }
     fun onNotesChange(value: String) = edit { copy(notes = value) }
     fun onFavouriteChange(value: Boolean) = edit { copy(favourite = value) }
+    fun onScopeChange(value: ItemScope) = edit { copy(scope = value) }
+    fun onPlannedOnChange(value: LocalDate?) = edit { copy(plannedOn = value) }
 
     /** Switching to "been there" starts the visit date at today, so the form is never left half-filled. */
     fun onStatusChange(value: PlaceStatus) = edit {
@@ -109,6 +119,7 @@ class PlaceEditViewModel @Inject constructor(
             address = form.address,
             notes = form.notes,
             status = form.status,
+            plannedOn = form.plannedOn,
             visitedOn = form.visitedOn,
             rating = form.rating,
             favourite = form.favourite,
@@ -119,7 +130,7 @@ class PlaceEditViewModel @Inject constructor(
         }
         _state.update { it.copy(isSaving = true, errorRes = null) }
         viewModelScope.launch {
-            val result = if (placeId == null) repository.create(edit).map { } else repository.update(placeId, edit)
+            val result = if (placeId == null) repository.create(PlaceDraft(form.scope, edit)).map { } else repository.update(placeId, edit)
             finish(result)
         }
     }

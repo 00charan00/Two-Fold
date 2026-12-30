@@ -1,13 +1,17 @@
 package com.twofold.app.domain
 
+import com.twofold.app.domain.model.AddedByFilter
+import com.twofold.app.domain.model.ItemScope
 import com.twofold.app.domain.model.Place
 import com.twofold.app.domain.model.PlaceCategory
 import com.twofold.app.domain.model.PlaceEdit
 import com.twofold.app.domain.model.PlaceFilter
 import com.twofold.app.domain.model.PlaceLogic
+import com.twofold.app.domain.model.PlaceSort
 import com.twofold.app.domain.model.PlaceStatus
 import com.twofold.app.domain.model.PlaceValidation
 import com.twofold.app.domain.model.PlaceValidationError
+import com.twofold.app.domain.model.ScopeFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,16 +27,24 @@ class PlaceModelTest {
         name: String = id,
         category: PlaceCategory = PlaceCategory.CAFE,
         status: PlaceStatus = PlaceStatus.WANT,
+        plannedOn: LocalDate? = null,
         visitedOn: LocalDate? = null,
         favourite: Boolean = false,
         area: String = "",
         address: String = "",
         notes: String = "",
+        scope: ItemScope = ItemScope.SHARED,
+        createdBy: String = "alice",
+        createdAt: Instant = Instant.EPOCH,
     ) = Place(
-        id = id, name = name, category = category, area = area, address = address, notes = notes, status = status,
-        visitedOn = visitedOn, rating = 0, favourite = favourite, createdBy = "alice",
-        createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH, pendingSync = false,
+        id = id, scope = scope, ownerUid = createdBy, name = name, category = category, area = area, address = address,
+        notes = notes, status = status, plannedOn = plannedOn, visitedOn = visitedOn, rating = 0, favourite = favourite,
+        createdBy = createdBy, createdAt = createdAt, updatedAt = createdAt, pendingSync = false,
     )
+
+    /** The signed-in person in these tests is "alice". */
+    private fun applyFilter(places: List<Place>, filter: PlaceFilter, me: String? = "alice") =
+        PlaceLogic.apply(places, filter, me)
 
     private fun edit(
         name: String = "Cafe",
@@ -58,7 +70,7 @@ class PlaceModelTest {
     @Test
     fun categoryKeys_areTheOnesTheSecurityRulesAccept() {
         // Mirrors `d.category in [...]` in firestore.rules. If this fails, update the rules too.
-        val inRules = setOf("restaurant", "cafe", "park", "museum", "shopping", "nightlife", "viewpoint", "stay", "event", "other")
+        val inRules = setOf("restaurant", "cafe", "attraction", "park", "beach", "shopping", "adventure", "entertainment", "other")
         assertEquals(inRules, PlaceCategory.entries.map { it.key }.toSet())
     }
 
@@ -106,6 +118,13 @@ class PlaceModelTest {
     }
 
     @Test
+    fun normalize_dropsThePlannedDateOnceVisited_butKeepsItWhileWanted() {
+        val day = LocalDate.of(2027, 5, 4)
+        assertNull(PlaceValidation.normalize(edit(status = PlaceStatus.VISITED, visitedOn = day).copy(plannedOn = day)).plannedOn)
+        assertEquals(day, PlaceValidation.normalize(edit(status = PlaceStatus.WANT).copy(plannedOn = day)).plannedOn)
+    }
+
+    @Test
     fun normalize_keepsVisitDateAndRatingOnceVisited() {
         val day = LocalDate.of(2027, 5, 4)
         val n = PlaceValidation.normalize(edit(status = PlaceStatus.VISITED, visitedOn = day, rating = 4))
@@ -122,12 +141,12 @@ class PlaceModelTest {
         val c = place("c", category = PlaceCategory.CAFE, status = PlaceStatus.VISITED)
         val all = listOf(a, b, c)
 
-        assertEquals(listOf("a"), PlaceLogic.apply(all, PlaceFilter(status = PlaceStatus.WANT)).map { it.id })
-        assertEquals(listOf("b", "c"), PlaceLogic.apply(all, PlaceFilter(status = PlaceStatus.VISITED)).map { it.id })
-        assertEquals(listOf("a", "c"), PlaceLogic.apply(all, PlaceFilter(category = PlaceCategory.CAFE)).map { it.id })
-        assertEquals(listOf("a"), PlaceLogic.apply(all, PlaceFilter(favouritesOnly = true)).map { it.id })
-        assertEquals(listOf("c"), PlaceLogic.apply(all, PlaceFilter(status = PlaceStatus.VISITED, category = PlaceCategory.CAFE)).map { it.id })
-        assertEquals(3, PlaceLogic.apply(all, PlaceFilter()).size)
+        assertEquals(listOf("a"), applyFilter(all, PlaceFilter(status = PlaceStatus.WANT)).map { it.id })
+        assertEquals(listOf("b", "c"), applyFilter(all, PlaceFilter(status = PlaceStatus.VISITED)).map { it.id })
+        assertEquals(listOf("a", "c"), applyFilter(all, PlaceFilter(category = PlaceCategory.CAFE)).map { it.id })
+        assertEquals(listOf("a"), applyFilter(all, PlaceFilter(favouritesOnly = true)).map { it.id })
+        assertEquals(listOf("c"), applyFilter(all, PlaceFilter(status = PlaceStatus.VISITED, category = PlaceCategory.CAFE)).map { it.id })
+        assertEquals(3, applyFilter(all, PlaceFilter()).size)
     }
 
     @Test
@@ -139,11 +158,44 @@ class PlaceModelTest {
             place("t", name = "z", notes = "Ask for the SUNROOM table"),
             place("none", name = "Other"),
         )
-        assertEquals(listOf("n"), PlaceLogic.apply(all, PlaceFilter(query = " sunrise ")).map { it.id })
-        assertEquals(listOf("a"), PlaceLogic.apply(all, PlaceFilter(query = "harbour")).map { it.id })
-        assertEquals(listOf("d"), PlaceLogic.apply(all, PlaceFilter(query = "SUNSET")).map { it.id })
-        assertEquals(listOf("t"), PlaceLogic.apply(all, PlaceFilter(query = "sunroom")).map { it.id })
-        assertEquals(5, PlaceLogic.apply(all, PlaceFilter(query = "   ")).size)
+        assertEquals(listOf("n"), applyFilter(all, PlaceFilter(query = " sunrise ")).map { it.id })
+        assertEquals(listOf("a"), applyFilter(all, PlaceFilter(query = "harbour")).map { it.id })
+        assertEquals(listOf("d"), applyFilter(all, PlaceFilter(query = "SUNSET")).map { it.id })
+        assertEquals(listOf("t"), applyFilter(all, PlaceFilter(query = "sunroom")).map { it.id })
+        assertEquals(5, applyFilter(all, PlaceFilter(query = "   ")).size)
+    }
+
+    @Test
+    fun filter_byScope() {
+        val shared = place("s")
+        val mine = place("m", scope = ItemScope.PERSONAL)
+        val all = listOf(shared, mine)
+        assertEquals(listOf("m", "s"), applyFilter(all, PlaceFilter()).map { it.id })
+        assertEquals(listOf("s"), applyFilter(all, PlaceFilter(scope = ScopeFilter.SHARED)).map { it.id })
+        assertEquals(listOf("m"), applyFilter(all, PlaceFilter(scope = ScopeFilter.MINE)).map { it.id })
+    }
+
+    @Test
+    fun filter_byWhoAddedIt() {
+        val mine = place("mine", createdBy = "alice")
+        val theirs = place("theirs", createdBy = "bob")
+        val all = listOf(mine, theirs)
+        assertEquals(listOf("mine", "theirs"), applyFilter(all, PlaceFilter(addedBy = AddedByFilter.ANYONE)).map { it.id })
+        assertEquals(listOf("mine"), applyFilter(all, PlaceFilter(addedBy = AddedByFilter.ME)).map { it.id })
+        assertEquals(listOf("theirs"), applyFilter(all, PlaceFilter(addedBy = AddedByFilter.PARTNER)).map { it.id })
+    }
+
+    @Test
+    fun filter_whoAddedIt_withUnknownMe_matchesNobodyAsMe() {
+        val all = listOf(place("a", createdBy = "alice"))
+        assertTrue(applyFilter(all, PlaceFilter(addedBy = AddedByFilter.ME), me = null).isEmpty())
+    }
+
+    @Test
+    fun filter_plannedOnly_keepsPlacesWithAPlannedDate() {
+        val planned = place("p", plannedOn = LocalDate.of(2027, 8, 1))
+        val plain = place("n")
+        assertEquals(listOf("p"), applyFilter(listOf(planned, plain), PlaceFilter(plannedOnly = true)).map { it.id })
     }
 
     @Test
@@ -154,6 +206,10 @@ class PlaceModelTest {
         assertTrue(PlaceFilter(favouritesOnly = true).isActive)
         assertTrue(PlaceFilter(status = PlaceStatus.WANT).isActive)
         assertTrue(PlaceFilter(category = PlaceCategory.PARK).isActive)
+        assertTrue(PlaceFilter(scope = ScopeFilter.MINE).isActive)
+        assertTrue(PlaceFilter(addedBy = AddedByFilter.PARTNER).isActive)
+        assertTrue(PlaceFilter(plannedOnly = true).isActive)
+        assertFalse(PlaceFilter(sort = PlaceSort.RECENT).isActive) // the order alone does not narrow the list
     }
 
     // ---- ordering -------------------------------------------------------------------------------------------
@@ -173,6 +229,30 @@ class PlaceModelTest {
             listOf("want-fav", "want-a", "want-b", "v-fav", "v-new", "v-old", "v-none"),
             ordered.map { it.id },
         )
+    }
+
+    @Test
+    fun ordering_placesToVisit_runSoonestPlannedFirst_unplannedLast() {
+        val later = place("later", name = "A", plannedOn = LocalDate.of(2027, 9, 1))
+        val sooner = place("sooner", name = "B", plannedOn = LocalDate.of(2027, 6, 1))
+        val none = place("none", name = "C")
+        assertEquals(listOf("sooner", "later", "none"), PlaceLogic.ordered(listOf(none, later, sooner)).map { it.id })
+    }
+
+    @Test
+    fun ordering_favouritesStillBeatPlannedDates() {
+        val planned = place("planned", plannedOn = LocalDate.of(2027, 6, 1))
+        val favourite = place("fav", favourite = true)
+        assertEquals(listOf("fav", "planned"), PlaceLogic.ordered(listOf(planned, favourite)).map { it.id })
+    }
+
+    @Test
+    fun recentSort_putsTheNewestAddedFirst_whateverTheStatus() {
+        val old = place("old", createdAt = Instant.parse("2027-01-01T00:00:00Z"))
+        val newVisited = place("new", status = PlaceStatus.VISITED, createdAt = Instant.parse("2027-03-01T00:00:00Z"))
+        val mid = place("mid", favourite = true, createdAt = Instant.parse("2027-02-01T00:00:00Z"))
+        val sorted = applyFilter(listOf(old, newVisited, mid), PlaceFilter(sort = PlaceSort.RECENT))
+        assertEquals(listOf("new", "mid", "old"), sorted.map { it.id })
     }
 
     @Test

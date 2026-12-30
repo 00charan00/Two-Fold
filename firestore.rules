@@ -315,52 +315,69 @@ service cloud.firestore {
 
       // ------------------------------------------------------------ places
       //
-      // Places the couple wants to go to or has been to. Always shared: both partners may read, create, edit and
-      // delete every place; nobody else can touch them. No images and no coordinates are stored, only text.
-      // visitedOn is a date-only string (YYYY-MM-DD) or null. A place that is still 'want' must have no visit date
-      // and no rating (rating 0 means not rated; 1-5 only once visited).
+      // Places the couple wants to go to or has been to. Same visibility model as reminders and the bucket list:
+      //   scope 'shared':   both partners may read, edit and delete.
+      //   scope 'personal': only the owner may do anything (the partner cannot even read it).
+      // Clients must query `scope == 'shared'` or `scope == 'personal' && ownerUid == me`.
+      // No images and no coordinates are stored, only text. plannedOn and visitedOn are date-only strings
+      // (YYYY-MM-DD) or null. A place still 'want' has no visit date and no rating (rating 0 means not rated; 1-5 only
+      // once visited); a 'visited' place has no planned date.
 
       match /places/{placeId} {
+        function canSeePlace(data) {
+          return isMember(coupleId)
+            && (data.scope == 'shared' || data.ownerUid == request.auth.uid);
+        }
+
         function validPlace(d) {
           return d.keys().hasOnly([
-              'name', 'category', 'area', 'address', 'notes', 'status', 'visitedOn', 'rating', 'favourite',
-              'createdBy', 'createdAt', 'updatedAt'
+              'scope', 'ownerUid', 'name', 'category', 'area', 'address', 'notes', 'status', 'plannedOn', 'visitedOn',
+              'rating', 'favourite', 'createdBy', 'createdAt', 'updatedAt'
             ])
             && d.keys().hasAll([
-              'name', 'category', 'area', 'address', 'notes', 'status', 'visitedOn', 'rating', 'favourite',
-              'createdBy', 'createdAt', 'updatedAt'
+              'scope', 'ownerUid', 'name', 'category', 'area', 'address', 'notes', 'status', 'plannedOn', 'visitedOn',
+              'rating', 'favourite', 'createdBy', 'createdAt', 'updatedAt'
             ])
+            && d.scope in ['personal', 'shared']
+            && d.ownerUid is string
             && d.name is string && d.name.size() >= 1 && d.name.size() <= 80
-            && d.category in ['restaurant', 'cafe', 'park', 'museum', 'shopping', 'nightlife', 'viewpoint', 'stay', 'event', 'other']
+            && d.category in ['restaurant', 'cafe', 'attraction', 'park', 'beach', 'shopping', 'adventure', 'entertainment', 'other']
             && d.area is string && d.area.size() <= 80
             && d.address is string && d.address.size() <= 200
             && d.notes is string && d.notes.size() <= 2000
             && d.status in ['want', 'visited']
+            && (d.plannedOn == null
+                || (d.plannedOn is string
+                    && d.plannedOn.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')))
             && (d.visitedOn == null
                 || (d.visitedOn is string
                     && d.visitedOn.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')))
             && d.rating is int && d.rating >= 0 && d.rating <= 5
             && (d.status == 'visited' || (d.visitedOn == null && d.rating == 0))
+            && (d.status == 'want' || d.plannedOn == null)
             && d.favourite is bool
             && d.createdBy is string;
         }
 
-        allow read: if isMember(coupleId);
+        allow read: if canSeePlace(resource.data);
 
         allow create: if isMember(coupleId)
           && validPlace(request.resource.data)
           && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.ownerUid == request.auth.uid
           && request.resource.data.createdAt == request.time
           && request.resource.data.updatedAt == request.time;
 
         // Identity fields are immutable; updatedAt is always the server time.
-        allow update: if isMember(coupleId)
+        allow update: if canSeePlace(resource.data)
           && validPlace(request.resource.data)
+          && request.resource.data.scope == resource.data.scope
+          && request.resource.data.ownerUid == resource.data.ownerUid
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId);
+        allow delete: if canSeePlace(resource.data);
       }
 
       // ------------------------------------------------------------ itinerary items

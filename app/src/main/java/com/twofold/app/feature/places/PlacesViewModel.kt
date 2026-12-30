@@ -4,12 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.data.session.MemberDirectory
+import com.twofold.app.domain.model.AddedByFilter
 import com.twofold.app.domain.model.Place
 import com.twofold.app.domain.model.PlaceCategory
 import com.twofold.app.domain.model.PlaceFilter
 import com.twofold.app.domain.model.PlaceLogic
+import com.twofold.app.domain.model.PlaceSort
 import com.twofold.app.domain.model.PlaceStats
 import com.twofold.app.domain.model.PlaceStatus
+import com.twofold.app.domain.model.ScopeFilter
 import com.twofold.app.domain.repository.PlaceRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -40,8 +43,8 @@ data class PlacesUiState(
     val isLoading: Boolean = true,
 )
 
-/** Shown after "mark as visited" so it can be undone. */
-data class PlaceVisitedEvent(val placeId: String, val name: String)
+/** Shown after "mark as visited" so it can be undone (restoring the planned date it had). */
+data class PlaceVisitedEvent(val placeId: String, val name: String, val plannedOn: LocalDate?)
 
 @HiltViewModel
 class PlacesViewModel @Inject constructor(
@@ -64,7 +67,7 @@ class PlacesViewModel @Inject constructor(
         repository.observeAll(), filter, directory.names, holder.space,
     ) { places, currentFilter, names, space ->
         PlacesUiState(
-            places = PlaceLogic.apply(places, currentFilter),
+            places = PlaceLogic.apply(places, currentFilter, space?.uid),
             stats = PlaceLogic.stats(places),
             filter = currentFilter,
             categories = PlaceLogic.categoriesInUse(places),
@@ -78,13 +81,20 @@ class PlacesViewModel @Inject constructor(
 
     fun setCategory(category: PlaceCategory?) = filter.update { it.copy(category = category) }
 
+    fun setScope(scope: ScopeFilter) = filter.update { it.copy(scope = scope) }
+
+    fun setAddedBy(addedBy: AddedByFilter) = filter.update { it.copy(addedBy = addedBy) }
+
     fun setFavouritesOnly(on: Boolean) = filter.update { it.copy(favouritesOnly = on) }
+
+    fun setPlannedOnly(on: Boolean) = filter.update { it.copy(plannedOnly = on) }
+
+    fun setSort(sort: PlaceSort) = filter.update { it.copy(sort = sort) }
 
     fun setQuery(query: String) = filter.update { it.copy(query = query) }
 
-    fun clearFilters() {
-        filter.value = PlaceFilter()
-    }
+    /** Clears the search and every filter; the chosen order is kept. */
+    fun clearFilters() = filter.update { PlaceFilter(sort = it.sort) }
 
     fun toggleFavourite(place: Place) {
         viewModelScope.launch {
@@ -95,13 +105,13 @@ class PlacesViewModel @Inject constructor(
     fun markVisited(place: Place) {
         viewModelScope.launch {
             repository.markVisited(place.id, LocalDate.now(clock))
-                .onSuccess { eventChannel.send(PlaceVisitedEvent(place.id, place.name)) }
+                .onSuccess { eventChannel.send(PlaceVisitedEvent(place.id, place.name, place.plannedOn)) }
                 .onFailure { fail(it) }
         }
     }
 
     fun undoVisited(event: PlaceVisitedEvent) {
-        viewModelScope.launch { repository.markWanted(event.placeId).onFailure { fail(it) } }
+        viewModelScope.launch { repository.markWanted(event.placeId, event.plannedOn).onFailure { fail(it) } }
     }
 
     private suspend fun fail(error: Throwable) = messageChannel.send(error.placeErrorRes())

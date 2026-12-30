@@ -6,6 +6,7 @@ import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.PlaceDao
 import com.twofold.app.data.local.PlaceEntity
 import com.twofold.app.domain.model.Place
+import com.twofold.app.domain.model.PlaceDraft
 import com.twofold.app.domain.model.PlaceEdit
 import com.twofold.app.domain.model.PlaceException
 import com.twofold.app.domain.model.PlaceStatus
@@ -47,20 +48,23 @@ class PlaceRepositoryImpl @Inject constructor(
 
     override suspend fun get(id: String): Place? = dao.get(id)?.toDomain()
 
-    override suspend fun create(edit: PlaceEdit): Result<String> {
+    override suspend fun create(draft: PlaceDraft): Result<String> {
         val space = holder.space.value ?: return Result.failure(PlaceException.NoActiveSpace())
-        PlaceValidation.validate(edit)?.let { return Result.failure(PlaceException.Invalid(it)) }
-        val clean = PlaceValidation.normalize(edit)
+        PlaceValidation.validate(draft.edit)?.let { return Result.failure(PlaceException.Invalid(it)) }
+        val clean = PlaceValidation.normalize(draft.edit)
         val now = clock.millis()
         val entity = PlaceEntity(
             id = UUID.randomUUID().toString(),
             coupleId = space.coupleId,
+            scope = draft.scope.key,
+            ownerUid = space.uid,
             name = clean.name,
             category = clean.category.key,
             area = clean.area,
             address = clean.address,
             notes = clean.notes,
             status = clean.status.key,
+            plannedOn = clean.plannedOn?.toString(),
             visitedOn = clean.visitedOn?.toString(),
             rating = clean.rating,
             favourite = clean.favourite,
@@ -86,6 +90,7 @@ class PlaceRepositoryImpl @Inject constructor(
             address = clean.address,
             notes = clean.notes,
             status = clean.status.key,
+            plannedOn = clean.plannedOn?.toString(),
             visitedOn = clean.visitedOn?.toString(),
             rating = clean.rating,
             favourite = clean.favourite,
@@ -106,17 +111,28 @@ class PlaceRepositoryImpl @Inject constructor(
         return save(
             space,
             existing,
-            existing.copy(status = PlaceStatus.VISITED.key, visitedOn = date.toString(), updatedAtMs = clock.millis()),
+            existing.copy(
+                status = PlaceStatus.VISITED.key,
+                plannedOn = null,
+                visitedOn = date.toString(),
+                updatedAtMs = clock.millis(),
+            ),
         )
     }
 
-    override suspend fun markWanted(id: String): Result<Unit> {
+    override suspend fun markWanted(id: String, plannedOn: LocalDate?): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(PlaceException.NoActiveSpace())
         val existing = dao.get(id) ?: return Result.failure(PlaceException.NotFound())
         return save(
             space,
             existing,
-            existing.copy(status = PlaceStatus.WANT.key, visitedOn = null, rating = 0, updatedAtMs = clock.millis()),
+            existing.copy(
+                status = PlaceStatus.WANT.key,
+                plannedOn = plannedOn?.toString(),
+                visitedOn = null,
+                rating = 0,
+                updatedAtMs = clock.millis(),
+            ),
         )
     }
 

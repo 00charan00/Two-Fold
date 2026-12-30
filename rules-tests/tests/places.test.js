@@ -12,9 +12,11 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 
 const ALICE = 'alice';
@@ -49,16 +51,22 @@ beforeEach(async () => {
 const dbFor = (uid) => env.authenticatedContext(uid).firestore();
 const placeRef = (db, id) => doc(db, 'couples', COUPLE, 'places', id);
 const placesCol = (db) => collection(db, 'couples', COUPLE, 'places');
+const sharedQuery = (db) => query(placesCol(db), where('scope', '==', 'shared'));
+const personalQuery = (db, uid) =>
+  query(placesCol(db), where('scope', '==', 'personal'), where('ownerUid', '==', uid));
 
-/** A valid place exactly as the app writes it (still "want to go"). */
+/** A valid shared place exactly as the app writes it (still "want to go"). */
 function place(uid, overrides = {}) {
   return {
+    scope: 'shared',
+    ownerUid: uid,
     name: 'Blue Door Cafe',
     category: 'cafe',
     area: 'Old Town',
     address: '12 Market Street',
     notes: '',
     status: 'want',
+    plannedOn: null,
     visitedOn: null,
     rating: 0,
     favourite: false,
@@ -79,9 +87,13 @@ async function seed(id, uid, overrides = {}) {
 }
 
 describe('creating places', () => {
-  it('lets either partner create a place', async () => {
+  it('lets either partner create a shared place', async () => {
     await assertSucceeds(setDoc(placeRef(dbFor(ALICE), 'p1'), place(ALICE)));
     await assertSucceeds(setDoc(placeRef(dbFor(BOB), 'p2'), place(BOB)));
+  });
+
+  it('lets a partner create a personal place that they own', async () => {
+    await assertSucceeds(setDoc(placeRef(dbFor(ALICE), 'p1'), place(ALICE, { scope: 'personal' })));
   });
 
   it('rejects non-members and unauthenticated users', async () => {
@@ -89,8 +101,10 @@ describe('creating places', () => {
     await assertFails(setDoc(placeRef(env.unauthenticatedContext().firestore(), 'x'), place(ALICE)));
   });
 
-  it('rejects forged ownership: createdBy must be the caller', async () => {
+  it('rejects forged ownership: createdBy and ownerUid must be the caller', async () => {
     await assertFails(setDoc(placeRef(dbFor(ALICE), 'x'), place(ALICE, { createdBy: BOB })));
+    await assertFails(setDoc(placeRef(dbFor(ALICE), 'y'), place(ALICE, { ownerUid: BOB })));
+    await assertFails(setDoc(placeRef(dbFor(ALICE), 'z'), place(ALICE, { scope: 'personal', ownerUid: BOB })));
   });
 
   it('rejects client-chosen timestamps for createdAt/updatedAt', async () => {
@@ -102,10 +116,14 @@ describe('creating places', () => {
   it('validates field types and limits', async () => {
     const db = dbFor(ALICE);
     const bad = [
+      { scope: 'friends' },
+      { scope: null },
+      { ownerUid: 5 },
       { name: '' },
       { name: 'x'.repeat(81) },
       { name: 42 },
       { category: 'spaceport' },
+      { category: 'museum' }, // an old category that no longer exists
       { category: null },
       { category: 7 },
       { area: 'x'.repeat(81) },
@@ -122,6 +140,11 @@ describe('creating places', () => {
       { rating: 2.5 },
       { rating: -1 },
       { rating: 6 },
+      { plannedOn: '2027-7-1' },
+      { plannedOn: '01/07/2027' },
+      { plannedOn: '2027-13-01' },
+      { plannedOn: Timestamp.now() },
+      { plannedOn: 20270701 },
       { visitedOn: '2027-7-1' },
       { visitedOn: '01/07/2027' },
       { visitedOn: '2027-13-01' },
@@ -139,10 +162,14 @@ describe('creating places', () => {
     await assertSucceeds(setDoc(placeRef(db, 'ok1'), place(ALICE, {
       name: 'x'.repeat(80), area: 'y'.repeat(80), address: 'a'.repeat(200), notes: 'z'.repeat(2000),
     })));
-    const categories = ['restaurant', 'cafe', 'park', 'museum', 'shopping', 'nightlife', 'viewpoint', 'stay', 'event', 'other'];
+    const categories = ['restaurant', 'cafe', 'attraction', 'park', 'beach', 'shopping', 'adventure', 'entertainment', 'other'];
     for (const category of categories) {
       await assertSucceeds(setDoc(placeRef(db, `c-${category}`), place(ALICE, { category })));
     }
+  });
+
+  it('accepts a planned date on a place still to visit', async () => {
+    await assertSucceeds(setDoc(placeRef(dbFor(ALICE), 'p1'), place(ALICE, { plannedOn: '2027-08-15' })));
   });
 
   it('accepts a visited place with a date and a rating, and a visited place with neither', async () => {
@@ -157,31 +184,53 @@ describe('creating places', () => {
     await assertFails(setDoc(placeRef(db, 'y'), place(ALICE, { status: 'want', rating: 3 })));
   });
 
+  it('rejects a visited place that still carries a planned date', async () => {
+    await assertFails(setDoc(placeRef(dbFor(ALICE), 'x'), place(ALICE, { status: 'visited', plannedOn: '2027-08-15' })));
+  });
+
   it('rejects a document missing a required field', async () => {
     const { favourite, ...without } = place(ALICE);
     await assertFails(setDoc(placeRef(dbFor(ALICE), 'x'), without));
     const { visitedOn, ...withoutDate } = place(ALICE);
     await assertFails(setDoc(placeRef(dbFor(ALICE), 'y'), withoutDate));
+    const { plannedOn, ...withoutPlanned } = place(ALICE);
+    await assertFails(setDoc(placeRef(dbFor(ALICE), 'z'), withoutPlanned));
+    const { scope, ...withoutScope } = place(ALICE);
+    await assertFails(setDoc(placeRef(dbFor(ALICE), 'w'), withoutScope));
   });
 });
 
 describe('reading places', () => {
   beforeEach(async () => {
-    await seed('p1', ALICE);
+    await seed('shared1', ALICE);
+    await seed('mine', ALICE, { scope: 'personal' });
   });
 
-  it('lets both partners read a place and list all places', async () => {
-    await assertSucceeds(getDoc(placeRef(dbFor(ALICE), 'p1')));
-    await assertSucceeds(getDoc(placeRef(dbFor(BOB), 'p1')));
-    const all = await assertSucceeds(getDocs(placesCol(dbFor(BOB))));
-    if (all.size !== 1) throw new Error(`expected 1 place, got ${all.size}`);
+  it('lets both partners read a shared place and list the shared places', async () => {
+    await assertSucceeds(getDoc(placeRef(dbFor(ALICE), 'shared1')));
+    await assertSucceeds(getDoc(placeRef(dbFor(BOB), 'shared1')));
+    const all = await assertSucceeds(getDocs(sharedQuery(dbFor(BOB))));
+    if (all.size !== 1) throw new Error(`expected 1 shared place, got ${all.size}`);
+  });
+
+  it('keeps a personal place private to its owner', async () => {
+    await assertSucceeds(getDoc(placeRef(dbFor(ALICE), 'mine')));
+    await assertFails(getDoc(placeRef(dbFor(BOB), 'mine')));
+    const mine = await assertSucceeds(getDocs(personalQuery(dbFor(ALICE), ALICE)));
+    if (mine.size !== 1) throw new Error(`expected 1 personal place, got ${mine.size}`);
+    await assertFails(getDocs(personalQuery(dbFor(BOB), ALICE)));
+  });
+
+  it('refuses an unfiltered list, because it could include the partner personal places', async () => {
+    await assertFails(getDocs(placesCol(dbFor(ALICE))));
+    await assertFails(getDocs(placesCol(dbFor(BOB))));
   });
 
   it('denies outsiders and signed-out users everything', async () => {
-    await assertFails(getDoc(placeRef(dbFor(CAROL), 'p1')));
-    await assertFails(getDocs(placesCol(dbFor(CAROL))));
-    await assertFails(getDoc(placeRef(env.unauthenticatedContext().firestore(), 'p1')));
-    await assertFails(getDocs(placesCol(env.unauthenticatedContext().firestore())));
+    await assertFails(getDoc(placeRef(dbFor(CAROL), 'shared1')));
+    await assertFails(getDocs(sharedQuery(dbFor(CAROL))));
+    await assertFails(getDoc(placeRef(env.unauthenticatedContext().firestore(), 'shared1')));
+    await assertFails(getDocs(sharedQuery(env.unauthenticatedContext().firestore())));
   });
 });
 
@@ -190,21 +239,22 @@ describe('updating places', () => {
     await seed('p1', ALICE);
   });
 
-  it('lets either partner edit any field the app edits', async () => {
+  it('lets either partner edit any field the app edits on a shared place', async () => {
     await assertSucceeds(updateDoc(placeRef(dbFor(BOB), 'p1'), {
       name: 'Green Door', category: 'restaurant', area: 'Harbour', address: '1 Pier Road',
-      notes: 'book ahead', favourite: true, updatedAt: serverTimestamp(),
+      notes: 'book ahead', favourite: true, plannedOn: '2027-08-15', updatedAt: serverTimestamp(),
     }));
   });
 
   it('lets a place be marked visited, rated, and put back to want-to-go', async () => {
     const db = dbFor(BOB);
+    await assertSucceeds(updateDoc(placeRef(db, 'p1'), { plannedOn: '2027-05-01', updatedAt: serverTimestamp() }));
     await assertSucceeds(updateDoc(placeRef(db, 'p1'), {
-      status: 'visited', visitedOn: '2027-05-04', updatedAt: serverTimestamp(),
+      status: 'visited', plannedOn: null, visitedOn: '2027-05-04', updatedAt: serverTimestamp(),
     }));
     await assertSucceeds(updateDoc(placeRef(db, 'p1'), { rating: 4, updatedAt: serverTimestamp() }));
     await assertSucceeds(updateDoc(placeRef(db, 'p1'), {
-      status: 'want', visitedOn: null, rating: 0, updatedAt: serverTimestamp(),
+      status: 'want', plannedOn: '2027-05-01', visitedOn: null, rating: 0, updatedAt: serverTimestamp(),
     }));
   });
 
@@ -216,9 +266,16 @@ describe('updating places', () => {
     await assertFails(updateDoc(placeRef(db, 'p2'), { status: 'want', updatedAt: serverTimestamp() }));
   });
 
-  it('keeps identity fields immutable', async () => {
+  it('rejects marking a place visited while it keeps its planned date', async () => {
+    await seed('p3', ALICE, { plannedOn: '2027-05-01' });
+    await assertFails(updateDoc(placeRef(dbFor(ALICE), 'p3'), {
+      status: 'visited', visitedOn: '2027-05-04', updatedAt: serverTimestamp(),
+    }));
+  });
+
+  it('keeps identity fields immutable, including scope and owner', async () => {
     const db = dbFor(ALICE);
-    for (const change of [{ createdBy: BOB }, { createdAt: serverTimestamp() }]) {
+    for (const change of [{ createdBy: BOB }, { createdAt: serverTimestamp() }, { scope: 'personal' }, { ownerUid: BOB }]) {
       await assertFails(updateDoc(placeRef(db, 'p1'), { ...change, updatedAt: serverTimestamp() }));
     }
   });
@@ -232,8 +289,15 @@ describe('updating places', () => {
   it('validates edited values and blocks non-members', async () => {
     await assertFails(updateDoc(placeRef(dbFor(ALICE), 'p1'), { name: '', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(placeRef(dbFor(ALICE), 'p1'), { category: 'nope', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(placeRef(dbFor(ALICE), 'p1'), { plannedOn: 'soon', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(placeRef(dbFor(ALICE), 'p1'), { extra: 1, updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(placeRef(dbFor(CAROL), 'p1'), { name: 'x', updatedAt: serverTimestamp() }));
+  });
+
+  it('lets only the owner edit a personal place', async () => {
+    await seed('mine', ALICE, { scope: 'personal' });
+    await assertSucceeds(updateDoc(placeRef(dbFor(ALICE), 'mine'), { favourite: true, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(placeRef(dbFor(BOB), 'mine'), { favourite: true, updatedAt: serverTimestamp() }));
   });
 
   it('fails (rather than re-creating) when editing a place that was already deleted', async () => {
@@ -245,10 +309,16 @@ describe('updating places', () => {
 describe('deleting places', () => {
   beforeEach(async () => {
     await seed('p1', ALICE);
+    await seed('mine', ALICE, { scope: 'personal' });
   });
 
-  it('lets either partner delete a place', async () => {
+  it('lets either partner delete a shared place', async () => {
     await assertSucceeds(deleteDoc(placeRef(dbFor(BOB), 'p1')));
+  });
+
+  it('lets only the owner delete a personal place', async () => {
+    await assertFails(deleteDoc(placeRef(dbFor(BOB), 'mine')));
+    await assertSucceeds(deleteDoc(placeRef(dbFor(ALICE), 'mine')));
   });
 
   it('denies non-members and signed-out users', async () => {

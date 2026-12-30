@@ -2,6 +2,7 @@ package com.twofold.app.feature.places
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,15 +15,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -65,10 +70,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
+import com.twofold.app.domain.model.AddedByFilter
+import com.twofold.app.domain.model.ItemScope
 import com.twofold.app.domain.model.Place
 import com.twofold.app.domain.model.PlaceCategory
+import com.twofold.app.domain.model.PlaceSort
 import com.twofold.app.domain.model.PlaceStats
 import com.twofold.app.domain.model.PlaceStatus
+import com.twofold.app.domain.model.ScopeFilter
 import com.twofold.app.feature.trips.formatTripDate
 import kotlinx.coroutines.launch
 
@@ -215,49 +224,90 @@ private fun Filters(state: PlacesUiState, viewModel: PlacesViewModel) {
                 ) { Text(stringResource(label)) }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            CategoryChip(
-                selected = state.filter.category,
-                options = state.categories,
+        val scopes = listOf(
+            ScopeFilter.ALL to R.string.filter_all,
+            ScopeFilter.SHARED to R.string.filter_shared,
+            ScopeFilter.MINE to R.string.filter_mine,
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            scopes.forEachIndexed { index, (value, label) ->
+                SegmentedButton(
+                    selected = state.filter.scope == value,
+                    onClick = { viewModel.setScope(value) },
+                    shape = SegmentedButtonDefaults.itemShape(index, scopes.size),
+                ) { Text(stringResource(label)) }
+            }
+        }
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val any = stringResource(R.string.places_filter_any)
+            // The chosen category stays selectable even if its last place was just deleted or moved elsewhere.
+            val shownCategories = (state.categories + listOfNotNull(state.filter.category)).distinct().sortedBy { it.ordinal }
+            val categoryOptions = listOf<Pair<PlaceCategory?, String>>(null to any) +
+                shownCategories.map { it to stringResource(it.labelRes()) }
+            MenuChip(
+                title = stringResource(R.string.places_filter_category),
+                active = state.filter.category != null,
+                valueLabel = state.filter.category?.let { stringResource(it.labelRes()) } ?: any,
+                options = categoryOptions,
                 onSelect = viewModel::setCategory,
+            )
+            val addedByOptions = AddedByFilter.entries.map { it to stringResource(it.labelRes()) }
+            MenuChip(
+                title = stringResource(R.string.places_filter_added_by),
+                active = state.filter.addedBy != AddedByFilter.ANYONE,
+                valueLabel = addedByOptions.first { it.first == state.filter.addedBy }.second,
+                options = addedByOptions,
+                onSelect = viewModel::setAddedBy,
             )
             FilterChip(
                 selected = state.filter.favouritesOnly,
                 onClick = { viewModel.setFavouritesOnly(!state.filter.favouritesOnly) },
                 label = { Text(stringResource(R.string.places_filter_favourites)) },
-                leadingIcon = {
-                    Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(18.dp))
-                },
+                leadingIcon = { Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            )
+            FilterChip(
+                selected = state.filter.plannedOnly,
+                onClick = { viewModel.setPlannedOnly(!state.filter.plannedOnly) },
+                label = { Text(stringResource(R.string.places_filter_planned)) },
+                leadingIcon = { Icon(Icons.Rounded.Event, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            )
+            val sortOptions = PlaceSort.entries.map { it to stringResource(it.labelRes()) }
+            MenuChip(
+                title = stringResource(R.string.places_sort_label),
+                active = state.filter.sort != PlaceSort.DEFAULT,
+                valueLabel = sortOptions.first { it.first == state.filter.sort }.second,
+                options = sortOptions,
+                onSelect = viewModel::setSort,
             )
         }
     }
 }
 
-/** A filter chip that opens a menu of the categories in use: "Any" or one of them. */
+/** A filter chip that opens a menu of [options] (value to label); [active] shows it is narrowing the list. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CategoryChip(
-    selected: PlaceCategory?,
-    options: List<PlaceCategory>,
-    onSelect: (PlaceCategory?) -> Unit,
+private fun <T> MenuChip(
+    title: String,
+    active: Boolean,
+    valueLabel: String,
+    options: List<Pair<T, String>>,
+    onSelect: (T) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val any = stringResource(R.string.places_filter_any)
-    val current = if (selected == null) any else stringResource(selected.labelRes())
     Box {
         FilterChip(
-            selected = selected != null,
+            selected = active,
             onClick = { expanded = true },
-            label = { Text(stringResource(R.string.places_filter_category) + ": " + current) },
+            label = { Text("$title: $valueLabel") },
             trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp)) },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text(any) }, onClick = { expanded = false; onSelect(null) })
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(option.labelRes())) },
-                    onClick = { expanded = false; onSelect(option) },
-                )
+            options.forEach { (value, label) ->
+                DropdownMenuItem(text = { Text(label) }, onClick = { expanded = false; onSelect(value) })
             }
         }
     }
@@ -296,7 +346,8 @@ private fun PlaceCard(
                             place.visitedOn?.let { stringResource(R.string.place_visited_on, it.formatTripDate()) }
                                 ?: stringResource(R.string.place_visited_no_date)
                         } else {
-                            stringResource(R.string.place_want_line)
+                            place.plannedOn?.let { stringResource(R.string.place_planned_for, it.formatTripDate()) }
+                                ?: stringResource(R.string.place_want_line)
                         },
                         style = MaterialTheme.typography.labelLarge,
                         color = if (visited) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary,
@@ -311,6 +362,14 @@ private fun PlaceCard(
                         Text(text = addedBy, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                Icon(
+                    imageVector = if (place.scope == ItemScope.SHARED) Icons.Rounded.Group else Icons.Rounded.Person,
+                    contentDescription = stringResource(
+                        if (place.scope == ItemScope.SHARED) R.string.place_scope_shared_label else R.string.place_scope_mine_label,
+                    ),
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.padding(top = 4.dp, end = 8.dp).size(20.dp),
+                )
                 if (place.pendingSync) {
                     Icon(
                         Icons.Rounded.CloudUpload,

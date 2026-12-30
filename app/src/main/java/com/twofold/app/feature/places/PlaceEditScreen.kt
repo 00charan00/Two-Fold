@@ -49,12 +49,17 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
+import com.twofold.app.domain.model.ItemScope
 import com.twofold.app.domain.model.PlaceCategory
 import com.twofold.app.domain.model.PlaceStatus
 import com.twofold.app.feature.trips.TripDatePickerDialog
 import com.twofold.app.feature.trips.formatTripDate
 import com.twofold.app.ui.components.ClickableField
 import com.twofold.app.ui.components.DropdownField
+import java.time.LocalDate
+
+/** Which date the picker is currently editing. */
+private enum class DateTarget { PLANNED, VISITED }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,7 +68,7 @@ fun PlaceEditScreen(
     viewModel: PlaceEditViewModel = hiltViewModel(),
 ) {
     val form by viewModel.state.collectAsStateWithLifecycle()
-    var pickingDate by rememberSaveable { mutableStateOf(false) }
+    var pickerTarget by rememberSaveable { mutableStateOf<DateTarget?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(form.finished) { if (form.finished) onClose() }
@@ -100,6 +105,23 @@ fun PlaceEditScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (form.isNew) {
+                val scopes = listOf(ItemScope.SHARED to R.string.scope_shared, ItemScope.PERSONAL to R.string.scope_mine)
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    scopes.forEachIndexed { index, (value, label) ->
+                        SegmentedButton(
+                            selected = form.scope == value,
+                            onClick = { viewModel.onScopeChange(value) },
+                            shape = SegmentedButtonDefaults.itemShape(index, scopes.size),
+                        ) { Text(stringResource(label)) }
+                    }
+                }
+                Text(
+                    text = stringResource(if (form.scope == ItemScope.SHARED) R.string.place_scope_shared_hint else R.string.place_scope_mine_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             OutlinedTextField(
                 value = form.name,
                 onValueChange = viewModel::onNameChange,
@@ -141,11 +163,25 @@ fun PlaceEditScreen(
                 }
             }
 
-            if (form.status == PlaceStatus.VISITED) {
+            if (form.status == PlaceStatus.WANT) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ClickableField(
+                        label = stringResource(R.string.place_field_planned_on),
+                        value = form.plannedOn?.formatTripDate().orEmpty(),
+                        onClick = { pickerTarget = DateTarget.PLANNED },
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (form.plannedOn != null) {
+                        TextButton(onClick = { viewModel.onPlannedOnChange(null) }) {
+                            Text(stringResource(R.string.place_planned_clear))
+                        }
+                    }
+                }
+            } else {
                 ClickableField(
                     label = stringResource(R.string.place_field_visited_on),
                     value = form.visitedOn?.formatTripDate().orEmpty(),
-                    onClick = { pickingDate = true },
+                    onClick = { pickerTarget = DateTarget.VISITED },
                 )
                 RatingPicker(rating = form.rating, onTap = viewModel::onRatingTap)
             }
@@ -161,7 +197,7 @@ fun PlaceEditScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                text = stringResource(R.string.place_hint_shared),
+                text = stringResource(R.string.place_hint_privacy),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -191,14 +227,15 @@ fun PlaceEditScreen(
         }
     }
 
-    if (pickingDate) {
+    pickerTarget?.let { target ->
+        val current = if (target == DateTarget.PLANNED) form.plannedOn else form.visitedOn
         TripDatePickerDialog(
-            initial = form.visitedOn ?: java.time.LocalDate.now(),
-            onPick = {
-                viewModel.onVisitedOnChange(it)
-                pickingDate = false
+            initial = current ?: LocalDate.now(),
+            onPick = { date ->
+                if (target == DateTarget.PLANNED) viewModel.onPlannedOnChange(date) else viewModel.onVisitedOnChange(date)
+                pickerTarget = null
             },
-            onDismiss = { pickingDate = false },
+            onDismiss = { pickerTarget = null },
         )
     }
 

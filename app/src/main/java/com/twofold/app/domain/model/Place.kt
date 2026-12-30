@@ -7,13 +7,12 @@ import java.time.LocalDate
 enum class PlaceCategory(val key: String) {
     RESTAURANT("restaurant"),
     CAFE("cafe"),
+    ATTRACTION("attraction"),
     PARK("park"),
-    MUSEUM("museum"),
+    BEACH("beach"),
     SHOPPING("shopping"),
-    NIGHTLIFE("nightlife"),
-    VIEWPOINT("viewpoint"),
-    STAY("stay"),
-    EVENT("event"),
+    ADVENTURE("adventure"),
+    ENTERTAINMENT("entertainment"),
     OTHER("other");
 
     companion object {
@@ -32,21 +31,25 @@ enum class PlaceStatus(val key: String) {
 }
 
 /**
- * A place the couple wants to go to or has been to. Places are always shared: both partners can see and edit them.
+ * A place the couple wants to go to or has been to. A place is either [ItemScope.SHARED] (both partners see and edit it)
+ * or [ItemScope.PERSONAL] (only [ownerUid] sees it); the scope is chosen when the place is added and never changes.
  * There are no photos and no map data: the name and the free-text [area] / [address] are enough for the phone's own
  * maps app to find it (see [PlaceLogic.mapsSearchText]).
  *
- * [visitedOn] is a calendar date (no time of day), and [rating] is 0 (not rated) to 5; both only mean something once
- * the place is [PlaceStatus.VISITED] and are always cleared while it is still [PlaceStatus.WANT].
+ * [plannedOn] and [visitedOn] are calendar dates (no time of day). A place still to visit may have a [plannedOn] date; a
+ * visited one has a [visitedOn] date and a [rating] of 0 (not rated) to 5. The fields that do not apply are always cleared.
  */
 data class Place(
     val id: String,
+    val scope: ItemScope,
+    val ownerUid: String,
     val name: String,
     val category: PlaceCategory,
     val area: String,
     val address: String,
     val notes: String,
     val status: PlaceStatus,
+    val plannedOn: LocalDate?,
     val visitedOn: LocalDate?,
     val rating: Int,
     val favourite: Boolean,
@@ -66,10 +69,14 @@ data class PlaceEdit(
     val address: String = "",
     val notes: String = "",
     val status: PlaceStatus = PlaceStatus.WANT,
+    val plannedOn: LocalDate? = null,
     val visitedOn: LocalDate? = null,
     val rating: Int = 0,
     val favourite: Boolean = false,
 )
+
+/** A new place: who can see it, and its content. */
+data class PlaceDraft(val scope: ItemScope, val edit: PlaceEdit)
 
 enum class PlaceValidationError {
     NameEmpty,
@@ -97,7 +104,10 @@ object PlaceValidation {
         else -> null
     }
 
-    /** Trims the text, and drops the visit date and rating of a place that has not been visited yet. */
+    /**
+     * Trims the text and keeps only what applies to the status: a place still to visit has no visit date and no rating;
+     * a visited place no longer has a planned date.
+     */
     fun normalize(edit: PlaceEdit): PlaceEdit {
         val trimmed = edit.copy(
             name = edit.name.trim(),
@@ -105,7 +115,10 @@ object PlaceValidation {
             address = edit.address.trim(),
             notes = edit.notes.trim(),
         )
-        return if (trimmed.status == PlaceStatus.WANT) trimmed.copy(visitedOn = null, rating = 0) else trimmed
+        return when (trimmed.status) {
+            PlaceStatus.WANT -> trimmed.copy(visitedOn = null, rating = 0)
+            PlaceStatus.VISITED -> trimmed.copy(plannedOn = null)
+        }
     }
 }
 
@@ -115,24 +128,49 @@ sealed class PlaceException(message: String) : Exception(message) {
     class Invalid(val error: PlaceValidationError) : PlaceException("Invalid place: $error")
 }
 
-/** What the list is narrowed down to. */
+/** Who added the place. */
+enum class AddedByFilter { ANYONE, ME, PARTNER }
+
+enum class PlaceSort {
+    /** Still-to-visit first (favourites, then soonest planned date), then visited (most recent first). */
+    DEFAULT,
+
+    /** Newest added first, whatever the status. */
+    RECENT,
+}
+
+/** What the list is narrowed down to, and how it is ordered. */
 data class PlaceFilter(
     val status: PlaceStatus? = null,
     val category: PlaceCategory? = null,
+    val scope: ScopeFilter = ScopeFilter.ALL,
+    val addedBy: AddedByFilter = AddedByFilter.ANYONE,
     val favouritesOnly: Boolean = false,
+    val plannedOnly: Boolean = false,
     val query: String = "",
+    val sort: PlaceSort = PlaceSort.DEFAULT,
 ) {
-    val isActive: Boolean get() = status != null || category != null || favouritesOnly || query.isNotBlank()
+    /** True when something narrows the list (the sort order alone does not). */
+    val isActive: Boolean
+        get() = status != null || category != null || scope != ScopeFilter.ALL || addedBy != AddedByFilter.ANYONE ||
+            favouritesOnly || plannedOnly || query.isNotBlank()
 }
 
 data class PlaceStats(val total: Int, val want: Int, val visited: Int, val favourites: Int)
 
-/** Pure functions about places. */
+/** Pure functions about places. `myUid` is the signed-in person, needed to tell "added by me" from "added by my partner". */
 object PlaceLogic {
-    fun matches(place: Place, filter: PlaceFilter): Boolean {
+    fun matches(place: Place, filter: PlaceFilter, myUid: String?): Boolean {
         if (filter.status != null && place.status != filter.status) return false
         if (filter.category != null && place.category != filter.category) return false
+        if (!filter.scope.matches(place.scope)) return false
+        when (filter.addedBy) {
+            AddedByFilter.ANYONE -> Unit
+            AddedByFilter.ME -> if (place.createdBy != myUid) return false
+            AddedByFilter.PARTNER -> if (place.createdBy == myUid) return false
+        }
         if (filter.favouritesOnly && !place.favourite) return false
+        if (filter.plannedOnly && place.plannedOn == null) return false
         val q = filter.query.trim()
         if (q.isNotEmpty()) {
             val hit = listOf(place.name, place.area, place.address, place.notes).any { it.contains(q, ignoreCase = true) }
@@ -142,22 +180,28 @@ object PlaceLogic {
     }
 
     /**
-     * Places still to go to come first, then the ones already visited. Within each group favourites lead; visited
-     * places then run most recent first (those with no known date last). Ties fall back to name, then id, so the
-     * order never jumps around.
+     * Default order: places still to visit first, then the ones already visited. Within each group favourites lead; places
+     * to visit then run soonest planned date first (unplanned last) and visited places most recent first (no known date
+     * last). Ties fall back to name, then id, so the order never jumps around.
      */
-    fun ordered(places: List<Place>): List<Place> {
-        val epoch = LocalDate.of(1970, 1, 1)
-        return places.sortedWith(
-            compareBy<Place> { it.status.ordinal }
-                .thenByDescending { it.favourite }
-                .thenByDescending { if (it.status == PlaceStatus.VISITED) it.visitedOn ?: epoch else epoch }
-                .thenBy { it.name.lowercase() }
-                .thenBy { it.id },
-        )
+    fun ordered(places: List<Place>, sort: PlaceSort = PlaceSort.DEFAULT): List<Place> = when (sort) {
+        PlaceSort.RECENT -> places.sortedWith(compareByDescending<Place> { it.createdAt }.thenBy { it.name.lowercase() }.thenBy { it.id })
+        PlaceSort.DEFAULT -> {
+            val epoch = LocalDate.of(1970, 1, 1)
+            val far = LocalDate.of(9999, 12, 31)
+            places.sortedWith(
+                compareBy<Place> { it.status.ordinal }
+                    .thenByDescending { it.favourite }
+                    .thenBy { if (it.status == PlaceStatus.WANT) it.plannedOn ?: far else far }
+                    .thenByDescending { if (it.status == PlaceStatus.VISITED) it.visitedOn ?: epoch else epoch }
+                    .thenBy { it.name.lowercase() }
+                    .thenBy { it.id },
+            )
+        }
     }
 
-    fun apply(places: List<Place>, filter: PlaceFilter): List<Place> = ordered(places.filter { matches(it, filter) })
+    fun apply(places: List<Place>, filter: PlaceFilter, myUid: String?): List<Place> =
+        ordered(places.filter { matches(it, filter, myUid) }, filter.sort)
 
     fun stats(places: List<Place>): PlaceStats = PlaceStats(
         total = places.size,
