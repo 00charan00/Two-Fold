@@ -118,7 +118,6 @@ class SubscriptionEditViewModel @Inject constructor(
 
     fun onNameChange(value: String) = edit { copy(name = value) }
     fun onAmountChange(value: String) = edit { copy(amountText = value) }
-    fun onCurrencyChange(value: String) = edit { copy(currency = value.filter { it.isLetter() }.take(3).uppercase()) }
     fun onFrequencyChange(value: BillingFrequency) = edit { copy(frequency = value) }
     fun onCustomEveryChange(value: String) = edit { copy(customEveryText = value.filter { it.isDigit() }.take(3)) }
     fun onCustomUnitChange(value: IntervalUnit) = edit { copy(customUnit = value) }

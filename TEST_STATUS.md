@@ -44,6 +44,9 @@ working on a phone".
 | Backup / Restore (B4) | n/a | yes (17 tests: file format, every entity round trip, restore planner rules) | yes | n/a | **partly (2026-12-31, 5554)**: Save a backup opened the system file picker and wrote a valid 4.8 KB JSON file with real data and no secrets. Restore **seen working**: a test file with 1 new and 1 existing trip showed "add 1, already here 1, skipped 0", confirming added it as "Added by you", it appeared on Home and in the trip list with no refused write, and it was deleted again. A bug found only on the phone (Android lists a class's fields in a different order from the JVM, which broke building records by position) was fixed by reading columns by name | **no** |
 
 ## Live test log
+### 2026-12-31: INR (step 1 of the master plan)
+Seen on 5554: the add-subscription form has no currency field, shows a rupee prefix and the calculated line reads "about ?1,23,456.50 a month and about ?14,81,478.00 a year" (lakh grouping). Unit tests cover the format (?1,23,456.50, ?1,00,00,000.00) and that every new record starts in INR. NOT seen: the trip budget dialog and expense form (code changed the same way). Old test data saved in USD (the Pondicherry budget and expense) still shows dollars, because changing a stored currency would silently change what the amounts mean.
+
 
 ### 2026-12-30: Watchlist on two emulators (5554 and 5556, same space, rules published)
 Seen working: tab opens; add a title (all fields, TV series type); it appears on the other phone as "Added by <name>" with the

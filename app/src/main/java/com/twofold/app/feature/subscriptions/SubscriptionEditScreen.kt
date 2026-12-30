@@ -49,6 +49,7 @@ import com.twofold.app.R
 import com.twofold.app.domain.model.BillingFrequency
 import com.twofold.app.domain.model.BillingInterval
 import com.twofold.app.domain.model.IntervalUnit
+import com.twofold.app.domain.model.Money
 import com.twofold.app.domain.model.SubscriptionCategory
 import com.twofold.app.domain.model.SubscriptionLogic
 import com.twofold.app.domain.model.SubscriptionStatus
@@ -107,23 +108,16 @@ fun SubscriptionEditScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = form.amountText,
-                    onValueChange = viewModel::onAmountChange,
-                    label = { Text(stringResource(R.string.subs_field_amount)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.weight(2f),
-                )
-                OutlinedTextField(
-                    value = form.currency,
-                    onValueChange = viewModel::onCurrencyChange,
-                    label = { Text(stringResource(R.string.subs_field_currency)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            // Rupees only: there is no currency to choose. A subscription saved earlier in another currency keeps it.
+            OutlinedTextField(
+                value = form.amountText,
+                onValueChange = viewModel::onAmountChange,
+                label = { Text(stringResource(R.string.subs_field_amount)) },
+                prefix = { Text(Money.symbolOf(form.currency)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             DropdownField(
                 label = stringResource(R.string.subs_field_frequency),

@@ -127,6 +127,26 @@ class ExpensesModelTest {
     }
 
     @Test
+    fun rupeesUseTheRupeeSignAndIndianGroupingWhateverThePhoneLanguageIs() {
+        // 1,23,456.50: the first group is three digits, the rest are two (lakh and crore style).
+        assertEquals("₹1,23,456.50", Money.format(12_345_650, "INR", Locale.US))
+        assertEquals("₹1,23,456.50", Money.format(12_345_650, "INR", Locale.FRANCE))
+        assertEquals("₹12.00", Money.format(1200, "INR", Locale.US))
+        assertEquals("₹1,00,00,000.00", Money.format(1_000_000_000, "INR", Locale.US))
+        assertEquals("₹", Money.symbolOf("INR"))
+        // Other currencies are unchanged.
+        assertTrue(Money.format(1250, "USD", Locale.US).startsWith("$"))
+    }
+
+    @Test
+    fun everyNewRecordStartsInRupeesWhateverThePhoneLocale() {
+        assertEquals("INR", Money.APP_CURRENCY)
+        assertEquals("INR", Money.suggestedCurrency(Locale.US))
+        assertEquals("INR", Money.suggestedCurrency(Locale.FRANCE))
+        assertEquals("INR", Money.suggestedCurrency(Locale.ROOT))
+    }
+
+    @Test
     fun currencyOf_suggestsTheLocalesCurrency_orNothing() {
         assertEquals("EUR", Money.currencyOf(Locale.FRANCE))
         assertEquals("USD", Money.currencyOf(Locale.US))

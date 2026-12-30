@@ -17,7 +17,7 @@ and including Subscriptions. Latest commit when this plan was written: `208ffc3`
 
 | Step | What | Rough size | User action | Status |
 |---|---|---|---|---|
-| 1 | **E3** INR (₹) everywhere, Indian digit grouping, currency picker removed (INR only unless the user says otherwise) | 4% | none | TODO |
+| 1 | **E3** INR (₹) everywhere, Indian digit grouping, currency picker removed (INR only unless the user says otherwise) | 4% | none | **DONE (build, 606 unit tests, lint; seen on 5554 in the subscription form)** |
 | 2 | **E1** "Just me" visible to both, editable by the creator only (reminders, bucket, places, watchlist); rules + tests rewritten | 12% | **publish rules** | TODO |
 | 3 | **E4** Home calendar, colour coded, every feature, legend + filters, card on Home opens full screen | 15% | none | TODO |
 | 4 | **E2** Deleting shared items needs both partners' approval (Room v15, rules in ~12 collections, "Ask to delete" + Approve/Decline, pending card on Home) | 25% | **publish rules** | TODO |

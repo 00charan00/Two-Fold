@@ -159,7 +159,6 @@ fun BudgetScreen(
     if (showBudgetDialog) {
         BudgetDialog(
             currency = state.currency,
-            currencyLocked = state.currencyLocked,
             budgetMinor = state.status.budgetMinor,
             onSave = { currency, minor ->
                 viewModel.saveBudget(currency, minor)
@@ -332,12 +331,11 @@ private fun ExpenseRow(expense: Expense, currency: String, paidByText: String, o
 @Composable
 private fun BudgetDialog(
     currency: String,
-    currencyLocked: Boolean,
     budgetMinor: Long?,
     onSave: (currency: String, budgetMinor: Long?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var code by rememberSaveable { mutableStateOf(currency) }
+    val code = currency
     var amountText by rememberSaveable { mutableStateOf(budgetMinor?.let { Money.toEditText(it, currency) }.orEmpty()) }
 
     val currencyOk = Money.isKnownCurrency(code)
@@ -360,26 +358,8 @@ private fun BudgetDialog(
         title = { Text(stringResource(R.string.budget_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = { code = it.uppercase().filter { c -> c in 'A'..'Z' }.take(3) },
-                    label = { Text(stringResource(R.string.budget_field_currency)) },
-                    enabled = !currencyLocked,
-                    isError = code.length == 3 && !currencyOk,
-                    supportingText = {
-                        Text(
-                            stringResource(
-                                when {
-                                    currencyLocked -> R.string.budget_currency_locked
-                                    code.length == 3 && !currencyOk -> R.string.budget_err_currency
-                                    else -> R.string.budget_currency_hint
-                                },
-                            ),
-                        )
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                // The app uses rupees only, so there is no currency to choose. A trip that already has expenses in another
+                // currency keeps it (its amounts would otherwise change meaning).
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },

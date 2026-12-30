@@ -34,8 +34,15 @@ object Money {
         null
     }
 
-    /** The currency to start with for a trip that has none yet: the phone's, or US dollars if it has none. */
-    fun suggestedCurrency(locale: Locale): String = currencyOf(locale) ?: "USD"
+    /** The one currency the app uses: Indian rupees. New budgets, expenses and subscriptions are always in it. */
+    const val APP_CURRENCY = "INR"
+
+    /** The currency every new record starts with. The phone's locale no longer matters: the app is rupees only. */
+    @Suppress("UNUSED_PARAMETER")
+    fun suggestedCurrency(locale: Locale): String = APP_CURRENCY
+
+    /** Indian number style (lakh and crore grouping, 1,23,456.50) is used for rupees whatever the phone's language is. */
+    private val INDIA: Locale = Locale.Builder().setLanguage("en").setRegion("IN").build()
 
     /**
      * Reads what a person typed ("12", "12.5", "12,50") as minor units, or null if it is not a plain amount.
@@ -57,10 +64,15 @@ object Money {
         return minor
     }
 
+    /** The symbol of [currencyCode] for a text box prefix: ₹ for rupees. */
+    fun symbolOf(currencyCode: String): String =
+        Currency.getInstance(currencyCode).getSymbol(if (currencyCode == APP_CURRENCY) INDIA else Locale.getDefault())
+
     /** An amount for display in the user's language and currency style, e.g. "€12.50". */
     fun format(minor: Long, currencyCode: String, locale: Locale): String {
         val currency = Currency.getInstance(currencyCode)
         val digits = currency.defaultFractionDigits.coerceAtLeast(0)
+        if (currencyCode == APP_CURRENCY) return formatRupees(minor, digits)
         val format = NumberFormat.getCurrencyInstance(locale).apply {
             this.currency = currency
             // setCurrency changes the symbol but NOT the decimals, which would otherwise stay those of the locale's
@@ -69,6 +81,23 @@ object Money {
             maximumFractionDigits = digits
         }
         return format.format(BigDecimal.valueOf(minor, digits))
+    }
+
+    /**
+     * Rupees the Indian way: ₹ then the last three digits grouped, and every two digits before that (₹1,23,456.50). Done by hand
+     * because the JVM's number formatter cannot do this grouping, so phone and tests would otherwise disagree.
+     */
+    private fun formatRupees(minor: Long, digits: Int): String {
+        val text = BigDecimal.valueOf(Math.abs(minor), digits).toPlainString()
+        val whole = text.substringBefore('.')
+        val fraction = if (text.contains('.')) "." + text.substringAfter('.') else ""
+        val grouped = if (whole.length <= 3) {
+            whole
+        } else {
+            val head = whole.dropLast(3)
+            head.reversed().chunked(2).joinToString(",").reversed() + "," + whole.takeLast(3)
+        }
+        return (if (minor < 0) "-" else "") + "₹" + grouped + fraction
     }
 
     /** An amount for an edit box: plain digits with a dot, e.g. "12.50" (no symbol, no grouping). */
