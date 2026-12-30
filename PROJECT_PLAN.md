@@ -1,0 +1,56 @@
+# Two Fold: the single master plan (done and to do, with weights)
+
+Saved 2026-12-31 (commit after `ea4fb06`). This is the one table to look at to see where the project stands. The weights are a
+rough estimate of effort that add up to 100%, not exact measurements. **Update the Status column in the same commit as any change.**
+Details of each requirement live in `SPEC_CHECKLIST.md` (what was asked), `TEST_STATUS.md` (what is proven on a phone),
+`CLAUDE.md` (where we stopped and how to work).
+
+"Done" means built, covered by the automatic tests and mostly seen working on an emulator. Item 21 is where the remaining older
+checks are proven on two emulators.
+
+| # | Item | Weight | Status |
+|---|---|---|---|
+| 1 | Foundation: sign-in, pairing, sync engine, rules, tests | 12% | Done |
+| 2 | Reminders, with alerts | 4% | Done |
+| 3 | Bucket list and wishlist | 3% | Done |
+| 4 | Travel planner (trips, itinerary, packing, budget) | 9% | Done |
+| 5 | Office schedule and leave | 8% | Done |
+| 6 | Places | 3% | Done |
+| 7 | Watchlist | 4% | Done |
+| 8 | Subscriptions (core) | 4% | Done |
+| 9 | Home dashboard | 3% | Done |
+| 10 | Backup and restore (`BACKUP_FORMAT.md`) | 3% | Done |
+| 11 | Docs, rules tests and unit tests so far | 4% | Done |
+| 12 | E3: INR (₹) everywhere, Indian digit grouping, no currency picker | 1% | Done |
+| 13 | E1: "Just me" visible to both, only the owner can change it | 3% | Done |
+| | **Done so far** | **61%** | |
+| 14 | **E4: Home calendar**, colour coded, every feature, legend + filters, card on Home opens full screen; shared dates rose, mine blush, partner's lavender | 5% | **NEXT** |
+| 15 | **E2: deleting a shared item needs both partners' approval** (Room v15, rules in ~12 collections, "Ask to delete" + Approve/Decline, pending card on Home) | 8% | To do, **user publishes rules** |
+| 16 | **B2b: subscription renewal reminders** (local, configurable days before, per-phone setting) | 1% | To do |
+| 17 | **R1 romantic look:** rose / blush / gold on warm cream, plum dark mode, rounder cards, gentle heading font, heart icons, splash screen, time-of-day colour wash on the Home header | 2% | To do |
+| 18 | **R2 warm words and delight:** loving wording and empty states, celebration moments (confetti, "Well done, together!"), soft animations, gentle haptic taps | 2% | To do |
+| 19 | **R3 Together since + Important dates:** anniversary counter on Home; anniversaries, birthdays, custom dates with countdowns on Home and calendar, local reminder | 3% | To do, **user publishes rules** |
+| 20 | **R4 love notes:** a short private note to the partner shown as a card on their Home | 1% | To do, **user publishes rules** |
+| 21 | **Older live checks** on both emulators: Travel itinerary end time/reorder + template editing; Office filters, casual/custom leave, notifications, partner alerts; Places ratings/favourites/filters; Watchlist sorts, genre/language filters, search; Reminders + Bucket two-phone; Subscriptions sync two-phone; Home + Backup two-phone; reboot / time-zone / offline | 6% | To do |
+| 22 | **Group C final polish:** WorkManager + DataStore, pagination, ViewModel/UI/Room tests, dark theme + accessibility pass, themed icon, README/ARCHITECTURE refresh | 9% | To do |
+| 23 | **E5: Sync button** ("Sync now": retry pending writes, refresh listeners), then a last full check of everything | 2% | **Last, do not forget** |
+| | **Still to do** | **39%** | |
+
+## Order to follow
+
+14 → 15 → 16 → 17 → 18 → 19 → 20 → 21 → 22 → 23.
+
+## Rules for the work
+
+- The user is a beginner: explain simply, step by step.
+- Test on emulators 5554 (Sharu) and 5556 (testc1) without asking; one command at a time per emulator.
+- Commit and push after each step with no co-author lines; record results in `TEST_STATUS.md` in the same commit.
+- Hard constraints never change: Firebase Spark only, no images stored, no paid services, no calendar integration, no analytics.
+- After items 15, 19 and 20 tell the user to republish `firestore.rules` (Firebase console, Firestore, Rules, Publish).
+
+## Assumptions the user may still change
+
+- Partner's "Just me" reminders never ring on your phone, only the owner's.
+- INR only: no per-trip or per-subscription currency choice (old USD test data still shows dollars).
+- The calendar is a card on Home that opens a full screen, not a new bottom tab.
+- Ideas not chosen from the romantic menu: 4 themed launcher icon (it is in item 22 anyway), 8, 9, 13-15, 17-20.

@@ -30,6 +30,8 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 ## Status
 
 ### Where we stopped (read this first)
+- **SINGLE MASTER PLAN: read `PROJECT_PLAN.md` first.** One table with every item, its weight in % and its status (61% done, 39% to do; next is item 14,
+  the Home calendar). Update it in every commit.
 - **ROMANTIC TOUCH added to the plan (before the old live checks): R1 look (ideas 1,2,3,6,22), R2 warm words + delight (7,10,5,21), R3 Together-since + Important
   dates (11,12), R4 Love notes (16); calendar colour coding (23) goes into step 3.** Details in the MASTER PLAN table in `SPEC_CHECKLIST.md`. Not selected: 4, 8, 9,
   13-15, 17-20. Constraints still apply: no images stored, Spark only, no analytics.
