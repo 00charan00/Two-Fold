@@ -9,6 +9,14 @@ import com.twofold.app.data.bucket.BucketRemote
 import com.twofold.app.data.bucket.BucketRepositoryImpl
 import com.twofold.app.data.bucket.FirestoreBucketRemote
 import com.twofold.app.data.bucket.FirestoreBucketSync
+import com.twofold.app.data.expenses.BudgetRemote
+import com.twofold.app.data.expenses.BudgetRepositoryImpl
+import com.twofold.app.data.expenses.ExpenseRemote
+import com.twofold.app.data.expenses.ExpenseRepositoryImpl
+import com.twofold.app.data.expenses.FirestoreBudgetRemote
+import com.twofold.app.data.expenses.FirestoreBudgetSync
+import com.twofold.app.data.expenses.FirestoreExpenseRemote
+import com.twofold.app.data.expenses.FirestoreExpenseSync
 import com.twofold.app.data.itinerary.FirestoreItineraryRemote
 import com.twofold.app.data.itinerary.FirestoreItinerarySync
 import com.twofold.app.data.itinerary.ItineraryRemote
@@ -33,7 +41,9 @@ import com.twofold.app.data.trips.TripRemote
 import com.twofold.app.data.trips.TripRepositoryImpl
 import com.twofold.app.domain.repository.AuthRepository
 import com.twofold.app.domain.repository.BucketRepository
+import com.twofold.app.domain.repository.BudgetRepository
 import com.twofold.app.domain.repository.CoupleRepository
+import com.twofold.app.domain.repository.ExpenseRepository
 import com.twofold.app.domain.repository.ItineraryRepository
 import com.twofold.app.domain.repository.PackingRepository
 import com.twofold.app.domain.repository.PackingTemplateRepository
@@ -136,6 +146,38 @@ abstract class RepositoryModule {
     @Binds
     @IntoSet
     abstract fun bindPackingCascade(impl: PackingRepositoryImpl): TripCascade
+
+    @Binds
+    @Singleton
+    abstract fun bindExpenseRepository(impl: ExpenseRepositoryImpl): ExpenseRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindExpenseRemote(impl: FirestoreExpenseRemote): ExpenseRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindExpenseSync(impl: FirestoreExpenseSync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindExpenseCascade(impl: ExpenseRepositoryImpl): TripCascade
+
+    @Binds
+    @Singleton
+    abstract fun bindBudgetRepository(impl: BudgetRepositoryImpl): BudgetRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBudgetRemote(impl: FirestoreBudgetRemote): BudgetRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindBudgetSync(impl: FirestoreBudgetSync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindBudgetCascade(impl: BudgetRepositoryImpl): TripCascade
 
     // Everything a trip owns registers a cascade here so deleting a trip deletes it too.
     @Binds

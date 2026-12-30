@@ -57,7 +57,7 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    `core/sync/RemoteWrite.kt` (`snapshotFlow`, `retryWithBackoff`, `WriteTracker`); shared form widgets in
    `ui/components/FormFields.kt` (`ClickableField`, `DropdownField`). New modules use `ItemScope`/`ScopeFilter`
    (`domain/model/Scope.kt`); reminders still use their older identical `ReminderScope`.
-8. **Quality:** 245 JVM unit tests, 123 rules tests, build + lint clean at last run. Docs written for all of the above.
+8. **Quality:** 293 JVM unit tests, 147 rules tests, build + lint clean at last run. Docs written for all of the above.
 9. **Module 3 Travel Planner, stage 1 (Trips): done and verified live on the emulator.** Trips are **shared only** (no
    `scope`; the user was told this and did not object). Model/validation/status/ordering in `domain/model/Trip.kt`
    (`TripLogic`, date-only `LocalDate`, max 366 days enforced in the app only), Room v3 table `trips` with migration
@@ -94,9 +94,19 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    "uncheck everything" for reusing a list, ViewModel tests, a second-device check.
 
 ### Next (in order)
-- Module 3 Travel Planner, last stage: 4 budget + expenses (per-trip budget, expenses as integer minor units with who
-  paid and a simple "who owes whom" balance; register a `TripCascade`). Same recipe as stages 2 and 3: domain + tests,
-  Room migration (v6), sync via `mirrorCollection`, rules + tests, UI; user re-publishes rules after the rules change.
+- Module 3 Travel Planner, last stage: **4 budget + expenses: data layer done and committed** (domain `Expenses.kt`:
+  `Money` parse/format/minor units, `Expense`, `TripBudget`, `ExpenseLogic` totals/budget status/`balanceFor`; Room v6
+  + migration 5->6 checked against `6.json`; `expenses` and `tripBudgets` collections (the budget doc id IS the trip id,
+  currency locked once the trip has expenses); `ExpenseRepositoryImpl` and `BudgetRepositoryImpl` are both
+  `TripCascade`s; rules + 24 emulator tests; 48 unit tests). Bug caught by a test: `NumberFormat.setCurrency` does not
+  change the decimals, so `Money.format` sets them explicitly (yen must not show ".00"). NOT yet live: the user must
+  publish the rules, then build the UI: a "Budget & expenses" card on the trip page ("Spent X of Y"), a screen with
+  budget status + progress, a who-owes-whom card (`ExpenseLogic.balanceFor(me, expenses)`; names from
+  `MemberDirectory.names`, partner = the other uid), "Set budget & currency" dialog (currency code field defaulting to
+  `Money.currencyOf(locale)`, locked with an explanation once expenses exist), expense list, and an add/edit expense
+  screen (title, amount via `Money.parse`, paid by You/partner, split equally/not shared, category, date, delete);
+  then verify on the emulator. Not planned: recording settle-up payments, multi-currency, editing the currency after
+  expenses exist.
 - Module 4 Office Schedule & Leave (manual only; weekly patterns, exceptions, holidays, leave, combined calendar,
   shared free-day detection, reminders).
 - Module 5 Places, Module 6 Watchlist (+ random picker), Module 7 Subscriptions (cost maths, renewal reminders).

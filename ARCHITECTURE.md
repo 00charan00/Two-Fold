@@ -85,7 +85,9 @@ can be forgotten:
 - Per-module code lives in `domain/` (model, validation, queries, repository interface), `data/<module>/` (mapping,
   remote, sync, repository) and `feature/<module>/` (ViewModels and screens).
 
-The database is versioned with explicit migrations in `data/local/Migrations.kt` (v1 reminders, v2 + bucket_items, v3 + trips, v4 + itinerary_items, v5 + packing_items + packing_templates).
+The database is versioned with explicit migrations in `data/local/Migrations.kt` (v1 reminders, v2 + bucket_items, v3 + trips, v4 + itinerary_items, v5 + packing_items + packing_templates, v6 + expenses + trip_budgets).
+Money is always an integer number of minor units (`domain/model/Expenses.kt`, `Money`); there is no floating point
+anywhere in the money code.
 Every "always shared" collection (trips, itinerary, packing, templates) syncs through the one generic
 `core/sync/mirrorCollection` helper; modules with a personal/shared split (reminders, bucket) keep their own listeners.
 Data a trip owns registers a `TripCascade` (Hilt `@IntoSet`); `TripRepositoryImpl` runs every cascade before deleting

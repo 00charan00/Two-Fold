@@ -427,6 +427,87 @@ service cloud.firestore {
 
         allow delete: if isMember(coupleId);
       }
+
+      // ------------------------------------------------------------ expenses
+      //
+      // Money spent on a trip. Always shared: both partners read, create, edit and delete; nobody else. Amounts are
+      // whole minor units (cents) as integers, never floating point. `paidBy` must be one of the two members.
+      // Stored flat with a `tripId` (must exist on create, immutable afterwards). `date` is a date-only string.
+
+      match /expenses/{expenseId} {
+        function validExpense(d) {
+          return d.keys().hasOnly([
+              'tripId', 'title', 'amountMinor', 'paidBy', 'split', 'category', 'date', 'createdBy', 'createdAt',
+              'updatedAt'
+            ])
+            && d.keys().hasAll([
+              'tripId', 'title', 'amountMinor', 'paidBy', 'split', 'category', 'date', 'createdBy', 'createdAt',
+              'updatedAt'
+            ])
+            && d.tripId is string && d.tripId.size() >= 1 && d.tripId.size() <= 100
+            && d.title is string && d.title.size() >= 1 && d.title.size() <= 80
+            && d.amountMinor is int && d.amountMinor >= 1 && d.amountMinor <= 99999999999
+            && d.paidBy is string && d.paidBy in get(couplePath(coupleId)).data.memberIds
+            && d.split in ['equal', 'none']
+            && d.category in ['food', 'transport', 'stay', 'activities', 'shopping', 'other']
+            && d.date is string
+            && d.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && d.createdBy is string;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validExpense(request.resource.data)
+          && exists(/databases/$(database)/documents/couples/$(coupleId)/trips/$(request.resource.data.tripId))
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        // Identity fields are immutable; updatedAt is always the server time.
+        allow update: if isMember(coupleId)
+          && validExpense(request.resource.data)
+          && request.resource.data.tripId == resource.data.tripId
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId);
+      }
+
+      // ------------------------------------------------------------ trip budgets
+      //
+      // A trip's currency and optional budget. One document per trip, whose id IS the trip's id, so a trip has at most
+      // one. Always shared. `currency` is a three-letter upper-case code (that it is a real ISO code, and that it is not
+      // changed once the trip has expenses, is checked by the app). `budgetMinor` is whole minor units or null.
+
+      match /tripBudgets/{tripId} {
+        function validTripBudget(d) {
+          return d.keys().hasOnly(['currency', 'budgetMinor', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['currency', 'budgetMinor', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.currency is string && d.currency.matches('[A-Z]{3}')
+            && (d.budgetMinor == null
+                || (d.budgetMinor is int && d.budgetMinor >= 1 && d.budgetMinor <= 99999999999))
+            && d.createdBy is string;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validTripBudget(request.resource.data)
+          && exists(/databases/$(database)/documents/couples/$(coupleId)/trips/$(tripId))
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId)
+          && validTripBudget(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId);
+      }
     }
 
     // ------------------------------------------------------------------ invites

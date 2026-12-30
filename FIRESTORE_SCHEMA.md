@@ -1,6 +1,6 @@
 # Two Fold — Firestore schema
 
-Status: covers **authentication, pairing, reminders, the bucket list, trips, trip itineraries and packing lists**. Module collections are added as each module is built.
+Status: covers **authentication, pairing, reminders, the bucket list, trips, itineraries, packing lists and trip budgets and expenses**. Module collections are added as each module is built.
 Paths are defined once in `core/firestore/FirestorePaths.kt`. All timestamps are Firestore server timestamps (UTC).
 
 ## `users/{uid}`
@@ -172,6 +172,43 @@ A reusable packing list ("Beach weekend"). Always shared. Document ID: a client-
 The items are one text, not a list, because Firestore rules cannot look inside a list. The rules therefore limit the
 total size (100 items of 80 characters plus line breaks is 8099 characters); that every item is non-empty, at most 80
 characters and not a repeat, and that there are at most 100, is enforced by the app only.
+
+## `couples/{coupleId}/expenses/{expenseId}`
+
+Money spent on a trip. Always shared. Document ID: a client-generated UUID.
+
+| Field | Type | Notes |
+|---|---|---|
+| `tripId` | string | the trip this belongs to; must exist on create; immutable |
+| `title` | string | 1-80 characters |
+| `amountMinor` | **int** | whole minor units (cents), 1 to 99,999,999,999; never a float. How many decimals the currency has (euro 2, yen 0) comes from the trip's currency |
+| `paidBy` | string | uid of the partner who paid; **must be one of the couple's two members** (checked by the rules) |
+| `split` | string | `equal` (shared: counts towards who owes whom) or `none` (the payer's own spending) |
+| `category` | string | `food`, `transport`, `stay`, `activities`, `shopping` or `other` |
+| `date` | string | **date-only** `YYYY-MM-DD` |
+| `createdBy` | string | creator's uid; immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+Access: any member reads, creates, edits and deletes; nobody else. One whole-collection listener. **Who owes whom**
+(computed in the app, never stored): for each `equal` expense the partner who did not pay owes half, rounded down
+(`amountMinor / 2`), so an odd cent stays with the payer; `none` expenses are ignored.
+
+## `couples/{coupleId}/tripBudgets/{tripId}`
+
+A trip's currency and optional budget. **The document id is the trip's id**, so a trip has at most one. Always shared.
+
+| Field | Type | Notes |
+|---|---|---|
+| `currency` | string | three upper-case letters (ISO 4217), e.g. `EUR` |
+| `budgetMinor` | int \| null | the most the couple wants to spend, in minor units (1 to 99,999,999,999), or `null` for no budget |
+| `createdBy` | string | uid; immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+The trip must exist on create. The first save is a create, later saves are updates of only the changed fields. That the
+code is a real ISO currency, and that the currency is not changed once the trip has expenses, are enforced by the app
+only (the rules cannot look up other documents' counts).
 
 ## Indexes
 

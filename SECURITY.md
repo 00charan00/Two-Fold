@@ -70,6 +70,14 @@ validated, `createdBy`/`createdAt` immutable (and `tripId` for items, which must
 server's time. Covered by `rules-tests/tests/packing.test.js`. Rules cannot inspect list contents, so a template's items
 are one text whose total size is limited by the rules; the per-item checks are app-side and not a security boundary.
 
+**Expenses and trip budgets** (`expenses`, `tripBudgets`) follow the same model: members only, every field validated
+(amounts must be integers from 1 to 99,999,999,999, never floats; `split` and `category` from fixed lists; date-only
+dates), `createdBy`/`createdAt` immutable (and `tripId` for expenses, which must exist on create), `updatedAt` the
+server's time. `paidBy` must be one of the couple's two members, checked against `memberIds` by the rules, so a payer
+cannot be forged. A trip has at most one budget record because its document id is the trip's id. Covered by
+`rules-tests/tests/expenses.test.js`. Not enforced by the rules (app-side only, not security boundaries): that the
+currency is a real ISO code and that it cannot change once a trip has expenses.
+
 ## Android components and permissions
 
 - Permissions requested: `ACCESS_NETWORK_STATE` (online/offline indicator), `POST_NOTIFICATIONS` (reminders),

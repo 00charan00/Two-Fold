@@ -7,10 +7,12 @@ import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.ALL_MIGRATIONS
 import com.twofold.app.data.local.BucketItemDao
+import com.twofold.app.data.local.ExpenseDao
 import com.twofold.app.data.local.ItineraryItemDao
 import com.twofold.app.data.local.PackingItemDao
 import com.twofold.app.data.local.PackingTemplateDao
 import com.twofold.app.data.local.ReminderDao
+import com.twofold.app.data.local.TripBudgetDao
 import com.twofold.app.data.local.TripDao
 import com.twofold.app.data.local.TwoFoldDatabase
 import dagger.Module
@@ -67,6 +69,12 @@ object AppModule {
     fun providePackingItemDao(db: TwoFoldDatabase): PackingItemDao = db.packingItemDao()
 
     @Provides
+    fun provideExpenseDao(db: TwoFoldDatabase): ExpenseDao = db.expenseDao()
+
+    @Provides
+    fun provideTripBudgetDao(db: TwoFoldDatabase): TripBudgetDao = db.tripBudgetDao()
+
+    @Provides
     fun providePackingTemplateDao(db: TwoFoldDatabase): PackingTemplateDao = db.packingTemplateDao()
 
     @Provides
@@ -78,6 +86,16 @@ object AppModule {
     @Provides
     @IntoSet
     fun provideBucketPendingSource(dao: BucketItemDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideExpensePendingSource(dao: ExpenseDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideBudgetPendingSource(dao: TripBudgetDao): PendingChangeSource =
         PendingChangeSource { dao.observePendingCount() }
 
     @Provides
