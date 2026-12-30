@@ -1,0 +1,92 @@
+# Two Fold backup format (version 1)
+
+The More tab can save the couple's data to one JSON file and bring it back later. The file is plain, readable JSON on
+purpose, so it stays useful without this app. The code is in `app/src/main/java/com/twofold/app/data/backup/`.
+
+## How the file is made and chosen
+
+- Saving and restoring use the Storage Access Framework (the system file picker), so the app asks for **no storage
+  permission** and can only touch the file the person picks.
+- The file is **not encrypted**. Anyone who has it can read it. The More tab says so next to the buttons.
+- A backup is made from this phone's local database. That database holds exactly what the signed-in person may see: all
+  shared records, their own private ("just me") records, and the office schedule and leave of both partners (which both
+  can read). The other partner's private records are never on this phone, so they are never in the file.
+- Settings are **not included**: the notification switches and times are stored per phone, and the invite code is
+  deliberately never saved.
+- The device-only "waiting to sync" flag (`pendingSync`) is not exported.
+
+## Layout
+
+```json
+{
+  "format": "twofold-backup",
+  "schemaVersion": 1,
+  "createdAt": "2026-12-31T10:00:00Z",
+  "appVersion": "1.0",
+  "coupleId": "<the couple space id>",
+  "exportedBy": { "uid": "<uid>", "displayName": "Sharu" },
+  "counts": { "trips": 1, "reminders": 3 },
+  "tables": {
+    "trips": [ { "id": "...", "coupleId": "...", "name": "...", "...": "..." } ],
+    "reminders": [ ... ]
+  }
+}
+```
+
+- `format` must be `twofold-backup`. `schemaVersion` is a whole number. `counts` is informational.
+- Each key under `tables` is the name of a local table; its value is a list of records, one JSON object per record whose
+  keys are the column names of that table (see `app/schemas/.../<version>.json`, which is exported by Room, and
+  `FIRESTORE_SCHEMA.md` for what the fields mean).
+- Values are only text, whole numbers, true/false or null. Money is whole minor units (cents), never a fraction.
+  Dates without a time of day are `YYYY-MM-DD` text. Moments in time are epoch milliseconds (`...Ms` columns).
+- Tables in version 1, in the order they are restored (a record's parent comes before it): `trips`, `reminders`,
+  `bucket_items`, `places`, `watch_items`, `subscriptions`, `holidays`, `packing_templates`, `itinerary_items`,
+  `packing_items`, `expenses`, `trip_budgets`, `office_patterns`, `office_exceptions`, `leaves`.
+- A table that is missing from the file is treated as empty, and a table the app does not know is ignored (so a file from
+  a future version still restores what this version understands, unless its `schemaVersion` is newer; see below).
+
+## Versions and migration
+
+`BackupCodec.CURRENT_VERSION` is the version this build writes. A file with a **newer** version is refused with a clear
+message ("update the app"), because this build cannot know what changed. A file with an **older** version is passed through
+`BackupCodec.migrate`, where each future format change adds one step so old backups keep restoring. There is only version 1
+so far, so that step does nothing yet. Every change to the format must bump the version and add its migration step plus a
+test.
+
+## What restore does (and never does)
+
+Restore **only adds**. It never overwrites and never deletes.
+
+1. The person picks a file. The app reads it (at most 20 MB, read in pieces) and checks it: it must be valid JSON, have
+   `format` `twofold-backup`, a supported `schemaVersion`, a `tables` object of lists of records, and the same `coupleId` as
+   the space this phone is signed into (a backup from another couple space is refused).
+2. The app works out, record by record, what would happen, and shows it **before changing anything**: for each kind of
+   record how many would be added, how many are already here, and how many are skipped, with the reasons.
+3. Only after the person taps "Add N records" are the missing records written.
+
+For each record:
+
+| Situation | Result |
+|---|---|
+| The id is not on this phone | **Added** |
+| The id is already on this phone | **Already here**: kept exactly as it is, never overwritten |
+| The same id appears twice in the file | the first is used, the repeat is skipped |
+| A required field is missing, empty or of the wrong kind | skipped as **damaged**; the first few are listed with the field name |
+| A private ("just me") record that belongs to the other partner | skipped (they restore their own) |
+| The other partner's usual week, one-day changes or leave | skipped (only that person can restore them) |
+| A trip's itinerary, packing item, expense or budget whose trip is neither on the phone nor in the file | skipped |
+| An expense or subscription that names a payer who is not one of the two partners | skipped |
+
+Because restoring the same file twice finds every record "already here", it is safe to repeat.
+
+Added records are written to Firestore like any other save (so they reach the partner's phone and obey the security
+rules). The server only accepts records created by the signed-in person, so every restored record is **created as the
+person restoring** ("Added by you") and shows the day of the restore as its creation time. The original creator and
+creation time are not kept. Restoring N records uses N Firestore writes of the free daily allowance (20,000 on the Spark plan).
+
+## Limits
+
+- Edits and deletions made after a backup are not undone by a restore; records deleted since are simply added back if
+  they are missing.
+- Restoring into a different couple space (for example after the space was recreated) is not supported yet.
+- No encryption, no automatic or scheduled backups, no cloud storage: a backup exists only where the person saves the file.

@@ -760,6 +760,62 @@
     <string name="watch_err_rating">The rating must be between 0 and 5 stars.</string>
     <string name="watch_err_not_found">That title can&#8217;t be found any more. Your partner may have deleted it.</string>
 
+    <!-- Backup and restore -->
+    <string name="backup_title">Backup and restore</string>
+    <string name="backup_intro">Save a copy of your shared data and your own private items to a file you choose. You can bring it back later, for example on a new phone.</string>
+    <string name="backup_privacy">The file is not encrypted. Anyone who gets it can read it, so keep it somewhere private. Notification switches are set on each phone and are not part of the backup.</string>
+    <string name="backup_export">Save a backup</string>
+    <string name="backup_restore">Restore from a backup</string>
+    <string name="backup_working">Working…</string>
+    <string name="backup_saved">Backup saved: %d records.</string>
+    <string name="backup_restored">Restore started: %d records are being added. Wait until the bar at the top says all changes are synced.</string>
+    <string name="backup_nothing">Nothing to restore: this backup has no records.</string>
+    <string name="backup_plan_title">Restore from this backup?</string>
+    <string name="backup_plan_from">Made on %1$s by %2$s.</string>
+    <string name="backup_plan_rules">Nothing is overwritten or deleted. Records that are already here stay exactly as they are, and only missing ones are added. Records that come back are added as created by you, and show today as the day they were added.</string>
+    <string name="backup_plan_line">%1$s: add %2$d, already here %3$d, skipped %4$d</string>
+    <string name="backup_plan_total">In total: add %1$d, already here %2$d, skipped %3$d.</string>
+    <string name="backup_plan_skipped_title">Skipped, and why:</string>
+    <string name="backup_plan_problems_title">Damaged records (the first few):</string>
+    <plurals name="backup_plan_confirm">
+        <item quantity="one">Add %d record</item>
+        <item quantity="other">Add %d records</item>
+    </plurals>
+    <plurals name="backup_plan_quota">
+        <item quantity="one">This uses %d write of the free daily allowance.</item>
+        <item quantity="other">This uses %d writes of the free daily allowance.</item>
+    </plurals>
+    <string name="backup_skip_other_private">private items of your partner (they restore their own)</string>
+    <string name="backup_skip_other_schedule">your partner\'s work schedule and leave (they restore their own)</string>
+    <string name="backup_skip_parent">items whose trip is not in the app or the backup</string>
+    <string name="backup_skip_person">items that name someone who is not one of you</string>
+    <string name="backup_skip_unreadable">damaged records</string>
+    <string name="backup_skip_duplicate">records that appear twice in the file</string>
+    <string name="backup_err_not_json">That file cannot be read as a backup (it is not valid JSON).</string>
+    <string name="backup_err_not_backup">That file is not a Two Fold backup.</string>
+    <string name="backup_err_too_new">This backup was made by a newer version of the app. Update the app and try again.</string>
+    <string name="backup_err_unsupported">This backup format is not supported.</string>
+    <string name="backup_err_too_large">That file is too large to be a backup.</string>
+    <string name="backup_err_malformed">The backup file is damaged: %s</string>
+    <string name="backup_err_wrong_space">This backup belongs to a different couple space, so it cannot be restored here.</string>
+    <string name="backup_err_no_space">Your couple space is not ready yet. Please try again.</string>
+    <string name="backup_err_io">The file could not be read or written. Please try again.</string>
+    <string name="backup_table_trips">Trips</string>
+    <string name="backup_table_reminders">Reminders</string>
+    <string name="backup_table_bucket_items">Bucket list and wishlist</string>
+    <string name="backup_table_places">Places</string>
+    <string name="backup_table_watch_items">Watchlist</string>
+    <string name="backup_table_subscriptions">Subscriptions</string>
+    <string name="backup_table_holidays">Holidays</string>
+    <string name="backup_table_packing_templates">Packing templates</string>
+    <string name="backup_table_itinerary_items">Itinerary</string>
+    <string name="backup_table_packing_items">Packing items</string>
+    <string name="backup_table_expenses">Expenses</string>
+    <string name="backup_table_trip_budgets">Trip budgets</string>
+    <string name="backup_table_office_patterns">Usual work week</string>
+    <string name="backup_table_office_exceptions">One-day schedule changes</string>
+    <string name="backup_table_leaves">Leave</string>
+
     <!-- Home dashboard -->
     <string name="home_greeting_morning">Good morning</string>
     <string name="home_greeting_afternoon">Good afternoon</string>

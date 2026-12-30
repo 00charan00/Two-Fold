@@ -26,7 +26,7 @@ import com.twofold.app.R
 import com.twofold.app.domain.model.SessionState
 
 /**
- * "More" tab. Currently holds the account section; Subscriptions, Settings and Backup land here in later phases.
+ * "More" tab: the account section and backup / restore.
  */
 @Composable
 fun MoreScreen(session: SessionState.Paired, onSignOut: () -> Unit, modifier: Modifier = Modifier) {
@@ -58,6 +58,7 @@ fun MoreScreen(session: SessionState.Paired, onSignOut: () -> Unit, modifier: Mo
                 OutlinedButton(onClick = { confirmSignOut = true }) { Text(stringResource(R.string.common_sign_out)) }
             }
         }
+        BackupSection()
     }
 
     if (confirmSignOut) {
