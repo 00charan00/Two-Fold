@@ -32,10 +32,32 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 ### Where we stopped (read this first)
 - **READ `TEST_STATUS.md`**: it says, per area, what is rules-tested, unit-tested, migration-checked, seen live on one phone,
   or seen on two phones. Keep it updated in every commit. Almost everything after Module 4 stage 3 has NOT been seen on a device.
-- **Group B is underway (the user gave the go-ahead).** B1 **Watchlist (Module 6) is built** (Room v13, `watchItems`, 248 rules
-  tests, 40 new unit tests, build + lint pass, NOT seen on a device, **rules not yet published**: the user must publish
-  `firestore.rules` again). Next: B2 Subscriptions (Module 7), B3 Home dashboard + activity log, B4 Backup/Restore, then Group C.
-  Code for the watchlist: `domain/model/Watch.kt`, `data/watch/`, `feature/watch/`, nested graph `WatchRoutes` in `TwoFoldApp.kt`.
+- **SESSION HANDOFF (latest, read this block first).** Last commit `a832899`. The user has PUBLISHED the latest `firestore.rules`
+  (Watchlist block, missing-doc delete fix). 249 rules tests pass; build, lint and all unit tests pass.
+  - **Developed:** Foundation, Auth/pairing, Modules 1-5 (Reminders, Bucket list, Travel, Office, Places incl. Group A gap fixes and
+    the Places map link), and **Module 6 Watchlist (B1, Room v13)**.
+  - **Live-tested on two emulators (5554 + 5556, 2026-12-30):** Watchlist (add, edit, rating/review, status change + Undo, filters,
+    random picker, "Just me" privacy, two-phone sync, delete), Places (add with map link, Open in Maps launches Google Maps, mark
+    visited + Undo, two-phone sync, partner delete), Office month/week/agenda views. Room v12->v13 install-over-existing-data worked.
+  - **Still NOT live-tested (do these first next session, one emulator, one command at a time):** Travel Group A additions (trip
+    status, itinerary end time + reorder, packing categories, expense notes + breakdown, template editing, uncheck all), Office
+    filters/casual+custom leave/all notifications/partner-change alerts, Places ratings/favourites/filters/planned date,
+    Watchlist sorts (A-Z, history), genre/language/platform filters, search, Undo; Reminders/Bucket two-phone; reboot/time-zone
+    alarms; offline-then-reconnect; dark theme; accessibility. Full table in `TEST_STATUS.md`.
+  - **Still to DEVELOP (in order):** B2 Subscriptions (Module 7: shared only, amount in minor units + currency per subscription,
+    frequencies weekly/monthly/quarterly/half-yearly/yearly/custom, statuses active/paused/cancelled/expired, billing day anchor so
+    month-end does not drift, mark renewed, upcoming renewals, overview monthly/yearly/by payer per currency, then B2b renewal
+    reminders via `data/notifications/` with a per-phone setting); B3 Home dashboard (8 sections, activity log, no whole-collection
+    fetches); B4 Backup/Restore (SAF, versioned JSON, validation, `BACKUP_FORMAT.md`); Group C (WorkManager/DataStore use, pagination,
+    ViewModel/UI/Room tests, dark theme + accessibility pass, README/ARCHITECTURE refresh, themed icon).
+  - **Test-tooling lessons (important):** drive the emulator with `uiautomator dump` + tap by label (see TEST_STATUS.md); a soft
+    keyboard IS shown, so fixed coordinates break; use TAB (`input keyevent 61`) to move between text fields (but not in the multi-line
+    Address field, it inserts a tab); NEVER run several background scripts against one emulator at once (taps/typing interleave and
+    scramble forms); pull screenshots with `adb shell screencap` + `adb pull` (PowerShell `>` corrupts PNGs); the red "A change was
+    refused ... Tap to dismiss" banner persists until tapped and can fool a wait-for-synced loop; never load `.ps1` files (script
+    execution is disabled by policy, do not bypass it), put helper functions inline in the command.
+- **Group B code map:** watchlist = `domain/model/Watch.kt`, `data/watch/`, `feature/watch/`, nested graph `WatchRoutes` in
+  `TwoFoldApp.kt`; new module = copy this pattern (see the checklist below).
 - **Group A of the spec gap plan is built (see `SPEC_CHECKLIST.md`)**: Places gaps (Room v9), Travel gaps (v10: trip statuses,
   itinerary end time + reorder, packing categories, expense notes + breakdown, template editing, uncheck all), Office gaps
   (v11: casual + custom leave, week + agenda views, filters, holiday reminders, partner-change alerts). Rules tests: 224;
