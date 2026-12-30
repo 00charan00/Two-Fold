@@ -312,6 +312,54 @@ service cloud.firestore {
 
         allow delete: if isMember(coupleId);
       }
+
+      // ------------------------------------------------------------ itinerary items
+      //
+      // The day-by-day plan of a trip. Always shared (both partners read, create, edit, delete; nobody else).
+      // Stored flat under the couple with a `tripId`, so the app needs one listener. `date` is a date-only string
+      // and `time` a wall-clock `HH:mm` string or null (an all-day item), so neither can shift with the time zone.
+      // A new item must point at a trip that exists; `tripId` can never change afterwards. That the date lies
+      // inside the trip's dates is checked in the app only (the trip's dates may be edited later, and the app keeps
+      // such items visible instead of failing the partner's unrelated edits).
+
+      match /itineraryItems/{itemId} {
+        function validItineraryItem(d) {
+          return d.keys().hasOnly([
+              'tripId', 'date', 'time', 'title', 'place', 'notes', 'createdBy', 'createdAt', 'updatedAt'
+            ])
+            && d.keys().hasAll([
+              'tripId', 'date', 'time', 'title', 'place', 'notes', 'createdBy', 'createdAt', 'updatedAt'
+            ])
+            && d.tripId is string && d.tripId.size() >= 1 && d.tripId.size() <= 100
+            && d.date is string
+            && d.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && (d.time == null
+                || (d.time is string && d.time.matches('([01][0-9]|2[0-3]):[0-5][0-9]')))
+            && d.title is string && d.title.size() >= 1 && d.title.size() <= 120
+            && d.place is string && d.place.size() <= 120
+            && d.notes is string && d.notes.size() <= 1000
+            && d.createdBy is string;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validItineraryItem(request.resource.data)
+          && exists(/databases/$(database)/documents/couples/$(coupleId)/trips/$(request.resource.data.tripId))
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        // Identity fields are immutable; updatedAt is always the server time.
+        allow update: if isMember(coupleId)
+          && validItineraryItem(request.resource.data)
+          && request.resource.data.tripId == resource.data.tripId
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId);
+      }
     }
 
     // ------------------------------------------------------------------ invites

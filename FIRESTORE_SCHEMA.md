@@ -1,6 +1,6 @@
 # Two Fold — Firestore schema
 
-Status: covers **authentication, pairing, reminders, the bucket list and trips**. Module collections are added as each module is built.
+Status: covers **authentication, pairing, reminders, the bucket list, trips and trip itineraries**. Module collections are added as each module is built.
 Paths are defined once in `core/firestore/FirestorePaths.kt`. All timestamps are Firestore server timestamps (UTC).
 
 ## `users/{uid}`
@@ -101,8 +101,29 @@ Trips the couple is planning (Travel Planner). Always shared. Document ID: a cli
 Access: any member of the couple may read, create, edit and delete any trip; non-members and signed-out users
 nothing. There is no `scope`: trips are never personal, so the app listens to the whole collection with one query.
 The 366-day maximum length and "is this a real calendar day" (no 30 February) are enforced in the app only; the
-rules cannot do date arithmetic. Later stages add per-trip subcollections (itinerary, packing, expenses); deleting a
-trip will need to delete those too, because Firestore does not cascade.
+rules cannot do date arithmetic. Everything a trip owns (itinerary now; packing and expenses later) is stored flat
+under the couple with a `tripId`, and the app deletes it together with the trip (`TripCascade`), because Firestore
+does not cascade deletes.
+
+## `couples/{coupleId}/itineraryItems/{itemId}`
+
+The day-by-day plan of a trip ("Dinner at 8pm", "Visit the castle"). Always shared. Document ID: a client-generated UUID.
+
+| Field | Type | Notes |
+|---|---|---|
+| `tripId` | string | the trip this belongs to; must exist on create; immutable |
+| `date` | string | **date-only** `YYYY-MM-DD`, month `01`-`12`, day `01`-`31` |
+| `time` | string \| null | **wall-clock** `HH:mm` (`00:00`-`23:59`, no seconds, no zone), or `null` for an all-day item |
+| `title` | string | 1-120 characters |
+| `place` | string | 0-120 characters |
+| `notes` | string | 0-1000 characters |
+| `createdBy` | string | creator's uid; immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+Access: any member may read, create, edit and delete; non-members and signed-out users nothing. One whole-collection
+listener, no filters. That `date` is one of the trip's days is checked in the app only: the trip's dates can be edited
+later, and the app then shows items that fall outside the trip in their own group instead of dropping them.
 
 ## `invites/{code}`
 

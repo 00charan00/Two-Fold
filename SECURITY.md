@@ -60,6 +60,11 @@ can read, create, edit and delete and no one else can. Every field is validated 
 immutable and `updatedAt` must be the server's time. Covered by `rules-tests/tests/trips.test.js`. Limits the rules
 cannot express (366-day maximum, real calendar days) are checked in the app and are not a security boundary.
 
+**Itinerary items** (`couples/{id}/itineraryItems`) follow the same model: members only, every field validated (date-only
+`YYYY-MM-DD`, wall-clock `HH:mm` or null, length limits), `createdBy`/`createdAt`/`tripId` immutable, `updatedAt` the
+server's time. A new item must reference a trip that exists (`exists()` in the rules). Covered by
+`rules-tests/tests/itinerary.test.js`. "The date is inside the trip" is an app-side check, not a security boundary.
+
 ## Android components and permissions
 
 - Permissions requested: `ACCESS_NETWORK_STATE` (online/offline indicator), `POST_NOTIFICATIONS` (reminders),

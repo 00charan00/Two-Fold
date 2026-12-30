@@ -37,4 +37,19 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+/** v3 -> v4: adds the `itinerary_items` table (travel planner itinerary). Existing tables are untouched. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `itinerary_items` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, " +
+                "`tripId` TEXT NOT NULL, `date` TEXT NOT NULL, `time` TEXT, `title` TEXT NOT NULL, " +
+                "`place` TEXT NOT NULL, `notes` TEXT NOT NULL, `createdBy` TEXT NOT NULL, " +
+                "`createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, `pendingSync` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_itinerary_items_coupleId` ON `itinerary_items` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_itinerary_items_tripId` ON `itinerary_items` (`tripId`)")
+    }
+}
+
+val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)

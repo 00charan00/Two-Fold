@@ -24,6 +24,7 @@ import javax.inject.Singleton
  * Offline-first trips, same contract as reminders and the bucket list: every write updates Room at once with
  * `pendingSync = true` and hands the same change to Firestore (queued durably, retried); only the sync listener
  * clears `pendingSync`, once the server confirms. Edits send only changed fields; a no-op edit writes nothing.
+ * Deleting a trip first lets every [TripCascade] delete the data the trip owns (itinerary, ...).
  */
 @Singleton
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -33,6 +34,7 @@ class TripRepositoryImpl @Inject constructor(
     private val holder: ActiveSpaceHolder,
     private val tracker: WriteTracker,
     private val clock: Clock,
+    private val cascades: Set<@JvmSuppressWildcards TripCascade>,
 ) : TripRepository {
 
     override fun observeAll(): Flow<List<Trip>> = holder.space.flatMapLatest { space ->
@@ -89,6 +91,7 @@ class TripRepositoryImpl @Inject constructor(
     override suspend fun delete(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(TripException.NoActiveSpace())
         dao.get(id) ?: return Result.failure(TripException.NotFound())
+        cascades.forEach { it.deleteForTrip(space, id) }
         dao.delete(id)
         tracker.track(remote.delete(space, id))
         return Result.success(Unit)

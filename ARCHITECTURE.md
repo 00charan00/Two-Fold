@@ -85,7 +85,10 @@ can be forgotten:
 - Per-module code lives in `domain/` (model, validation, queries, repository interface), `data/<module>/` (mapping,
   remote, sync, repository) and `feature/<module>/` (ViewModels and screens).
 
-The database is versioned with explicit migrations in `data/local/Migrations.kt` (v1 reminders, v2 + bucket_items, v3 + trips).
+The database is versioned with explicit migrations in `data/local/Migrations.kt` (v1 reminders, v2 + bucket_items, v3 + trips, v4 + itinerary_items).
+Data a trip owns registers a `TripCascade` (Hilt `@IntoSet`); `TripRepositoryImpl` runs every cascade before deleting
+the trip, because Firestore does not delete sub-data and Room has no foreign key to `trips` (sync can deliver a child
+before its parent).
 Each migration's SQL is copied from the exported schema so Room's validation passes, and existing rows are kept.
 
 ## Dependency injection

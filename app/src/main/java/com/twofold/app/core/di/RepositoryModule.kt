@@ -9,6 +9,10 @@ import com.twofold.app.data.bucket.BucketRemote
 import com.twofold.app.data.bucket.BucketRepositoryImpl
 import com.twofold.app.data.bucket.FirestoreBucketRemote
 import com.twofold.app.data.bucket.FirestoreBucketSync
+import com.twofold.app.data.itinerary.FirestoreItineraryRemote
+import com.twofold.app.data.itinerary.FirestoreItinerarySync
+import com.twofold.app.data.itinerary.ItineraryRemote
+import com.twofold.app.data.itinerary.ItineraryRepositoryImpl
 import com.twofold.app.data.reminders.FirestoreReminderRemote
 import com.twofold.app.data.reminders.FirestoreReminderSync
 import com.twofold.app.data.reminders.ReminderRemote
@@ -16,11 +20,13 @@ import com.twofold.app.data.reminders.ReminderRepositoryImpl
 import com.twofold.app.data.session.DefaultSessionRepository
 import com.twofold.app.data.trips.FirestoreTripRemote
 import com.twofold.app.data.trips.FirestoreTripSync
+import com.twofold.app.data.trips.TripCascade
 import com.twofold.app.data.trips.TripRemote
 import com.twofold.app.data.trips.TripRepositoryImpl
 import com.twofold.app.domain.repository.AuthRepository
 import com.twofold.app.domain.repository.BucketRepository
 import com.twofold.app.domain.repository.CoupleRepository
+import com.twofold.app.domain.repository.ItineraryRepository
 import com.twofold.app.domain.repository.ReminderRepository
 import com.twofold.app.domain.repository.SessionRepository
 import com.twofold.app.domain.repository.TripRepository
@@ -80,6 +86,23 @@ abstract class RepositoryModule {
     @Binds
     @IntoSet
     abstract fun bindTripSync(impl: FirestoreTripSync): SyncModule
+
+    @Binds
+    @Singleton
+    abstract fun bindItineraryRepository(impl: ItineraryRepositoryImpl): ItineraryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindItineraryRemote(impl: FirestoreItineraryRemote): ItineraryRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindItinerarySync(impl: FirestoreItinerarySync): SyncModule
+
+    // Everything a trip owns registers a cascade here so deleting a trip deletes it too.
+    @Binds
+    @IntoSet
+    abstract fun bindItineraryCascade(impl: ItineraryRepositoryImpl): TripCascade
 
     // Each synchronised collection registers itself here; SyncCoordinator runs every module in this set.
     @Binds

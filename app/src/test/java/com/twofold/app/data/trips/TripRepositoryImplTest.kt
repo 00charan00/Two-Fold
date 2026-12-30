@@ -77,8 +77,12 @@ class TripRepositoryImplTest {
     private val reporter = FakeReporter()
     private val holder = ActiveSpaceHolder().also { it.set(ActiveSpace("couple1", "alice")) }
 
+    /** Records the trips a cascade was asked to clean up, and whether the trip still existed at that moment. */
+    private val cascadeCalls = mutableListOf<Pair<String, Boolean>>()
+    private val cascade = TripCascade { _, tripId -> cascadeCalls += tripId to (dao.get(tripId) != null) }
+
     private fun TestScope.repo(zone: ZoneId = ZoneId.of("UTC")) = TripRepositoryImpl(
-        dao, remote, holder, WriteTracker(reporter, backgroundScope), Clock.fixed(now, zone),
+        dao, remote, holder, WriteTracker(reporter, backgroundScope), Clock.fixed(now, zone), setOf(cascade),
     )
 
     private fun edit(
@@ -170,6 +174,21 @@ class TripRepositoryImplTest {
         repo.delete(id).getOrThrow()
         assertTrue(dao.rows.value.isEmpty())
         assertEquals(listOf(id), remote.deletes)
+    }
+
+    @Test
+    fun delete_letsEveryCascadeCleanUpFirst_whileTheTripStillExists() = runTest {
+        val repo = repo()
+        val id = repo.create(edit()).getOrThrow()
+        repo.delete(id).getOrThrow()
+        assertEquals(listOf(id to true), cascadeCalls)
+        assertTrue(dao.rows.value.isEmpty())
+    }
+
+    @Test
+    fun delete_ofUnknownId_runsNoCascade() = runTest {
+        repo().delete("missing")
+        assertTrue(cascadeCalls.isEmpty())
     }
 
     @Test

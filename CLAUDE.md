@@ -70,8 +70,11 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    will NOT cascade to later subcollections (itinerary/packing/expenses) — stage 2+ must delete those too.
 
 ### Next (in order)
-- Module 3 Travel Planner, remaining stages: 2 itinerary (day-by-day items per trip, subcollection, delete with the
-  trip), 3 packing lists + templates, 4 budget + expenses (integer minor units, who paid). Each stage: domain + tests,
+- Module 3 Travel Planner, remaining stages: **2 itinerary: data layer done (domain, Room v4 + migration 3->4, sync,
+  repository, `TripCascade` hook, rules + 17 emulator tests, 37 unit tests); NOT yet live: the user must publish the
+  new rules, then build the UI (trip detail screen with a section per day, add/edit item form with date + optional
+  time pickers, items outside the trip dates shown in their own group; tapping a trip should open this detail with an
+  "Edit trip" action instead of going straight to the edit form) and verify on the emulator**, 3 packing lists + templates, 4 budget + expenses (integer minor units, who paid). Each stage: domain + tests,
   Room migration, sync, rules + tests, UI; user re-publishes rules after each rules change.
 - Module 4 Office Schedule & Leave (manual only; weekly patterns, exceptions, holidays, leave, combined calendar,
   shared free-day detection, reminders).
