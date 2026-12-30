@@ -26,13 +26,13 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 ## Status
 
 ### Where we stopped (read this first)
-- **Last commit pushed: `67a9e76`** (Module 4 stage 3 screens). Everything below is committed; nothing is half-done in the tree.
+- **Last commit: `930fdc1`** (Module 4 stage 4 notifications; committed locally, push may still be pending - check `git status` / `git log origin/main`). Nothing is half-done in the tree.
 - **User action pending:** re-publish `firestore.rules` in the Firebase console (it changed in `67a9e76`: members may delete a
   missing `officeExceptions`/`leaves` doc). The user said they will do this. Until then the earlier published version
   works for everything except that edge case.
 - **Module 4 Office Schedule & Leave:** stage 1 domain, stage 2 data layer + rules, stage 3 screens = DONE (items 13-14).
-  **NOT done: stage 4 reminders** ("leave starts tomorrow", optional morning office/home reminder, via
-  `data/notifications/`) and the **two-phone live check** of Module 4 (partner's row, free days together with real
+  **Stage 4 notifications = BUILT (item 15), NOT yet seen live on a device.** Still to do: that live check and the
+  **two-phone live check** of Module 4 (partner's row, free days together with real
   data, edit holiday/leave, deleting while the other phone is open).
 - Latest checks: 337 unit tests, 174 rules tests, build + lint clean. Live on one emulator only for Module 4.
 - Test setup: two real test accounts in the user's Firebase project (display names "Sharu" = main emulator, "testc1" =
@@ -162,11 +162,25 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    stage 4 reminders (e.g. "leave starts tomorrow", optional morning office/home reminder) through
    `data/notifications/`, then a live check on two emulators (see item 14 for what stage 3 covered).
 
+15. **Module 4, stage 4 (notifications): built, unit-tested (24 planner tests), build + lint clean; NOT yet verified on a device**
+   (the shell tool hung while two emulators ran, so the live check was not done). Pure logic in
+   `domain/OfficeReminders.kt` (`OfficeReminderPlanner`: "leave starts tomorrow" at 18:00 the evening before, skipped for
+   leave created after that time, started leave or the partner's; optional morning note at a chosen time on OFFICE/HOME
+   days only, 3 h grace, includes the partner's status; also returns the next wake-up or a 30-day horizon).
+   `data/notifications/`: `OfficeAlarmScheduler` (ONE self-chaining alarm, request code 7001), `OfficeAlarmReceiver`,
+   `OfficeNotifier` (channel `office_schedule`), `OfficeReminderStore` (per-phone switches + time, remembered me/partner
+   identity for cold starts, shown-markers pruned after 60 days), `OfficeNotificationCoordinator` (re-plans on data,
+   switch or identity change; started in `TwoFoldApplication`); `RescheduleReceiver` also re-plans after boot/time
+   change. UI: "Notifications" button on the Office screen opens `OfficeNotificationsDialog` (two switches, morning time
+   picker, reuses `ReminderPermissionsCard`). Switches are device-local, not synced. Live check to do: turn on the morning
+   note with a time 2 min ahead on a working day and see it arrive in the background; add leave starting tomorrow
+   (created before 18:00) and set the clock/wait for 18:00; `adb shell dumpsys alarm | findstr twofold` should show one office alarm.
+
 ### Next (in order)
 - Module 3 Travel Planner is complete (see item 12). Optional follow-ups: edit a template, "uncheck everything",
   settle-up payments, ViewModel/UI tests, a second-device check of everything in Module 3.
-- Module 4 Office Schedule & Leave: stage 4 (reminders) and a two-device check remain, see items 13-14. Manual only,
-  no calendar integration.
+- Module 4 Office Schedule & Leave: live check of the stage 4 notifications (item 15) and a two-device check remain,
+  see items 13-15. Manual only, no calendar integration.
 - Module 5 Places, Module 6 Watchlist (+ random picker), Module 7 Subscriptions (cost maths, renewal reminders).
 - **Home dashboard** (currently a placeholder tab) driven by real data, no whole-collection fetches.
 - **Backup/Restore** (SAF, versioned JSON, validation, write `BACKUP_FORMAT.md`), More tab Settings.
