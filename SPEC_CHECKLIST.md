@@ -11,6 +11,24 @@ without losing correctness.
 Stack in the spec: Kotlin, Compose, Material 3, MVVM, Coroutines/Flow, Hilt, Navigation Compose, **DataStore**, Room,
 **WorkManager** where appropriate, Firebase Auth + Firestore.
 
+## MASTER PLAN (agreed 2026-12-31): do in this order, commit + push after each step, update TEST_STATUS.md each time
+State at this point: Group A done, B1-B4 done (Watchlist, Subscriptions core, Home dashboard, Backup/Restore), all rules published up to
+and including Subscriptions. Latest commit when this plan was written: `208ffc3`.
+
+| Step | What | Rough size | User action | Status |
+|---|---|---|---|---|
+| 1 | **E3** INR (₹) everywhere, Indian digit grouping, currency picker removed (INR only unless the user says otherwise) | 4% | none | TODO |
+| 2 | **E1** "Just me" visible to both, editable by the creator only (reminders, bucket, places, watchlist); rules + tests rewritten | 12% | **publish rules** | TODO |
+| 3 | **E4** Home calendar, colour coded, every feature, legend + filters, card on Home opens full screen | 15% | none | TODO |
+| 4 | **E2** Deleting shared items needs both partners' approval (Room v15, rules in ~12 collections, "Ask to delete" + Approve/Decline, pending card on Home) | 25% | **publish rules** | TODO |
+| 5 | **B2b** Subscription renewal reminders (local, configurable days before, per-phone setting via `data/notifications/`) | 4% | none | TODO |
+| 6 | **Old live checks** on two emulators: Travel itinerary end time/reorder + template editing; Office filters, casual/custom leave, notifications, partner alerts; Places ratings/favourites/filters; Watchlist sorts, genre/language filters, search; Reminders + Bucket two-phone; Subscriptions sync two-phone; Home + Backup two-phone; reboot/time-zone/offline | 15% | none | TODO |
+| 7 | **Group C** WorkManager + DataStore, pagination, ViewModel/UI/Room tests, dark theme + accessibility pass, themed icon, README/ARCHITECTURE refresh | 20% | none | TODO |
+| 8 | **E5** Sync button ("Sync now"), then a final full check | 5% | none | TODO (last, do not forget) |
+
+User's rules for the work: beginner, explain simply; emulators 5554 + 5556 may be tested without asking (one command at a time per
+emulator); commit + push after each step with no co-author lines; user publishes `firestore.rules` by hand when told.
+
 ## ENHANCEMENTS requested 2026-12-31 (E1-E5) — TODO, none started
 These CHANGE earlier decisions (privacy model, delete rules, currency), so they touch finished modules. Do them after the
 Subscriptions renewal reminders (B2b) and before the Group C polish.

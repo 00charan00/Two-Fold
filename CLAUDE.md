@@ -30,6 +30,11 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 ## Status
 
 ### Where we stopped (read this first)
+- **LATEST (2026-12-31): built since the handoff below: B1 Watchlist, B2 Subscriptions core (Room v14), B3 Home dashboard, B4 Backup/Restore
+  (see `BACKUP_FORMAT.md`). All rules are published. NEXT = the MASTER PLAN at the top of `SPEC_CHECKLIST.md` (8 steps: INR, visible Just me,
+  Home calendar, approved deletes, renewal reminders, old live checks, Group C polish, Sync button). Start at step 1.**
+  Lesson: Android lists a class's fields in a different order from the JVM, so never build entities by field position; BACKUP uses explicit
+  typed builders by column name.
 - **READ `TEST_STATUS.md`**: it says, per area, what is rules-tested, unit-tested, migration-checked, seen live on one phone,
   or seen on two phones. Keep it updated in every commit. Almost everything after Module 4 stage 3 has NOT been seen on a device.
 - **SESSION HANDOFF (latest, read this block first).** Last commit `a832899`. The user has PUBLISHED the latest `firestore.rules`
