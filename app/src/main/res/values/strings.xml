@@ -136,7 +136,7 @@
     <string name="scope_shared">Shared</string>
     <string name="scope_mine">Just me</string>
     <string name="scope_shared_hint">Both of you can see and edit this reminder.</string>
-    <string name="scope_mine_hint">Only you can see this reminder.</string>
+    <string name="scope_mine_hint">Your partner can see this reminder, but only you can change it, and only you get its alert.</string>
 
     <!-- Reminder form -->
     <string name="reminder_new">New reminder</string>
@@ -221,7 +221,7 @@
     <string name="bucket_no_target">No date</string>
     <string name="bucket_clear_target">Remove target date</string>
     <string name="bucket_scope_shared_hint">A goal for both of you. You can both see and edit it.</string>
-    <string name="bucket_scope_mine_hint">Only you can see this one.</string>
+    <string name="bucket_scope_mine_hint">Your partner can see this one, but only you can change it.</string>
     <string name="bucket_delete_title">Delete this item?</string>
     <string name="bucket_delete_body">This can\'t be undone. If it is shared, it is deleted for both of you.</string>
     <string name="bucket_err_title_empty">Give the item a title.</string>
@@ -666,7 +666,7 @@
     <string name="place_field_planned_on">Planned visit (optional)</string>
     <string name="place_planned_clear">Clear</string>
     <string name="place_scope_shared_hint">For both of you. You can both see and edit it.</string>
-    <string name="place_scope_mine_hint">Only you can see this one.</string>
+    <string name="place_scope_mine_hint">Your partner can see this one, but only you can change it.</string>
     <string name="place_field_rating">Your rating</string>
     <string name="place_rating_star">%1$d stars</string>
     <string name="place_rating_star_one">1 star</string>
@@ -674,7 +674,7 @@
     <string name="place_field_favourite">Favourite</string>
     <string name="place_hint_privacy">Nothing is sent anywhere. &#8220;Open in Maps&#8221; only hands the name and address to your phone&#8217;s maps app when you tap it.</string>
     <string name="place_scope_shared_label">Shared place</string>
-    <string name="place_scope_mine_label">Only you can see this place</string>
+    <string name="place_scope_mine_label">Just me place: only you can change it</string>
     <string name="place_delete_title">Delete this place?</string>
     <string name="place_delete_body">It is removed for both of you and cannot be undone.</string>
     <string name="place_err_name_empty">Give the place a name.</string>
@@ -720,7 +720,7 @@
     <string name="watch_added_by_you">Added by you</string>
     <string name="watch_added_by">Added by %1$s</string>
     <string name="watch_scope_shared_label">Shared title</string>
-    <string name="watch_scope_mine_label">Only you can see this title</string>
+    <string name="watch_scope_mine_label">Just me title: only you can change it</string>
     <string name="watch_action_status">Change the status of %1$s</string>
     <string name="watch_snack_status">&#8220;%1$s&#8221; is now: %2$s</string>
     <string name="watch_new">New title</string>
@@ -736,7 +736,7 @@
     <string name="watch_field_watched_on">Watched on</string>
     <string name="watch_field_notes">Review or notes (optional)</string>
     <string name="watch_scope_shared_hint">For both of you. You can both see and edit it.</string>
-    <string name="watch_scope_mine_hint">Only you can see this one.</string>
+    <string name="watch_scope_mine_hint">Your partner can see this one, but only you can change it.</string>
     <string name="watch_hint_privacy">Everything is typed in by you. Nothing is looked up online and there are no posters.</string>
     <string name="watch_delete_title">Delete this title?</string>
     <string name="watch_delete_body">It is removed for both of you and cannot be undone.</string>
@@ -789,7 +789,7 @@
         <item quantity="one">This uses %d write of the free daily allowance.</item>
         <item quantity="other">This uses %d writes of the free daily allowance.</item>
     </plurals>
-    <string name="backup_skip_other_private">private items of your partner (they restore their own)</string>
+    <string name="backup_skip_other_private">your partner&#8217;s &#8220;Just me&#8221; items (only they can restore their own)</string>
     <string name="backup_skip_other_schedule">your partner\'s work schedule and leave (they restore their own)</string>
     <string name="backup_skip_parent">items whose trip is not in the app or the backup</string>
     <string name="backup_skip_person">items that name someone who is not one of you</string>
