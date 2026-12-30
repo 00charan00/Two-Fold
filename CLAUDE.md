@@ -30,6 +30,9 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 ## Status
 
 ### Where we stopped (read this first)
+- **ROMANTIC TOUCH added to the plan (before the old live checks): R1 look (ideas 1,2,3,6,22), R2 warm words + delight (7,10,5,21), R3 Together-since + Important
+  dates (11,12), R4 Love notes (16); calendar colour coding (23) goes into step 3.** Details in the MASTER PLAN table in `SPEC_CHECKLIST.md`. Not selected: 4, 8, 9,
+  13-15, 17-20. Constraints still apply: no images stored, Spark only, no analytics.
 - **PROGRESS (2026-12-31, commit `533eb5e`): master-plan steps 1 and 2 are DONE.** Step 1 INR (rupee sign, Indian digit grouping, no currency pickers).
   Step 2 visible "Just me" (partner can read, only the owner can change; rules published; seen on two emulators for reminders). All rules published up
   to now. **NEXT = step 3, the Home calendar (E4), then step 4 approved deletes (E2, needs a rules publish), 5 renewal reminders, 6 old live checks +
