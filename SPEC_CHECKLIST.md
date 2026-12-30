@@ -11,6 +11,26 @@ without losing correctness.
 Stack in the spec: Kotlin, Compose, Material 3, MVVM, Coroutines/Flow, Hilt, Navigation Compose, **DataStore**, Room,
 **WorkManager** where appropriate, Firebase Auth + Firestore.
 
+## ENHANCEMENTS requested 2026-12-31 (E1-E5) — TODO, none started
+These CHANGE earlier decisions (privacy model, delete rules, currency), so they touch finished modules. Do them after the
+Subscriptions renewal reminders (B2b) and before the Group C polish.
+
+| # | Requirement | Effort | Status |
+|---|---|---|---|
+| E1 | **"Just me" items are visible to both partners but only the creator can edit or delete them.** Applies to reminders, bucket/wishlist, places and watchlist (the modules with a scope). Replaces "the partner cannot even read it". | Medium: rules for 4 collections change (read for both, write for the owner) and their ~40 emulator tests are rewritten; the scope-split sync queries collapse into one; list and edit screens show "Just me, by <name>" and are read-only for the other partner. No Room change. | TODO |
+| E2 | **Deleting a shared record needs both partners' approval.** | **Large**: needs a new field on every shared collection (who asked to delete, when), so a Room migration (v15) and a rules change in about 12 collections plus tests; a "Delete" button becomes "Ask to delete"; the other partner sees "<name> wants to delete this" with Approve / Decline (on the item and on a pending-approvals card on Home); only an approved request deletes. Trip deletion approval covers its itinerary, packing and expenses. | TODO |
+| E3 | **Currency is INR (₹).** | Small to medium: default and display in INR with Indian digit grouping (₹1,23,456.50); trip budgets, expenses and subscriptions default to INR. Existing test data in other currencies stays as it is. | TODO |
+| E4 | **Combined calendar on Home showing everything, colour coded.** | Medium to large: one month grid plus a day list, with a colour and a letter/icon per kind (so colour is never the only signal) and a legend and filters. Sources: reminders, trips and itinerary, both partners' office status, leave and holidays, subscription renewals, places planned, bucket target dates. Tapping an entry opens it. Read-only, no Room or rules change. | TODO |
+| E5 | **Sync button (do LAST, do not forget).** A "Sync now" action that retries pending writes and refreshes the listeners. | Small | TODO (last) |
+
+Decisions I am assuming; tell me if any is wrong:
+- E1: the partner's "Just me" items also show on my Home and calendar, but I get **no notifications** for them. Existing "Just me" items become visible to the partner as soon as the new rules are published.
+- E2: applies to shared records only. A "Just me" item is deleted by its creator alone. Your own office schedule and leave are deleted by you alone. A pending request can be withdrawn by whoever made it. Backup restore is unaffected (it only adds).
+- E3: one currency (INR) for the whole app; the per-trip and per-subscription currency choice is hidden.
+- E4: lives on the Home tab (a calendar card that opens a full-screen calendar), not a new tab.
+
+Recommended order: E3 (quick) then E1, E4, E2 (largest, last of the four), then B2b, then Group C, then E5.
+
 ## Foundation
 | Requirement | Status |
 |---|---|
