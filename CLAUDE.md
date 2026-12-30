@@ -30,6 +30,11 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 ## Status
 
 ### Where we stopped (read this first)
+- **PROGRESS (2026-12-31, commit `533eb5e`): master-plan steps 1 and 2 are DONE.** Step 1 INR (rupee sign, Indian digit grouping, no currency pickers).
+  Step 2 visible "Just me" (partner can read, only the owner can change; rules published; seen on two emulators for reminders). All rules published up
+  to now. **NEXT = step 3, the Home calendar (E4), then step 4 approved deletes (E2, needs a rules publish), 5 renewal reminders, 6 old live checks +
+  Group C polish, 7 Sync button.** Notes: the "Just me" filter chip shows both partners' private items (each labelled); alarms for the partner's Just me
+  reminders are filtered in `AlarmReminderScheduler`; old USD test data (Pondicherry budget/expense) still shows dollars on purpose.
 - **LATEST (2026-12-31): built since the handoff below: B1 Watchlist, B2 Subscriptions core (Room v14), B3 Home dashboard, B4 Backup/Restore
   (see `BACKUP_FORMAT.md`). All rules are published. NEXT = the MASTER PLAN at the top of `SPEC_CHECKLIST.md` (8 steps: INR, visible Just me,
   Home calendar, approved deletes, renewal reminders, old live checks, Group C polish, Sync button). Start at step 1.**
