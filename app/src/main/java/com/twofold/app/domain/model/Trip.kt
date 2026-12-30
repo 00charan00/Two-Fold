@@ -1,0 +1,120 @@
+package com.twofold.app.domain.model
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+/**
+ * A trip the couple is planning together. Trips are always shared: both partners can see and edit them.
+ * Dates are calendar dates (no time of day, no time zone) so they can never shift to the neighbouring day.
+ */
+data class Trip(
+    val id: String,
+    val name: String,
+    val destination: String,
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    val notes: String,
+    /** Who added it; shown as "Added by ...". */
+    val createdBy: String,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    /** True while this device holds a change the server has not confirmed yet. */
+    val pendingSync: Boolean,
+) {
+    /** Number of days the trip covers, counting both the first and the last day. */
+    val durationDays: Int get() = TripLogic.durationDays(startDate, endDate)
+}
+
+/** The user-editable part of a trip. */
+data class TripEdit(
+    val name: String,
+    val destination: String,
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    val notes: String = "",
+)
+
+enum class TripStatus { ONGOING, UPCOMING, PAST }
+
+enum class TripValidationError {
+    NameEmpty,
+    NameTooLong,
+    DestinationEmpty,
+    DestinationTooLong,
+    NotesTooLong,
+    EndBeforeStart,
+    TooLong,
+}
+
+object TripValidation {
+    const val MAX_NAME = 80
+    const val MAX_DESTINATION = 80
+    const val MAX_NOTES = 2000
+
+    /** A trip longer than this is almost certainly a typo in the year. Mirrors `firestore.rules` (validTrip). */
+    const val MAX_DAYS = 366
+
+    fun validate(edit: TripEdit): TripValidationError? = when {
+        edit.name.trim().isEmpty() -> TripValidationError.NameEmpty
+        edit.name.trim().length > MAX_NAME -> TripValidationError.NameTooLong
+        edit.destination.trim().isEmpty() -> TripValidationError.DestinationEmpty
+        edit.destination.trim().length > MAX_DESTINATION -> TripValidationError.DestinationTooLong
+        edit.notes.trim().length > MAX_NOTES -> TripValidationError.NotesTooLong
+        edit.endDate.isBefore(edit.startDate) -> TripValidationError.EndBeforeStart
+        TripLogic.durationDays(edit.startDate, edit.endDate) > MAX_DAYS -> TripValidationError.TooLong
+        else -> null
+    }
+
+    fun normalize(edit: TripEdit): TripEdit = edit.copy(
+        name = edit.name.trim(),
+        destination = edit.destination.trim(),
+        notes = edit.notes.trim(),
+    )
+}
+
+sealed class TripException(message: String) : Exception(message) {
+    class NoActiveSpace : TripException("No active couple space")
+    class NotFound : TripException("Trip not found")
+    class Invalid(val error: TripValidationError) : TripException("Invalid trip: $error")
+}
+
+/** Pure functions about trips. "Today" is always passed in so they are testable and time-zone explicit. */
+object TripLogic {
+    /** Inclusive day count: a trip from the 3rd to the 3rd is 1 day, the 3rd to the 5th is 3 days. */
+    fun durationDays(start: LocalDate, end: LocalDate): Int = (ChronoUnit.DAYS.between(start, end) + 1).toInt()
+
+    fun status(trip: Trip, today: LocalDate): TripStatus = when {
+        trip.endDate.isBefore(today) -> TripStatus.PAST
+        trip.startDate.isAfter(today) -> TripStatus.UPCOMING
+        else -> TripStatus.ONGOING
+    }
+
+    /** Days from [today] until the trip starts. Negative once it has started. */
+    fun daysUntilStart(trip: Trip, today: LocalDate): Int = ChronoUnit.DAYS.between(today, trip.startDate).toInt()
+
+    /** Which day of the trip [today] is (1-based), or null when [today] is outside the trip. */
+    fun dayNumber(trip: Trip, today: LocalDate): Int? =
+        if (today.isBefore(trip.startDate) || today.isAfter(trip.endDate)) null else durationDays(trip.startDate, today)
+
+    /** Every calendar date the trip covers, in order. */
+    fun days(trip: Trip): List<LocalDate> = (0 until trip.durationDays).map { trip.startDate.plusDays(it.toLong()) }
+
+    /**
+     * Ongoing trips first, then upcoming (soonest first), then past (most recent first).
+     * Ties fall back to name then id so the order is stable.
+     */
+    fun ordered(trips: List<Trip>, today: LocalDate): List<Trip> {
+        val byName = compareBy<Trip>({ it.name.lowercase() }, { it.id })
+        return trips.sortedWith(
+            compareBy<Trip> { status(it, today).ordinal }
+                .thenComparator { a, b ->
+                    when (status(a, today)) {
+                        TripStatus.ONGOING, TripStatus.UPCOMING -> a.startDate.compareTo(b.startDate)
+                        TripStatus.PAST -> b.startDate.compareTo(a.startDate)
+                    }
+                }
+                .then(byName),
+        )
+    }
+}
