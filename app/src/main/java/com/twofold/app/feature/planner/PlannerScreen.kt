@@ -29,7 +29,12 @@ import com.twofold.app.R
 
 /** The Planner tab: entry point to Reminders, Bucket List, Travel and Office Schedule. */
 @Composable
-fun PlannerScreen(onOpenReminders: () -> Unit, onOpenBucket: () -> Unit, modifier: Modifier = Modifier) {
+fun PlannerScreen(
+    onOpenReminders: () -> Unit,
+    onOpenBucket: () -> Unit,
+    onOpenTravel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -54,7 +59,12 @@ fun PlannerScreen(onOpenReminders: () -> Unit, onOpenBucket: () -> Unit, modifie
             subtitle = stringResource(R.string.planner_bucket_subtitle),
             onClick = onOpenBucket,
         )
-        ModuleCard(Icons.Rounded.Flight, stringResource(R.string.planner_travel), stringResource(R.string.planner_not_built), null)
+        ModuleCard(
+            icon = Icons.Rounded.Flight,
+            title = stringResource(R.string.planner_travel),
+            subtitle = stringResource(R.string.planner_travel_subtitle),
+            onClick = onOpenTravel,
+        )
         ModuleCard(Icons.Rounded.EditCalendar, stringResource(R.string.planner_office), stringResource(R.string.planner_not_built), null)
     }
 }

@@ -33,6 +33,9 @@ import com.twofold.app.feature.planner.PlannerScreen
 import com.twofold.app.feature.reminders.ReminderEditScreen
 import com.twofold.app.feature.reminders.ReminderEditViewModel
 import com.twofold.app.feature.reminders.RemindersScreen
+import com.twofold.app.feature.trips.TripEditScreen
+import com.twofold.app.feature.trips.TripEditViewModel
+import com.twofold.app.feature.trips.TripsScreen
 import com.twofold.app.ui.components.SyncStatusBar
 import com.twofold.app.ui.components.UnderConstructionScreen
 
@@ -41,11 +44,16 @@ private object PlannerRoutes {
     const val HUB = "planner/hub"
     const val BUCKET = "planner/bucket"
     const val BUCKET_EDIT = "planner/bucket/edit?${BucketEditViewModel.ARG_ITEM_ID}={${BucketEditViewModel.ARG_ITEM_ID}}"
+    const val TRIPS = "planner/trips"
+    const val TRIP_EDIT = "planner/trips/edit?${TripEditViewModel.ARG_TRIP_ID}={${TripEditViewModel.ARG_TRIP_ID}}"
     const val REMINDERS = "planner/reminders"
     const val REMINDER_EDIT = "planner/reminders/edit?${ReminderEditViewModel.ARG_REMINDER_ID}={${ReminderEditViewModel.ARG_REMINDER_ID}}"
 
     fun bucketEdit(id: String?): String =
         if (id == null) "planner/bucket/edit" else "planner/bucket/edit?${BucketEditViewModel.ARG_ITEM_ID}=$id"
+
+    fun tripEdit(id: String?): String =
+        if (id == null) "planner/trips/edit" else "planner/trips/edit?${TripEditViewModel.ARG_TRIP_ID}=$id"
 
     fun reminderEdit(id: String?): String =
         if (id == null) "planner/reminders/edit" else "planner/reminders/edit?${ReminderEditViewModel.ARG_REMINDER_ID}=$id"
@@ -100,7 +108,27 @@ fun TwoFoldApp(
                         PlannerScreen(
                             onOpenReminders = { navController.navigate(PlannerRoutes.REMINDERS) },
                             onOpenBucket = { navController.navigate(PlannerRoutes.BUCKET) },
+                            onOpenTravel = { navController.navigate(PlannerRoutes.TRIPS) },
                         )
+                    }
+                    composable(PlannerRoutes.TRIPS) {
+                        TripsScreen(
+                            onBack = { navController.popBackStack() },
+                            onAdd = { navController.navigate(PlannerRoutes.tripEdit(null)) },
+                            onEdit = { id -> navController.navigate(PlannerRoutes.tripEdit(id)) },
+                        )
+                    }
+                    composable(
+                        route = PlannerRoutes.TRIP_EDIT,
+                        arguments = listOf(
+                            navArgument(TripEditViewModel.ARG_TRIP_ID) {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                        ),
+                    ) {
+                        TripEditScreen(onClose = { navController.popBackStack() })
                     }
                     composable(PlannerRoutes.BUCKET) {
                         BucketScreen(

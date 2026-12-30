@@ -129,6 +129,14 @@ class TripModelTest {
     }
 
     @Test
+    fun endAfterStartChange_keepsALaterEnd_andPullsAnEarlierEndToTheStart() {
+        val end = LocalDate.of(2027, 7, 8)
+        assertEquals(end, TripLogic.endAfterStartChange(LocalDate.of(2027, 7, 2), end))
+        assertEquals(end, TripLogic.endAfterStartChange(end, end))
+        assertEquals(LocalDate.of(2027, 7, 9), TripLogic.endAfterStartChange(LocalDate.of(2027, 7, 9), end))
+    }
+
+    @Test
     fun days_listsEveryDateInOrder() {
         val t = trip(start = LocalDate.of(2026, 12, 30), end = LocalDate.of(2027, 1, 2))
         assertEquals(

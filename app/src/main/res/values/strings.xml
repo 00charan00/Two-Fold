@@ -242,6 +242,47 @@
     <string name="priority_medium">Medium</string>
     <string name="priority_high">High</string>
 
+    <!-- Travel planner: trips -->
+    <string name="planner_travel_subtitle">Plan trips together: dates, places and notes</string>
+    <string name="trips_title">Travel planner</string>
+    <string name="trips_add">Add trip</string>
+    <string name="trip_new">New trip</string>
+    <string name="trip_edit">Edit trip</string>
+    <string name="trips_section_ongoing">Happening now</string>
+    <string name="trips_section_upcoming">Upcoming</string>
+    <string name="trips_section_past">Past</string>
+    <string name="trips_empty">No trips yet. Tap + to plan your first trip together.</string>
+    <string name="trip_status_tomorrow">Starts tomorrow</string>
+    <string name="trip_status_ongoing_day">Day %1$d of %2$d</string>
+    <string name="trip_status_ended">Ended</string>
+    <plurals name="trip_status_in_days">
+        <item quantity="one">Starts in %1$d day</item>
+        <item quantity="other">Starts in %1$d days</item>
+    </plurals>
+    <plurals name="trip_duration_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="trip_dates_range">%1$s &#8211; %2$s</string>
+    <string name="trip_added_by_you">Added by you</string>
+    <string name="trip_added_by">Added by %1$s</string>
+    <string name="trip_field_name">Trip name</string>
+    <string name="trip_field_destination">Destination</string>
+    <string name="trip_field_start">Start date</string>
+    <string name="trip_field_end">End date</string>
+    <string name="trip_field_notes">Notes (optional)</string>
+    <string name="trip_hint_shared">Trips are shared: you can both see and edit them.</string>
+    <string name="trip_delete_title">Delete this trip?</string>
+    <string name="trip_delete_body">This can\'t be undone. The trip is deleted for both of you.</string>
+    <string name="trip_err_name_empty">Give the trip a name.</string>
+    <string name="trip_err_name_long">The name can be at most 80 characters.</string>
+    <string name="trip_err_destination_empty">Enter a destination.</string>
+    <string name="trip_err_destination_long">The destination can be at most 80 characters.</string>
+    <string name="trip_err_notes_long">The notes can be at most 2000 characters.</string>
+    <string name="trip_err_end_before_start">The end date can\'t be before the start date.</string>
+    <string name="trip_err_too_long">A trip can be at most 366 days long. Check the dates.</string>
+    <string name="trip_err_not_found">This trip no longer exists.</string>
+
     <!-- Notifications -->
     <string name="notif_channel_reminders">Reminders</string>
     <string name="notif_channel_reminders_description">Notifications for your personal and shared reminders</string>

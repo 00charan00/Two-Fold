@@ -100,6 +100,13 @@ object TripLogic {
     fun dayNumber(trip: Trip, today: LocalDate): Int? =
         if (today.isBefore(trip.startDate) || today.isAfter(trip.endDate)) null else durationDays(trip.startDate, today)
 
+    /**
+     * The end date to use after the start date changes to [newStart]: unchanged unless it would now come before
+     * the start, in which case it moves to the start (a one-day trip) so the form can never be left invalid.
+     */
+    fun endAfterStartChange(newStart: LocalDate, currentEnd: LocalDate): LocalDate =
+        if (currentEnd.isBefore(newStart)) newStart else currentEnd
+
     /** Every calendar date the trip covers, in order. */
     fun days(trip: Trip): List<LocalDate> = (0 until trip.durationDays).map { trip.startDate.plusDays(it.toLong()) }
 

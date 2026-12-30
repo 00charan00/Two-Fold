@@ -49,19 +49,30 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    shared, "Added by <name>" (`MemberDirectory`), progress card, filters (kind, scope, status, category, priority),
    add/edit/delete, snackbar + Undo on completion. Room v2 with a real migration (verified: app upgraded over existing
    v1 data and started normally). Rules + 22 emulator tests written.
-   **Not yet verified live end-to-end** because the user must publish the new rules first (the app shows "Can't reach the
-   server. Retrying…" until then — that is the correct honest behaviour). After they publish: create/complete/delete an
-   item on the emulator and, ideally, on a second device.
+   **Verified live on the emulator (one device)** after the user published the rules: create, complete (snackbar + Undo,
+   moves to Done, progress 100%) and delete (confirm dialog) all synced to "All changes synced". Not seen on a second
+   device; editing an existing item and "Just me" privacy were not exercised live.
 7. **Shared plumbing is now pluggable:** `SyncModule` and `PendingChangeSource` are Hilt `@IntoSet` multibindings, so a new
    module can no longer forget to start its sync or to count its pending changes. Shared helpers in
    `core/sync/RemoteWrite.kt` (`snapshotFlow`, `retryWithBackoff`, `WriteTracker`); shared form widgets in
    `ui/components/FormFields.kt` (`ClickableField`, `DropdownField`). New modules use `ItemScope`/`ScopeFilter`
    (`domain/model/Scope.kt`); reminders still use their older identical `ReminderScope`.
-8. **Quality:** 136 JVM unit tests, 67 rules tests, lint clean at last run. Docs written for all of the above.
+8. **Quality:** 170 JVM unit tests, 85 rules tests, build + lint clean at last run. Docs written for all of the above.
+9. **Module 3 Travel Planner, stage 1 (Trips): done and verified live on the emulator.** Trips are **shared only** (no
+   `scope`; the user was told this and did not object). Model/validation/status/ordering in `domain/model/Trip.kt`
+   (`TripLogic`, date-only `LocalDate`, max 366 days enforced in the app only), Room v3 table `trips` with migration
+   2->3 (verified by installing over v2), `data/trips/` (mapping, remote, one whole-collection sync listener,
+   repository), rules + 18 emulator tests (`rules-tests/tests/trips.test.js`), screens in `feature/trips/` (grouped list:
+   Happening now / Upcoming / Past, add/edit form with date pickers where moving the start past the end drags the end,
+   delete with confirm), Planner hub card enabled. Rules are published. Live: create, edit (note persisted), delete and
+   the year-crossing date pick all worked; "Starts in 6 days" and "8 days" were correct. Not seen on a second device.
+   Gotchas learned: `LocalDate.EPOCH` needs API 34 (minSdk is 31) so use `LocalDate.of(1970, 1, 1)`; deleting a trip
+   will NOT cascade to later subcollections (itinerary/packing/expenses) — stage 2+ must delete those too.
 
 ### Next (in order)
-- Verify Module 2 live once rules are published (see item 6), then continue.
-- Module 3 Travel Planner (trips, itinerary, packing lists + templates, budget/expenses).
+- Module 3 Travel Planner, remaining stages: 2 itinerary (day-by-day items per trip, subcollection, delete with the
+  trip), 3 packing lists + templates, 4 budget + expenses (integer minor units, who paid). Each stage: domain + tests,
+  Room migration, sync, rules + tests, UI; user re-publishes rules after each rules change.
 - Module 4 Office Schedule & Leave (manual only; weekly patterns, exceptions, holidays, leave, combined calendar,
   shared free-day detection, reminders).
 - Module 5 Places, Module 6 Watchlist (+ random picker), Module 7 Subscriptions (cost maths, renewal reminders).
@@ -74,7 +85,8 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 - No instrumented tests yet (Room DAO/migrations, Firestore error-code mapping, Compose UI tests).
 - Themed (monochrome) launcher icon missing (needs a single-colour vector silhouette; lint warns).
 - Invites cannot be revoked from the UI (rules allow it); "Generate a new code" leaves the old one valid until expiry.
-- Home, Explore, Watchlist tabs and the other Planner entries are honest placeholders ("not built yet").
+- Home, Explore, Watchlist tabs and the Office schedule Planner entry are honest placeholders ("not built yet").
+- Trip screens have no view-model or Compose UI tests (the repository, mapping, domain and rules are tested).
 - Firestore SDK's own on-device cache is not cleared on sign-out (documented in SECURITY.md).
 
 ## Checklist for adding a new synced module (follow the Reminders pattern)
