@@ -35,9 +35,9 @@ working on a phone".
 | Module 3 Travel: trips, itinerary, packing, budget | yes | yes | yes | yes | yes (before the Group A additions) | partly (trip, expense, delete) |
 | Module 3 Group A additions (trip status, itinerary end time + reorder, packing categories, expense notes + breakdown, template editing, uncheck all) | yes | yes | yes | SQL checked only | **no** | **no** |
 | Module 4 Office: calendar, patterns, holidays, leave (month view) | yes | yes | yes | yes | yes, one emulator | **no**; partner row never seen with real data |
-| Module 4 Group A additions (week + agenda views, filters, casual + custom leave, holiday and partner-leave notices, partner-change alerts) | yes | yes | yes | SQL checked only | **no** | **no** |
+| Module 4 Group A additions (week + agenda views, filters, casual + custom leave, holiday and partner-leave notices, partner-change alerts) | yes | yes | yes | SQL checked only | **partly (2026-12-30)**: month, week and agenda views show real data (partner's annual leave appears in both); filter controls render. Not exercised: applying filters, casual/custom leave, notices and alerts | **no** |
 | Module 4 notifications (leave tomorrow, morning note, alarms) | n/a | yes (planner, change detector, codec) | yes | n/a | **no** | **no** |
-| Module 5 Places (scope, planned date, categories, filters, map link) | yes | yes | yes | SQL checked only (v8 to v12) | **no** | **no** |
+| Module 5 Places (scope, planned date, categories, filters, map link) | yes | yes | yes | build installed over existing data (v12 to v13) and started; older steps SQL-checked only | **partly (2026-12-30)**: add with a map link, "Open in Maps" launched the Google Maps app with the saved link, mark visited + Undo; planned date, ratings, favourites and filters not exercised | **partly**: place synced to the partner and was marked visited and deleted from there |
 | Module 6 Watchlist | yes (21 tests) | yes (40 tests) | yes | SQL compared with `13.json`; the new build also installed over existing data on both emulators and started normally | **yes, 2026-12-30 (see below)** | **yes** for add, status change, sync and "Just me" privacy |
 | Module 7 Subscriptions | not built | not built | not built | not built | not built | not built |
 | Home dashboard | not built | not built | not built | not built | not built | not built |
@@ -57,7 +57,14 @@ in 4 follow-up runs (add, status, rating and review, delete, Just-me add and del
 the server out of step after the dropped connection, so `watchItems` and `places` deletes now allow a missing document (like
 Office does). That rule change is unproven live. (3) The red "A change was refused ... Tap to dismiss" banner can stay on
 screen until tapped, so a script that waits for "All changes synced" can be fooled by it.
-NOT checked: sort orders A to Z / watch history on screen, genre / language / platform / added-by filters on screen, search,
+### 2026-12-30: Places and Office (same two emulators)
+Places: add (name, area, map link) saved and synced; "Open in Maps" opened the Google Maps app with the saved link; the partner's
+phone received the place within about 10 s; "mark as visited" showed "Been there on <date>" and a snackbar with Undo; the partner
+deleted it (confirm dialog) with no errors. Office: Planner > Office schedule opens; Month / Week / Agenda switch works and shows
+both people's status for real days. Test-tooling lesson: never fire several background shell scripts at one emulator (their taps
+and typing interleave and scramble forms); run one at a time.
+
+NOT checked (Watchlist): sort orders A to Z / watch history on screen, genre / language / platform / added-by filters on screen, search,
 the "Just me"/"Shared" filter, picker narrowing by genre/language, Undo on the snackbar, portrait only (no rotation), TalkBack.
 
 ## Things nobody has verified yet (do these before calling a module "done")
