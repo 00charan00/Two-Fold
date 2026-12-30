@@ -105,8 +105,15 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    a EUR 200 budget, added 45.50 paid by me (partner owes 22.75), added 10.01 paid by partner (net 17.75, odd cent stays
    with the payer), switched it to "Not shared" (back to 22.75), budget lowered to 40 ("15.51 over budget" in red),
    currency field disabled, deleted the trip (page closed, no PERMISSION_DENIED or sync failure in the log). Not done:
-   settle-up payments, multi-currency, expense delete not exercised live (only trip cascade), ViewModel/UI tests, a
-   second-device check.
+   settle-up payments, multi-currency, expense delete not exercised live (only trip cascade), ViewModel/UI tests.
+   **Two-device check done** (two emulators, two real accounts in the same space; second AVD `Partner_Phone` was
+   made by copying the first's config.ini, port 5556): a trip created on phone B appeared on phone A without a restart
+   ("Added by <name>" correct); an expense paid by B showed "You owe B $15.00" on A and "A owes you $15.00" on B
+   (consistent); deleting the trip on A closed B's budget screen and emptied B's list (took under a minute).
+   Not covered by the two-device test: itinerary, packing, simultaneous edits of the same item, offline edits.
+   Emulator tips: the screenshot tool always captures one device, so for the other use `adb -s <id> shell screencap`
+   + `pull` and read the PNG; send taps with `adb -s <id> shell input`; long chained shell commands time out when two
+   emulators run (the commands still run, just late), so keep each call short.
 
 ### Next (in order)
 - Module 3 Travel Planner is complete (see item 12). Optional follow-ups: edit a template, "uncheck everything",
