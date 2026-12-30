@@ -143,5 +143,8 @@ object BucketValidation {
 sealed class BucketException(message: String) : Exception(message) {
     class NoActiveSpace : BucketException("No active couple space")
     class NotFound : BucketException("Item not found")
+
+    /** A "just me" item of the other partner: visible, but only its owner can change it. */
+    class NotYours : BucketException("Only the owner can change this item")
     class Invalid(val error: BucketValidationError) : BucketException("Invalid item: $error")
 }

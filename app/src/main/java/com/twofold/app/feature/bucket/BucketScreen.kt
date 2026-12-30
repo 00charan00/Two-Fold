@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
+import com.twofold.app.ui.components.partnerOnlyNote
 import com.twofold.app.domain.BucketStats
 import com.twofold.app.domain.model.BucketItem
 import com.twofold.app.domain.model.BucketKind
@@ -282,16 +283,19 @@ private fun BucketRow(
         if (item.completed) R.string.reminders_mark_open else R.string.reminders_mark_done,
         item.title,
     )
+    // The partner's "Just me" item: visible, but only they can change it.
+    val partnerOnly = partnerOnlyNote(item.scope == ItemScope.PERSONAL, item.ownerUid, myUid, names)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = partnerOnly == null, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             checked = item.completed,
             onCheckedChange = { onToggle() },
+            enabled = partnerOnly == null,
             modifier = Modifier.semantics { contentDescription = toggleDescription },
         )
         Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
@@ -322,8 +326,9 @@ private fun BucketRow(
             } else {
                 names[item.createdBy]?.let { stringResource(R.string.bucket_added_by, it) }
             }
-            if (addedBy != null) {
-                Text(text = addedBy, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val line = partnerOnly ?: addedBy
+            if (line != null) {
+                Text(text = line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (item.pendingSync) {

@@ -51,6 +51,8 @@ class ReminderRepositoryImplTest {
         override suspend fun deleteAll(ids: List<String>) = ids.forEach { delete(it) }
         override suspend fun confirmedIds(coupleId: String, scope: String): List<String> =
             rows.value.values.filter { it.coupleId == coupleId && it.scope == scope && !it.pendingSync }.map { it.id }
+        override suspend fun confirmedIdsAll(coupleId: String): List<String> =
+            rows.value.values.filter { it.coupleId == coupleId && !it.pendingSync }.map { it.id }
         override fun observePendingCount(): Flow<Int> = rows.map { m -> m.values.count { it.pendingSync } }
     }
 
@@ -138,6 +140,27 @@ class ReminderRepositoryImplTest {
         val id = repo.create(ReminderDraft(ReminderScope.SHARED, edit())).getOrThrow()
         repo.update(id, edit()).getOrThrow()
         assertTrue(remote.updates.isEmpty())
+    }
+
+    @Test
+    fun thePartnersJustMeReminderCanBeSeenButNotChanged() = runTest {
+        val repo = repo()
+        val id = repo.create(ReminderDraft(ReminderScope.PERSONAL, edit())).getOrThrow()
+        remote.updates.clear()
+
+        // Now the other partner is signed in on this phone's database.
+        holder.set(ActiveSpace("couple1", "bob"))
+        assertTrue(repo.update(id, edit().copy(title = "Changed")).exceptionOrNull() is ReminderException.NotYours)
+        assertTrue(repo.setCompleted(id, true).exceptionOrNull() is ReminderException.NotYours)
+        assertTrue(repo.delete(id).exceptionOrNull() is ReminderException.NotYours)
+        assertEquals("Pay rent", dao.rows.value.getValue(id).title)
+        assertTrue("nothing may be sent to the server", remote.updates.isEmpty() && remote.deletes.isEmpty())
+
+        // Shared reminders stay editable by both, and the owner can still change their own.
+        val shared = repo.create(ReminderDraft(ReminderScope.SHARED, edit("Shared one"))).getOrThrow()
+        assertTrue(repo.setCompleted(shared, true).isSuccess)
+        holder.set(ActiveSpace("couple1", "alice"))
+        assertTrue(repo.update(id, edit().copy(title = "Changed")).isSuccess)
     }
 
     @Test

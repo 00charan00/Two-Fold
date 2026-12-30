@@ -162,10 +162,10 @@ describe('reading and querying bucket items', () => {
     await assertSucceeds(getDoc(itemRef(dbFor(BOB), 'shared-by-alice')));
   });
 
-  it('keeps personal items private to their owner', async () => {
+  it('lets both partners read each other\'s personal items', async () => {
     await assertSucceeds(getDoc(itemRef(dbFor(ALICE), 'personal-alice')));
-    await assertFails(getDoc(itemRef(dbFor(BOB), 'personal-alice')));
-    await assertFails(getDoc(itemRef(dbFor(ALICE), 'personal-bob')));
+    await assertSucceeds(getDoc(itemRef(dbFor(BOB), 'personal-alice')));
+    await assertSucceeds(getDoc(itemRef(dbFor(ALICE), 'personal-bob')));
   });
 
   it('denies outsiders everything', async () => {
@@ -173,24 +173,14 @@ describe('reading and querying bucket items', () => {
     await assertFails(getDocs(query(itemsCol(dbFor(CAROL)), where('scope', '==', 'shared'))));
   });
 
-  it('allows exactly the two queries the app uses', async () => {
-    const bob = dbFor(BOB);
-    const shared = await assertSucceeds(getDocs(query(itemsCol(bob), where('scope', '==', 'shared'))));
-    if (shared.size !== 1) throw new Error(`expected 1 shared item, got ${shared.size}`);
-
-    const mine = await assertSucceeds(getDocs(query(
-      itemsCol(bob), where('scope', '==', 'personal'), where('ownerUid', '==', BOB),
-    )));
-    if (mine.size !== 1 || mine.docs[0].id !== 'personal-bob') throw new Error('expected only Bob\'s personal item');
+  it('lets a member list the whole collection with no filter, including the partner\'s personal items', async () => {
+    const all = await assertSucceeds(getDocs(itemsCol(dbFor(BOB))));
+    if (all.size !== 3) throw new Error(`expected 3 items, got ${all.size}`);
+    await assertSucceeds(getDocs(query(itemsCol(dbFor(BOB)), where('scope', '==', 'personal'))));
   });
 
-  it('rejects an unfiltered query and any query for the partner\'s personal items', async () => {
-    const bob = dbFor(BOB);
-    await assertFails(getDocs(itemsCol(bob)));
-    await assertFails(getDocs(query(itemsCol(bob), where('scope', '==', 'personal'))));
-    await assertFails(getDocs(query(
-      itemsCol(bob), where('scope', '==', 'personal'), where('ownerUid', '==', ALICE),
-    )));
+  it('still refuses an unfiltered list to outsiders', async () => {
+    await assertFails(getDocs(itemsCol(dbFor(CAROL))));
   });
 });
 

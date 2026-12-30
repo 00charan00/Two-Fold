@@ -50,6 +50,8 @@ class PlaceRepositoryImplTest {
         override suspend fun deleteAll(ids: List<String>) = ids.forEach { delete(it) }
         override suspend fun confirmedIds(coupleId: String, scope: String): List<String> =
             rows.value.values.filter { it.coupleId == coupleId && it.scope == scope && !it.pendingSync }.map { it.id }
+        override suspend fun confirmedIdsAll(coupleId: String): List<String> =
+            rows.value.values.filter { it.coupleId == coupleId && !it.pendingSync }.map { it.id }
         override fun observePendingCount(): Flow<Int> = rows.map { m -> m.values.count { it.pendingSync } }
     }
 

@@ -5,6 +5,7 @@ import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.PlaceDao
 import com.twofold.app.data.local.PlaceEntity
+import com.twofold.app.data.local.isPartnersPrivate
 import com.twofold.app.domain.model.Place
 import com.twofold.app.domain.model.PlaceDraft
 import com.twofold.app.domain.model.PlaceEdit
@@ -83,6 +84,7 @@ class PlaceRepositoryImpl @Inject constructor(
         val space = holder.space.value ?: return Result.failure(PlaceException.NoActiveSpace())
         PlaceValidation.validate(edit)?.let { return Result.failure(PlaceException.Invalid(it)) }
         val existing = dao.get(id) ?: return Result.failure(PlaceException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(PlaceException.NotYours())
         val clean = PlaceValidation.normalize(edit)
         val updated = existing.copy(
             name = clean.name,
@@ -104,12 +106,14 @@ class PlaceRepositoryImpl @Inject constructor(
     override suspend fun setFavourite(id: String, favourite: Boolean): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(PlaceException.NoActiveSpace())
         val existing = dao.get(id) ?: return Result.failure(PlaceException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(PlaceException.NotYours())
         return save(space, existing, existing.copy(favourite = favourite, updatedAtMs = clock.millis()))
     }
 
     override suspend fun markVisited(id: String, date: LocalDate): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(PlaceException.NoActiveSpace())
         val existing = dao.get(id) ?: return Result.failure(PlaceException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(PlaceException.NotYours())
         return save(
             space,
             existing,
@@ -125,6 +129,7 @@ class PlaceRepositoryImpl @Inject constructor(
     override suspend fun markWanted(id: String, plannedOn: LocalDate?): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(PlaceException.NoActiveSpace())
         val existing = dao.get(id) ?: return Result.failure(PlaceException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(PlaceException.NotYours())
         return save(
             space,
             existing,
@@ -140,7 +145,8 @@ class PlaceRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(PlaceException.NoActiveSpace())
-        dao.get(id) ?: return Result.failure(PlaceException.NotFound())
+        val target = dao.get(id) ?: return Result.failure(PlaceException.NotFound())
+        if (isPartnersPrivate(target.scope, target.ownerUid, space.uid)) return Result.failure(PlaceException.NotYours())
         dao.delete(id)
         tracker.track(remote.delete(space, id))
         return Result.success(Unit)

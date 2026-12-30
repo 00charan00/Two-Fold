@@ -145,6 +145,9 @@ object WatchValidation {
 sealed class WatchException(message: String) : Exception(message) {
     class NoActiveSpace : WatchException("No active couple space")
     class NotFound : WatchException("Watchlist entry not found")
+
+    /** A "just me" entry of the other partner: visible, but only its owner can change it. */
+    class NotYours : WatchException("Only the owner can change this entry")
     class Invalid(val error: WatchValidationError) : WatchException("Invalid watchlist entry: $error")
 }
 

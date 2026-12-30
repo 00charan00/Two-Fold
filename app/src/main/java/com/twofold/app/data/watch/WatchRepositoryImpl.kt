@@ -5,6 +5,7 @@ import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.WatchItemDao
 import com.twofold.app.data.local.WatchItemEntity
+import com.twofold.app.data.local.isPartnersPrivate
 import com.twofold.app.domain.model.WatchDraft
 import com.twofold.app.domain.model.WatchEdit
 import com.twofold.app.domain.model.WatchException
@@ -83,6 +84,7 @@ class WatchRepositoryImpl @Inject constructor(
         val space = holder.space.value ?: return Result.failure(WatchException.NoActiveSpace())
         WatchValidation.validate(edit)?.let { return Result.failure(WatchException.Invalid(it)) }
         val existing = dao.get(id) ?: return Result.failure(WatchException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(WatchException.NotYours())
         val clean = WatchValidation.normalize(edit)
         val updated = existing.copy(
             title = clean.title,
@@ -104,6 +106,7 @@ class WatchRepositoryImpl @Inject constructor(
     override suspend fun changeStatus(id: String, status: WatchStatus, watchedOn: LocalDate?, rating: Int): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(WatchException.NoActiveSpace())
         val existing = dao.get(id) ?: return Result.failure(WatchException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(WatchException.NotYours())
         val (keptDate, keptRating) = WatchValidation.progress(status, watchedOn, rating.coerceIn(0, WatchValidation.MAX_RATING))
         return save(
             space,
@@ -119,7 +122,8 @@ class WatchRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(WatchException.NoActiveSpace())
-        dao.get(id) ?: return Result.failure(WatchException.NotFound())
+        val target = dao.get(id) ?: return Result.failure(WatchException.NotFound())
+        if (isPartnersPrivate(target.scope, target.ownerUid, space.uid)) return Result.failure(WatchException.NotYours())
         dao.delete(id)
         tracker.track(remote.delete(space, id))
         return Result.success(Unit)

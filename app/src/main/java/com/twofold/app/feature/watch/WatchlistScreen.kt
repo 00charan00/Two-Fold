@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
+import com.twofold.app.ui.components.partnerOnlyNote
 import com.twofold.app.domain.model.ItemScope
 import com.twofold.app.domain.model.ScopeFilter
 import com.twofold.app.domain.model.WatchAddedBy
@@ -301,8 +302,11 @@ private fun WatchCard(
     onChangeStatus: (WatchStatus) -> Unit,
 ) {
     val done = item.status == WatchStatus.WATCHED || item.status == WatchStatus.DROPPED
+    // The partner's "Just me" title: visible, but only they can change it.
+    val partnerOnly = partnerOnlyNote(item.scope == ItemScope.PERSONAL, item.ownerUid, myUid, names)
     Card(
         onClick = onClick,
+        enabled = partnerOnly == null,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = if (done) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -334,8 +338,9 @@ private fun WatchCard(
                     } else {
                         names[item.createdBy]?.let { stringResource(R.string.watch_added_by, it) }
                     }
-                    if (addedBy != null) {
-                        Text(text = addedBy, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val line = partnerOnly ?: addedBy
+                    if (line != null) {
+                        Text(text = line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Icon(
@@ -358,7 +363,7 @@ private fun WatchCard(
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                 var menuOpen by remember { mutableStateOf(false) }
                 Box {
-                    IconButton(onClick = { menuOpen = true }) {
+                    IconButton(onClick = { menuOpen = true }, enabled = partnerOnly == null) {
                         Icon(
                             Icons.Rounded.SwapHoriz,
                             contentDescription = stringResource(R.string.watch_action_status, item.title),

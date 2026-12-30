@@ -101,5 +101,8 @@ object ReminderValidation {
 sealed class ReminderException(message: String) : Exception(message) {
     class NoActiveSpace : ReminderException("No active couple space")
     class NotFound : ReminderException("Reminder not found")
+
+    /** A "just me" reminder of the other partner: visible, but only its owner can change it. */
+    class NotYours : ReminderException("Only the owner can change this reminder")
     class Invalid(val error: ReminderValidationError) : ReminderException("Invalid reminder: $error")
 }

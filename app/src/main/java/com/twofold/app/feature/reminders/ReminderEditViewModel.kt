@@ -167,6 +167,7 @@ class ReminderEditViewModel @Inject constructor(
     private fun Throwable?.errorRes(): Int = when (this) {
         is ReminderException.Invalid -> error.messageRes()
         is ReminderException.NotFound -> R.string.reminder_err_not_found
+        is ReminderException.NotYours -> R.string.err_not_yours
         is ReminderException.NoActiveSpace -> R.string.reminder_err_no_space
         else -> R.string.err_unknown
     }

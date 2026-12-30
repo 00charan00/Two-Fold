@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
+import com.twofold.app.ui.components.partnerOnlyNote
 import com.twofold.app.domain.ReminderScopeFilter
 import com.twofold.app.domain.model.Reminder
 import com.twofold.app.domain.model.ReminderScope
@@ -62,6 +63,8 @@ fun RemindersScreen(
     viewModel: RemindersViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val myUid by viewModel.myUid.collectAsStateWithLifecycle()
+    val names by viewModel.names.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     // After a tick, say what happened (a repeating reminder rolls forward instead of completing) and offer Undo.
@@ -120,12 +123,17 @@ fun RemindersScreen(
                 ) {
                     if (state.showCompleted) {
                         items(state.completed, key = { it.id }) { reminder ->
-                            ReminderRow(reminder, onToggle = viewModel::toggleCompleted, onClick = { onEdit(reminder.id) })
+                            ReminderRow(
+                                reminder,
+                                partnerOnly = partnerOnlyNote(reminder.scope == ReminderScope.PERSONAL, reminder.ownerUid, myUid, names),
+                                onToggle = viewModel::toggleCompleted,
+                                onClick = { onEdit(reminder.id) },
+                            )
                         }
                     } else {
-                        section(R.string.reminders_section_overdue, sections.overdue, true, viewModel, onEdit)
-                        section(R.string.reminders_section_today, sections.today, false, viewModel, onEdit)
-                        section(R.string.reminders_section_later, sections.later, false, viewModel, onEdit)
+                        section(R.string.reminders_section_overdue, sections.overdue, true, viewModel, onEdit, myUid, names)
+                        section(R.string.reminders_section_today, sections.today, false, viewModel, onEdit, myUid, names)
+                        section(R.string.reminders_section_later, sections.later, false, viewModel, onEdit, myUid, names)
                     }
                 }
             }
@@ -139,6 +147,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
     overdue: Boolean,
     viewModel: RemindersViewModel,
     onEdit: (String) -> Unit,
+    myUid: String?,
+    names: Map<String, String>,
 ) {
     if (reminders.isEmpty()) return
     item(key = "header-$titleRes") {
@@ -150,7 +160,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
         )
     }
     items(reminders, key = { it.id }) { reminder ->
-        ReminderRow(reminder, overdue = overdue, onToggle = viewModel::toggleCompleted, onClick = { onEdit(reminder.id) })
+        ReminderRow(
+            reminder,
+            overdue = overdue,
+            partnerOnly = partnerOnlyNote(reminder.scope == ReminderScope.PERSONAL, reminder.ownerUid, myUid, names),
+            onToggle = viewModel::toggleCompleted,
+            onClick = { onEdit(reminder.id) },
+        )
     }
 }
 
@@ -213,6 +229,8 @@ private fun EmptyMessage(messageRes: Int) {
 @Composable
 private fun ReminderRow(
     reminder: Reminder,
+    /** Set when this is the other partner's "just me" reminder: it can be seen but not changed. */
+    partnerOnly: String?,
     onToggle: (Reminder) -> Unit,
     onClick: () -> Unit,
     overdue: Boolean = false,
@@ -224,13 +242,14 @@ private fun ReminderRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = partnerOnly == null, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             checked = reminder.completed,
             onCheckedChange = { onToggle(reminder) },
+            enabled = partnerOnly == null,
             modifier = Modifier.semantics { contentDescription = toggleDescription },
         )
         Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
@@ -246,6 +265,9 @@ private fun ReminderRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (partnerOnly != null) {
+                Text(text = partnerOnly, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         if (reminder.pendingSync) {
             Icon(

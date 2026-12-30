@@ -17,6 +17,13 @@ data class ReminderSections(
 }
 
 object ReminderQueries {
+
+    /**
+     * The reminders this person gets alerts for: shared ones and their own "just me" ones. The other partner's "just me"
+     * reminders are visible in the app but never ring on this phone. With no known person, only shared ones count.
+     */
+    fun alertable(reminders: List<Reminder>, me: String?): List<Reminder> =
+        reminders.filter { it.scope == ReminderScope.SHARED || (me != null && it.ownerUid == me) }
     /** "Mine" = personal reminders (the data layer only ever contains my own personal ones). */
     fun filter(reminders: List<Reminder>, filter: ReminderScopeFilter): List<Reminder> = when (filter) {
         ReminderScopeFilter.ALL -> reminders

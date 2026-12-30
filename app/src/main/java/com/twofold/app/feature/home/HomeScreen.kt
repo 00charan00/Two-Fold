@@ -38,6 +38,7 @@ import com.twofold.app.R
 import com.twofold.app.domain.model.Greeting
 import com.twofold.app.domain.model.RecentKind
 import com.twofold.app.domain.model.Reminder
+import com.twofold.app.domain.model.ReminderScope
 import com.twofold.app.domain.model.Subscription
 import com.twofold.app.feature.office.describe
 import com.twofold.app.feature.office.leaveTitle
@@ -179,6 +180,8 @@ private fun RemindersCard(state: HomeUiState, onOpen: () -> Unit, onComplete: (R
                 Checkbox(
                     checked = false,
                     onCheckedChange = { onComplete(reminder) },
+                    // The partner's "Just me" reminder is shown here but only they can tick it.
+                    enabled = reminder.scope == ReminderScope.SHARED || reminder.ownerUid == state.myUid,
                     modifier = Modifier.semantics { contentDescription = reminder.title },
                 )
                 Column(modifier = Modifier.weight(1f)) {

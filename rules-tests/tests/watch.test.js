@@ -207,17 +207,18 @@ describe('reading watchlist entries', () => {
     await assertSucceeds(getDocs(sharedQuery(dbFor(BOB))));
   });
 
-  it('keeps a personal entry from the partner', async () => {
+  it('lets the partner read and list a personal entry too', async () => {
     await seed('w1', ALICE, { scope: 'personal' });
     await assertSucceeds(getDoc(itemRef(dbFor(ALICE), 'w1')));
-    await assertFails(getDoc(itemRef(dbFor(BOB), 'w1')));
-    await assertSucceeds(getDocs(personalQuery(dbFor(ALICE), ALICE)));
-    await assertFails(getDocs(personalQuery(dbFor(BOB), ALICE)));
+    await assertSucceeds(getDoc(itemRef(dbFor(BOB), 'w1')));
+    await assertSucceeds(getDocs(personalQuery(dbFor(BOB), ALICE)));
   });
 
-  it('refuses an unfiltered list because it could include the partner\'s personal entries', async () => {
+  it('lets a member list the whole collection with no filter, but not an outsider', async () => {
     await seed('w1', ALICE, { scope: 'personal' });
-    await assertFails(getDocs(itemsCol(dbFor(BOB))));
+    const all = await assertSucceeds(getDocs(itemsCol(dbFor(BOB))));
+    if (all.size !== 1) throw new Error(`expected 1 entry, got ${all.size}`);
+    await assertFails(getDocs(itemsCol(dbFor(CAROL))));
   });
 
   it('keeps everything from non-members', async () => {

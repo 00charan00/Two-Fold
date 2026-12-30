@@ -6,7 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import com.google.firebase.auth.FirebaseAuth
 import com.twofold.app.domain.AlarmPlan
+import com.twofold.app.domain.ReminderQueries
 import com.twofold.app.domain.ReminderAlarmPlanner
 import com.twofold.app.domain.model.Reminder
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -34,7 +36,10 @@ class AlarmReminderScheduler @Inject constructor(
     private val alarmManager: AlarmManager = context.getSystemService(AlarmManager::class.java)
     private val lock = Mutex()
 
-    suspend fun sync(reminders: List<Reminder>) = lock.withLock {
+    suspend fun sync(all: List<Reminder>) = lock.withLock {
+        // The partner's "just me" reminders are in the local database (so they can be seen) but must never ring here.
+        // The signed-in uid is read straight from Firebase Auth, which works from the first moment the process runs.
+        val reminders = ReminderQueries.alertable(all, FirebaseAuth.getInstance().currentUser?.uid)
         val now = clock.instant()
         val zone = clock.zone
         val armed = mutableSetOf<String>()

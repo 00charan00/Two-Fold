@@ -153,12 +153,11 @@ service cloud.firestore {
       // -------------------------------------------------------------- reminders
       //
       // scope 'shared':   both partners may read, edit, complete and delete.
-      // scope 'personal': only the owner may do anything (the partner cannot even read it).
-      // Clients must therefore query `scope == 'shared'` or `scope == 'personal' && ownerUid == me`;
-      // an unfiltered query is rejected because it could return the partner's personal records.
+      // scope 'personal' ("just me"): both partners may READ it, but only the owner may edit, complete or delete it.
+      // Every member may therefore list the whole collection with no filter.
 
       match /reminders/{reminderId} {
-        function canSeeReminder(data) {
+        function canEditReminder(data) {
           return isMember(coupleId)
             && (data.scope == 'shared' || data.ownerUid == request.auth.uid);
         }
@@ -188,7 +187,8 @@ service cloud.firestore {
             && d.createdBy is string;
         }
 
-        allow read: if canSeeReminder(resource.data);
+        // Everyone in the couple can read everything, including the other partner's 'just me' items.
+        allow read: if isMember(coupleId);
 
         allow create: if isMember(coupleId)
           && validReminder(request.resource.data)
@@ -198,7 +198,7 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
 
         // Identity fields are immutable; updatedAt is always the server time.
-        allow update: if canSeeReminder(resource.data)
+        allow update: if canEditReminder(resource.data)
           && validReminder(request.resource.data)
           && request.resource.data.scope == resource.data.scope
           && request.resource.data.ownerUid == resource.data.ownerUid
@@ -206,19 +206,18 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if canSeeReminder(resource.data);
+        allow delete: if canEditReminder(resource.data);
       }
 
       // ------------------------------------------------------------ bucket items
       //
       // Bucket-list and wishlist entries. Same visibility model as reminders:
       //   scope 'shared':   both partners may read, edit, complete and delete.
-      //   scope 'personal': only the owner may do anything (the partner cannot even read it).
-      // Clients must query `scope == 'shared'` or `scope == 'personal' && ownerUid == me`.
+      //   scope 'personal': both may read it, only the owner may edit or delete it.
       // targetDate is a date-only string (YYYY-MM-DD) so it can never shift with the time zone.
 
       match /bucketItems/{itemId} {
-        function canSeeItem(data) {
+        function canEditBucketItem(data) {
           return isMember(coupleId)
             && (data.scope == 'shared' || data.ownerUid == request.auth.uid);
         }
@@ -247,7 +246,7 @@ service cloud.firestore {
             && d.createdBy is string;
         }
 
-        allow read: if canSeeItem(resource.data);
+        allow read: if isMember(coupleId);
 
         allow create: if isMember(coupleId)
           && validBucketItem(request.resource.data)
@@ -257,7 +256,7 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
 
         // Identity fields are immutable; updatedAt is always the server time.
-        allow update: if canSeeItem(resource.data)
+        allow update: if canEditBucketItem(resource.data)
           && validBucketItem(request.resource.data)
           && request.resource.data.scope == resource.data.scope
           && request.resource.data.ownerUid == resource.data.ownerUid
@@ -265,7 +264,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if canSeeItem(resource.data);
+        allow delete: if canEditBucketItem(resource.data);
       }
 
       // ------------------------------------------------------------ trips
@@ -320,14 +319,13 @@ service cloud.firestore {
       //
       // Places the couple wants to go to or has been to. Same visibility model as reminders and the bucket list:
       //   scope 'shared':   both partners may read, edit and delete.
-      //   scope 'personal': only the owner may do anything (the partner cannot even read it).
-      // Clients must query `scope == 'shared'` or `scope == 'personal' && ownerUid == me`.
+      //   scope 'personal': both may read it, only the owner may edit or delete it.
       // No images and no coordinates are stored, only text. plannedOn and visitedOn are date-only strings
       // (YYYY-MM-DD) or null. A place still 'want' has no visit date and no rating (rating 0 means not rated; 1-5 only
       // once visited); a 'visited' place has no planned date.
 
       match /places/{placeId} {
-        function canSeePlace(data) {
+        function canEditPlace(data) {
           return isMember(coupleId)
             && (data.scope == 'shared' || data.ownerUid == request.auth.uid);
         }
@@ -367,7 +365,7 @@ service cloud.firestore {
             && d.createdBy is string;
         }
 
-        allow read: if canSeePlace(resource.data);
+        allow read: if isMember(coupleId);
 
         allow create: if isMember(coupleId)
           && validPlace(request.resource.data)
@@ -377,7 +375,7 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
 
         // Identity fields are immutable; updatedAt is always the server time.
-        allow update: if canSeePlace(resource.data)
+        allow update: if canEditPlace(resource.data)
           && validPlace(request.resource.data)
           && request.resource.data.scope == resource.data.scope
           && request.resource.data.ownerUid == resource.data.ownerUid
@@ -386,20 +384,19 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
 
         // Same reasoning as for the watchlist: removing a missing document is a harmless no-op.
-        allow delete: if isMember(coupleId) && (resource == null || canSeePlace(resource.data));
+        allow delete: if isMember(coupleId) && (resource == null || canEditPlace(resource.data));
       }
 
       // ------------------------------------------------------------ watchlist
       //
       // Movies, series and other titles. Same visibility model as places:
       //   scope 'shared':   both partners may read, edit and delete.
-      //   scope 'personal': only the owner may do anything (the partner cannot even read it).
-      // Clients must query `scope == 'shared'` or `scope == 'personal' && ownerUid == me`.
+      //   scope 'personal': both may read it, only the owner may edit or delete it.
       // Text only, no posters. watchedOn is a date-only string (YYYY-MM-DD) or null, and only a 'watched' title has one.
       // A title still 'want' has no rating (0 means not rated). releaseYear is null or a whole year 1888-2100.
 
       match /watchItems/{itemId} {
-        function canSeeWatchItem(data) {
+        function canEditWatchItem(data) {
           return isMember(coupleId)
             && (data.scope == 'shared' || data.ownerUid == request.auth.uid);
         }
@@ -432,7 +429,7 @@ service cloud.firestore {
             && d.createdBy is string;
         }
 
-        allow read: if canSeeWatchItem(resource.data);
+        allow read: if isMember(coupleId);
 
         allow create: if isMember(coupleId)
           && validWatchItem(request.resource.data)
@@ -442,7 +439,7 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
 
         // Identity fields are immutable; updatedAt is always the server time.
-        allow update: if canSeeWatchItem(resource.data)
+        allow update: if canEditWatchItem(resource.data)
           && validWatchItem(request.resource.data)
           && request.resource.data.scope == resource.data.scope
           && request.resource.data.ownerUid == resource.data.ownerUid
@@ -452,7 +449,7 @@ service cloud.firestore {
 
         // Deleting something that is not there is harmless, and a quick edit-then-delete can reach the server
         // out of step after a dropped connection, so a missing document is allowed through.
-        allow delete: if isMember(coupleId) && (resource == null || canSeeWatchItem(resource.data));
+        allow delete: if isMember(coupleId) && (resource == null || canEditWatchItem(resource.data));
       }
 
       // ------------------------------------------------------------ subscriptions

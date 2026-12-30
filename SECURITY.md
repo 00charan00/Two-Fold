@@ -47,12 +47,12 @@ Properties enforced by the rules (and covered by `rules-tests/tests/pairing.test
 
 ## Personal vs shared records
 
-Reminders and bucket-list/wishlist items carry a `scope`. `personal` records are readable and writable only by their owner — the partner's
-requests are refused by the rules, not just hidden in the UI. `shared` records are open to both members.
-`scope`, `ownerUid`, `createdBy` and `createdAt` cannot be changed after creation, `createdBy`/`ownerUid` must equal the
-caller on create, and `updatedAt` must be the server's time. Because rules are not filters, an unfiltered
-collection query is rejected outright (it could return the partner's personal records); the app issues exactly two
-filtered queries. This is covered by `rules-tests/tests/reminders.test.js` and `rules-tests/tests/bucket.test.js`.
+Reminders, bucket-list/wishlist items, places and watchlist entries carry a `scope`. **Both partners can READ every record, including the
+other partner's `personal` ("Just me") ones; only the owner can edit, complete or delete a `personal` record**: the partner's
+writes are refused by the rules, not just disabled in the UI (this changed on 2026-12-31; before, the partner could not read them at
+all). `shared` records can be changed by both members. `scope`, `ownerUid`, `createdBy` and `createdAt` cannot be changed after
+creation, `createdBy`/`ownerUid` must equal the caller on create, and `updatedAt` must be the server's time. Every member may list the
+whole collection with one unfiltered query. The partner's "Just me" reminders never raise a notification on this phone. This is covered by `rules-tests/tests/reminders.test.js` and `rules-tests/tests/bucket.test.js`.
 
 **Trips are shared only.** `couples/{id}/trips` has no `scope`: every document belongs to both partners, so any member
 can read, create, edit and delete and no one else can. Every field is validated (types, lengths, date-only
@@ -87,7 +87,7 @@ them. Holidays apply to both, so either partner can write those. Every field is 
 Not enforced by the rules (app-side only): the 366-day limit on one block of leave and the no-overlap check.
 
 **Places** (`places`) are `shared` or `personal` like the bucket list: a shared place can be read, edited and deleted by
-both members; a personal one only by its owner (the partner cannot even read it, so clients must query by scope). Every
+both members; a personal one is readable by both but can be edited and deleted only by its owner. Every
 field is validated (category and status from fixed lists, length limits, `plannedOn`/`visitedOn` date-only text or null,
 `rating` an integer 0-5, `favourite` a boolean, `mapLink` empty or an `https://` link, so never `javascript:` or `intent:`),
 a place still marked `want` has no visit date and no rating, a `visited` one has no planned date, `scope`, `ownerUid`,
@@ -95,7 +95,7 @@ a place still marked `want` has no visit date and no rating, a `visited` one has
 `rules-tests/tests/places.test.js`. Privacy: no images or coordinates are stored, and the app calls no maps service.
 "Open in Maps" only hands the place's link (or name and address) to the phone's own maps app or browser when the user taps it.
 
-**Watchlist** (`watchItems`) follows the same model as places: `shared` or `personal` scope, clients must query by scope,
+**Watchlist** (`watchItems`) follows the same model as places: `shared` or `personal` scope (a personal entry is readable by both, changeable only by its owner),
 identity fields are immutable and `updatedAt` is the server's time. Every field is validated (type and status from fixed
 lists, length limits, `releaseYear` null or 1888-2100, `rating` an integer 0-5 and 0 while still "want", `watchedOn`
 date-only text that is only allowed while the status is `watched`). Covered by `rules-tests/tests/watch.test.js`. No

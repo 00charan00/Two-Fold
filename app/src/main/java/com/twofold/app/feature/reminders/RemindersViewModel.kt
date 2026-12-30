@@ -2,6 +2,8 @@ package com.twofold.app.feature.reminders
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.twofold.app.core.sync.ActiveSpaceHolder
+import com.twofold.app.data.session.MemberDirectory
 import com.twofold.app.domain.ReminderQueries
 import com.twofold.app.domain.ReminderScopeFilter
 import com.twofold.app.domain.ReminderSections
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -44,8 +47,14 @@ sealed interface RemindersEvent {
 @HiltViewModel
 class RemindersViewModel @Inject constructor(
     private val repository: ReminderRepository,
+    directory: MemberDirectory,
+    holder: ActiveSpaceHolder,
     private val clock: Clock,
 ) : ViewModel() {
+
+    /** Who is signed in and what the two partners are called, so the list can mark the partner's "just me" reminders read-only. */
+    val myUid: StateFlow<String?> = holder.space.map { it?.uid }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val names: StateFlow<Map<String, String>> = directory.names
 
     private val scopeFilter = MutableStateFlow(ReminderScopeFilter.ALL)
     private val showCompleted = MutableStateFlow(false)

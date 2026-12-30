@@ -5,6 +5,7 @@ import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.BucketItemDao
 import com.twofold.app.data.local.BucketItemEntity
+import com.twofold.app.data.local.isPartnersPrivate
 import com.twofold.app.domain.model.BucketDraft
 import com.twofold.app.domain.model.BucketEdit
 import com.twofold.app.domain.model.BucketException
@@ -75,6 +76,7 @@ class BucketRepositoryImpl @Inject constructor(
         val space = holder.space.value ?: return Result.failure(BucketException.NoActiveSpace())
         BucketValidation.validate(edit)?.let { return Result.failure(BucketException.Invalid(it)) }
         val existing = dao.get(id) ?: return Result.failure(BucketException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(BucketException.NotYours())
         val clean = BucketValidation.normalize(edit)
         val updated = existing.copy(
             kind = clean.kind.key,
@@ -92,6 +94,7 @@ class BucketRepositoryImpl @Inject constructor(
     override suspend fun setCompleted(id: String, completed: Boolean): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(BucketException.NoActiveSpace())
         val existing = dao.get(id) ?: return Result.failure(BucketException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(BucketException.NotYours())
         val now = clock.millis()
         return save(
             space,
@@ -102,7 +105,8 @@ class BucketRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(BucketException.NoActiveSpace())
-        dao.get(id) ?: return Result.failure(BucketException.NotFound())
+        val target = dao.get(id) ?: return Result.failure(BucketException.NotFound())
+        if (isPartnersPrivate(target.scope, target.ownerUid, space.uid)) return Result.failure(BucketException.NotYours())
         dao.delete(id)
         tracker.track(remote.delete(space, id))
         return Result.success(Unit)

@@ -62,6 +62,7 @@ internal fun PlaceValidationError.messageRes(): Int = when (this) {
 internal fun Throwable?.placeErrorRes(): Int = when (this) {
     is PlaceException.Invalid -> error.messageRes()
     is PlaceException.NotFound -> R.string.place_err_not_found
+    is PlaceException.NotYours -> R.string.err_not_yours
     is PlaceException.NoActiveSpace -> R.string.reminder_err_no_space
     else -> R.string.err_unknown
 }

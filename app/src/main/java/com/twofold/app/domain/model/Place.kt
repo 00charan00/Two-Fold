@@ -145,6 +145,9 @@ object PlaceValidation {
 sealed class PlaceException(message: String) : Exception(message) {
     class NoActiveSpace : PlaceException("No active couple space")
     class NotFound : PlaceException("Place not found")
+
+    /** A "just me" place of the other partner: visible, but only its owner can change it. */
+    class NotYours : PlaceException("Only the owner can change this place")
     class Invalid(val error: PlaceValidationError) : PlaceException("Invalid place: $error")
 }
 

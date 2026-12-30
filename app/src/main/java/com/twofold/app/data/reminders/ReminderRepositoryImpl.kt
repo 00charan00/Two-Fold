@@ -7,6 +7,7 @@ import com.twofold.app.core.sync.RemoteWrite
 import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.data.local.ReminderDao
 import com.twofold.app.data.local.ReminderEntity
+import com.twofold.app.data.local.isPartnersPrivate
 import com.twofold.app.domain.RecurrenceCalculator
 import com.twofold.app.domain.model.Recurrence
 import com.twofold.app.domain.model.RecurrenceUnit
@@ -94,6 +95,7 @@ class ReminderRepositoryImpl @Inject constructor(
         val space = holder.space.value ?: return Result.failure(ReminderException.NoActiveSpace())
         ReminderValidation.validate(edit)?.let { return Result.failure(ReminderException.Invalid(it)) }
         val existing = dao.get(id) ?: return Result.failure(ReminderException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(ReminderException.NotYours())
         val clean = ReminderValidation.normalize(edit)
         val dueChanged = clean.dueAt.toEpochMilli() != existing.dueAtMs
         val updated = existing.copy(
@@ -113,6 +115,7 @@ class ReminderRepositoryImpl @Inject constructor(
     override suspend fun setCompleted(id: String, completed: Boolean): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(ReminderException.NoActiveSpace())
         val existing = dao.get(id) ?: return Result.failure(ReminderException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(ReminderException.NotYours())
         val now = clock.millis()
         val nextOccurrence = if (completed && !existing.completed) nextOccurrenceOf(existing) else null
         val updated = if (nextOccurrence != null) {
@@ -132,12 +135,14 @@ class ReminderRepositoryImpl @Inject constructor(
     override suspend fun restoreDueDate(id: String, dueAt: Instant): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(ReminderException.NoActiveSpace())
         val existing = dao.get(id) ?: return Result.failure(ReminderException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(ReminderException.NotYours())
         return save(space, existing, existing.copy(dueAtMs = dueAt.toEpochMilli(), updatedAtMs = clock.millis()))
     }
 
     override suspend fun finishSeries(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(ReminderException.NoActiveSpace())
         val existing = dao.get(id) ?: return Result.failure(ReminderException.NotFound())
+        if (isPartnersPrivate(existing.scope, existing.ownerUid, space.uid)) return Result.failure(ReminderException.NotYours())
         val now = clock.millis()
         return save(
             space,
@@ -166,7 +171,8 @@ class ReminderRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(ReminderException.NoActiveSpace())
-        dao.get(id) ?: return Result.failure(ReminderException.NotFound())
+        val target = dao.get(id) ?: return Result.failure(ReminderException.NotFound())
+        if (isPartnersPrivate(target.scope, target.ownerUid, space.uid)) return Result.failure(ReminderException.NotYours())
         dao.delete(id)
         track(remote.delete(space, id))
         return Result.success(Unit)

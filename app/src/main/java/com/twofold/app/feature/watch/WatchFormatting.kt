@@ -58,6 +58,7 @@ internal fun WatchValidationError.messageRes(): Int = when (this) {
 internal fun Throwable?.watchErrorRes(): Int = when (this) {
     is WatchException.Invalid -> error.messageRes()
     is WatchException.NotFound -> R.string.watch_err_not_found
+    is WatchException.NotYours -> R.string.err_not_yours
     is WatchException.NoActiveSpace -> R.string.reminder_err_no_space
     else -> R.string.err_unknown
 }

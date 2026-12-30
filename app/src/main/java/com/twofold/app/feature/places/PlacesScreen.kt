@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
+import com.twofold.app.ui.components.partnerOnlyNote
 import com.twofold.app.domain.model.AddedByFilter
 import com.twofold.app.domain.model.ItemScope
 import com.twofold.app.domain.model.Place
@@ -324,8 +325,11 @@ private fun PlaceCard(
     onMaps: () -> Unit,
 ) {
     val visited = place.status == PlaceStatus.VISITED
+    // The partner's "Just me" place: visible, but only they can change it (opening it in Maps still works).
+    val partnerOnly = partnerOnlyNote(place.scope == ItemScope.PERSONAL, place.ownerUid, myUid, names)
     Card(
         onClick = onClick,
+        enabled = partnerOnly == null,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = if (visited) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -358,8 +362,9 @@ private fun PlaceCard(
                     } else {
                         names[place.createdBy]?.let { stringResource(R.string.place_added_by, it) }
                     }
-                    if (addedBy != null) {
-                        Text(text = addedBy, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val line = partnerOnly ?: addedBy
+                    if (line != null) {
+                        Text(text = line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Icon(
@@ -380,7 +385,7 @@ private fun PlaceCard(
                 }
             }
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                if (!visited) {
+                if (!visited && partnerOnly == null) {
                     IconButton(onClick = onVisited) {
                         Icon(
                             Icons.Rounded.CheckCircle,
@@ -396,7 +401,7 @@ private fun PlaceCard(
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
-                IconButton(onClick = onFavourite) {
+                IconButton(onClick = onFavourite, enabled = partnerOnly == null) {
                     Icon(
                         if (place.favourite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = stringResource(

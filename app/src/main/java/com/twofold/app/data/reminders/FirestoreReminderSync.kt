@@ -3,7 +3,6 @@ package com.twofold.app.data.reminders
 import androidx.room.withTransaction
 import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.twofold.app.core.firestore.FirestorePaths
 import com.twofold.app.core.sync.ActiveSpace
@@ -14,19 +13,14 @@ import com.twofold.app.core.sync.snapshotFlow
 import com.twofold.app.data.local.ReminderDao
 import com.twofold.app.data.local.ReminderEntity
 import com.twofold.app.data.local.TwoFoldDatabase
-import com.twofold.app.domain.model.ReminderScope
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Keeps the local `reminders` table in step with Firestore for one [ActiveSpace].
  *
- * Two live queries are used because personal reminders must only ever be requested by their owner
- * (the security rules reject a query that could return someone else's personal records):
- *  - shared:   `scope == "shared"`
- *  - personal: `scope == "personal" && ownerUid == me`
+ * One live query on the whole collection: both partners may read every reminder (a partner's "just me" reminders
+ * are visible but only their owner can change them; see `firestore.rules`).
  *
  * Each document is written to Room with `pendingSync = metadata.hasPendingWrites`, so a record only stops
  * being "pending" once the server has confirmed it. Records deleted elsewhere are removed locally when a
@@ -40,31 +34,17 @@ class FirestoreReminderSync @Inject constructor(
     private val status: SyncReporter,
 ) : SyncModule {
     /** Runs until cancelled (when the space changes or the user signs out). */
-    override suspend fun run(space: ActiveSpace): Unit = coroutineScope {
-        for (scope in ReminderScope.entries) {
-            launch {
-                query(space, scope)
-                    .snapshotFlow()
-                    .retryWithBackoff(status)
-                    .collect { snapshot ->
-                        status.listenerRecovered()
-                        apply(space, scope, snapshot)
-                    }
+    override suspend fun run(space: ActiveSpace) {
+        paths.reminders(space.coupleId)
+            .snapshotFlow()
+            .retryWithBackoff(status)
+            .collect { snapshot ->
+                status.listenerRecovered()
+                apply(space, snapshot)
             }
-        }
     }
 
-    private fun query(space: ActiveSpace, scope: ReminderScope): Query {
-        val reminders = paths.reminders(space.coupleId)
-        return when (scope) {
-            ReminderScope.SHARED -> reminders.whereEqualTo(ReminderFields.SCOPE, ReminderScope.SHARED.key)
-            ReminderScope.PERSONAL -> reminders
-                .whereEqualTo(ReminderFields.SCOPE, ReminderScope.PERSONAL.key)
-                .whereEqualTo(ReminderFields.OWNER_UID, space.uid)
-        }
-    }
-
-    private suspend fun apply(space: ActiveSpace, scope: ReminderScope, snapshot: QuerySnapshot) {
+    private suspend fun apply(space: ActiveSpace, snapshot: QuerySnapshot) {
         val upserts = mutableListOf<ReminderEntity>()
         val removed = mutableListOf<String>()
         var unreadable = 0
@@ -85,7 +65,7 @@ class FirestoreReminderSync @Inject constructor(
             if (serverConfirmed) {
                 // Anything we hold as confirmed that the server no longer returns was deleted elsewhere.
                 val present = snapshot.documents.mapTo(HashSet()) { it.id }
-                val gone = dao.confirmedIds(space.coupleId, scope.key).filterNot { it in present }
+                val gone = dao.confirmedIdsAll(space.coupleId).filterNot { it in present }
                 if (gone.isNotEmpty()) dao.deleteAll(gone)
             }
         }

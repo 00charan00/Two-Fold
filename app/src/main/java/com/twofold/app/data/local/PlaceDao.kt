@@ -29,6 +29,10 @@ interface PlaceDao {
     @Query("SELECT id FROM places WHERE coupleId = :coupleId AND scope = :scope AND pendingSync = 0")
     suspend fun confirmedIds(coupleId: String, scope: String): List<String>
 
+    /** IDs of every record (shared and "just me", mine and my partner's) that the server has confirmed. */
+    @Query("SELECT id FROM places WHERE coupleId = :coupleId AND pendingSync = 0")
+    suspend fun confirmedIdsAll(coupleId: String): List<String>
+
     @Query("SELECT COUNT(*) FROM places WHERE pendingSync = 1")
     fun observePendingCount(): Flow<Int>
 }

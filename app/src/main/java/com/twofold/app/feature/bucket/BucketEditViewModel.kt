@@ -149,6 +149,7 @@ class BucketEditViewModel @Inject constructor(
     private fun Throwable?.errorRes(): Int = when (this) {
         is BucketException.Invalid -> error.messageRes()
         is BucketException.NotFound -> R.string.bucket_err_not_found
+        is BucketException.NotYours -> R.string.err_not_yours
         is BucketException.NoActiveSpace -> R.string.reminder_err_no_space
         else -> R.string.err_unknown
     }

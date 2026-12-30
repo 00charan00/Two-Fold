@@ -3,7 +3,6 @@ package com.twofold.app.data.places
 import androidx.room.withTransaction
 import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.twofold.app.core.firestore.FirestorePaths
 import com.twofold.app.core.sync.ActiveSpace
@@ -14,16 +13,12 @@ import com.twofold.app.core.sync.snapshotFlow
 import com.twofold.app.data.local.PlaceDao
 import com.twofold.app.data.local.PlaceEntity
 import com.twofold.app.data.local.TwoFoldDatabase
-import com.twofold.app.domain.model.ItemScope
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Keeps the local `places` table in step with Firestore for one [ActiveSpace]. Same design as the bucket list: two
- * scope-correct live queries (shared, and personal-owned-by-me; an unfiltered query would be refused by the rules because
- * it could return the partner's personal places), `pendingSync` mirrors `metadata.hasPendingWrites`, and records deleted
+ * Keeps the local `places` table in step with Firestore for one [ActiveSpace]. Same design as the bucket list: one
+ * live query on the whole collection (a partner's "just me" places are readable, only their owner can change them), `pendingSync` mirrors `metadata.hasPendingWrites`, and records deleted
  * elsewhere are removed when a server-confirmed snapshot no longer contains them.
  */
 @Singleton
@@ -34,31 +29,17 @@ class FirestorePlaceSync @Inject constructor(
     private val status: SyncReporter,
 ) : SyncModule {
 
-    override suspend fun run(space: ActiveSpace): Unit = coroutineScope {
-        for (scope in ItemScope.entries) {
-            launch {
-                query(space, scope)
-                    .snapshotFlow()
-                    .retryWithBackoff(status)
-                    .collect { snapshot ->
-                        status.listenerRecovered()
-                        apply(space, scope, snapshot)
-                    }
+    override suspend fun run(space: ActiveSpace) {
+        paths.places(space.coupleId)
+            .snapshotFlow()
+            .retryWithBackoff(status)
+            .collect { snapshot ->
+                status.listenerRecovered()
+                apply(space, snapshot)
             }
-        }
     }
 
-    private fun query(space: ActiveSpace, scope: ItemScope): Query {
-        val places = paths.places(space.coupleId)
-        return when (scope) {
-            ItemScope.SHARED -> places.whereEqualTo(PlaceFields.SCOPE, ItemScope.SHARED.key)
-            ItemScope.PERSONAL -> places
-                .whereEqualTo(PlaceFields.SCOPE, ItemScope.PERSONAL.key)
-                .whereEqualTo(PlaceFields.OWNER_UID, space.uid)
-        }
-    }
-
-    private suspend fun apply(space: ActiveSpace, scope: ItemScope, snapshot: QuerySnapshot) {
+    private suspend fun apply(space: ActiveSpace, snapshot: QuerySnapshot) {
         val upserts = mutableListOf<PlaceEntity>()
         val removed = mutableListOf<String>()
         var unreadable = 0
@@ -78,7 +59,7 @@ class FirestorePlaceSync @Inject constructor(
             if (removed.isNotEmpty()) dao.deleteAll(removed)
             if (serverConfirmed) {
                 val present = snapshot.documents.mapTo(HashSet()) { it.id }
-                val gone = dao.confirmedIds(space.coupleId, scope.key).filterNot { it in present }
+                val gone = dao.confirmedIdsAll(space.coupleId).filterNot { it in present }
                 if (gone.isNotEmpty()) dao.deleteAll(gone)
             }
         }

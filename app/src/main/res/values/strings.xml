@@ -760,6 +760,10 @@
     <string name="watch_err_rating">The rating must be between 0 and 5 stars.</string>
     <string name="watch_err_not_found">That title can&#8217;t be found any more. Your partner may have deleted it.</string>
 
+    <!-- "Just me" items are visible to both partners but only the owner can change them -->
+    <string name="just_me_partner_note">%1$s&#8217;s &#8220;Just me&#8221; item. Only they can change it.</string>
+    <string name="err_not_yours">This is your partner&#8217;s &#8220;Just me&#8221; item, so only they can change or delete it.</string>
+
     <!-- Backup and restore -->
     <string name="backup_title">Backup and restore</string>
     <string name="backup_intro">Save a copy of your shared data and your own private items to a file you choose. You can bring it back later, for example on a new phone.</string>

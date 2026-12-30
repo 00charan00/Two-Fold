@@ -152,10 +152,10 @@ describe('reading and querying reminders', () => {
     await assertSucceeds(getDoc(reminderRef(dbFor(BOB), 'shared-by-alice')));
   });
 
-  it('keeps personal reminders private to their owner', async () => {
+  it('lets both partners read each other\'s personal reminders', async () => {
     await assertSucceeds(getDoc(reminderRef(dbFor(ALICE), 'personal-alice')));
-    await assertFails(getDoc(reminderRef(dbFor(BOB), 'personal-alice')));
-    await assertFails(getDoc(reminderRef(dbFor(ALICE), 'personal-bob')));
+    await assertSucceeds(getDoc(reminderRef(dbFor(BOB), 'personal-alice')));
+    await assertSucceeds(getDoc(reminderRef(dbFor(ALICE), 'personal-bob')));
   });
 
   it('denies outsiders everything', async () => {
@@ -163,24 +163,14 @@ describe('reading and querying reminders', () => {
     await assertFails(getDocs(query(remindersCol(dbFor(CAROL)), where('scope', '==', 'shared'))));
   });
 
-  it('allows exactly the two queries the app uses', async () => {
-    const bob = dbFor(BOB);
-    const shared = await assertSucceeds(getDocs(query(remindersCol(bob), where('scope', '==', 'shared'))));
-    if (shared.size !== 1) throw new Error(`expected 1 shared reminder, got ${shared.size}`);
-
-    const mine = await assertSucceeds(getDocs(query(
-      remindersCol(bob), where('scope', '==', 'personal'), where('ownerUid', '==', BOB),
-    )));
-    if (mine.size !== 1 || mine.docs[0].id !== 'personal-bob') throw new Error('expected only Bob\'s personal reminder');
+  it('lets a member list the whole collection with no filter, including the partner\'s personal reminders', async () => {
+    const all = await assertSucceeds(getDocs(remindersCol(dbFor(BOB))));
+    if (all.size !== 3) throw new Error(`expected 3 reminders, got ${all.size}`);
+    await assertSucceeds(getDocs(query(remindersCol(dbFor(BOB)), where('scope', '==', 'personal'))));
   });
 
-  it('rejects an unfiltered query and any query for the partner\'s personal reminders', async () => {
-    const bob = dbFor(BOB);
-    await assertFails(getDocs(remindersCol(bob)));
-    await assertFails(getDocs(query(remindersCol(bob), where('scope', '==', 'personal'))));
-    await assertFails(getDocs(query(
-      remindersCol(bob), where('scope', '==', 'personal'), where('ownerUid', '==', ALICE),
-    )));
+  it('still refuses an unfiltered list to outsiders', async () => {
+    await assertFails(getDocs(remindersCol(dbFor(CAROL))));
   });
 });
 

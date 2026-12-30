@@ -213,17 +213,17 @@ describe('reading places', () => {
     if (all.size !== 1) throw new Error(`expected 1 shared place, got ${all.size}`);
   });
 
-  it('keeps a personal place private to its owner', async () => {
+  it('lets the partner read and list a personal place too', async () => {
     await assertSucceeds(getDoc(placeRef(dbFor(ALICE), 'mine')));
-    await assertFails(getDoc(placeRef(dbFor(BOB), 'mine')));
-    const mine = await assertSucceeds(getDocs(personalQuery(dbFor(ALICE), ALICE)));
+    await assertSucceeds(getDoc(placeRef(dbFor(BOB), 'mine')));
+    const mine = await assertSucceeds(getDocs(personalQuery(dbFor(BOB), ALICE)));
     if (mine.size !== 1) throw new Error(`expected 1 personal place, got ${mine.size}`);
-    await assertFails(getDocs(personalQuery(dbFor(BOB), ALICE)));
   });
 
-  it('refuses an unfiltered list, because it could include the partner personal places', async () => {
-    await assertFails(getDocs(placesCol(dbFor(ALICE))));
-    await assertFails(getDocs(placesCol(dbFor(BOB))));
+  it('lets a member list the whole collection with no filter', async () => {
+    const all = await assertSucceeds(getDocs(placesCol(dbFor(BOB))));
+    if (all.size !== 2) throw new Error(`expected 2 places, got ${all.size}`);
+    await assertFails(getDocs(placesCol(dbFor(CAROL))));
   });
 
   it('denies outsiders and signed-out users everything', async () => {
