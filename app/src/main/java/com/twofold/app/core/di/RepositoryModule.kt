@@ -42,6 +42,10 @@ import com.twofold.app.data.reminders.FirestoreReminderSync
 import com.twofold.app.data.reminders.ReminderRemote
 import com.twofold.app.data.reminders.ReminderRepositoryImpl
 import com.twofold.app.data.session.DefaultSessionRepository
+import com.twofold.app.data.places.FirestorePlaceRemote
+import com.twofold.app.data.places.FirestorePlaceSync
+import com.twofold.app.data.places.PlaceRemote
+import com.twofold.app.data.places.PlaceRepositoryImpl
 import com.twofold.app.data.trips.FirestoreTripRemote
 import com.twofold.app.data.trips.FirestoreTripSync
 import com.twofold.app.data.trips.TripCascade
@@ -57,6 +61,7 @@ import com.twofold.app.domain.repository.PackingRepository
 import com.twofold.app.domain.repository.PackingTemplateRepository
 import com.twofold.app.domain.repository.ReminderRepository
 import com.twofold.app.domain.repository.SessionRepository
+import com.twofold.app.domain.repository.PlaceRepository
 import com.twofold.app.domain.repository.TripRepository
 import dagger.Binds
 import dagger.Module
@@ -114,6 +119,18 @@ abstract class RepositoryModule {
     @Binds
     @IntoSet
     abstract fun bindTripSync(impl: FirestoreTripSync): SyncModule
+
+    @Binds
+    @Singleton
+    abstract fun bindPlaceRepository(impl: PlaceRepositoryImpl): PlaceRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPlaceRemote(impl: FirestorePlaceRemote): PlaceRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindPlaceSync(impl: FirestorePlaceSync): SyncModule
 
     @Binds
     @Singleton

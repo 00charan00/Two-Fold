@@ -176,12 +176,26 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
    note with a time 2 min ahead on a working day and see it arrive in the background; add leave starting tomorrow
    (created before 18:00) and set the clock/wait for 18:00; `adb shell dumpsys alarm | findstr twofold` should show one office alarm.
 
+16. **Module 5 Places Explorer (Explore tab): built, NOT yet seen on a device; rules NOT yet published.** Places are **shared
+   only** (like trips; the user has not been asked about a personal scope). Text only: name, category (fixed 10-key list),
+   area, address, notes, status want/visited, date-only `visitedOn`, rating 0-5, favourite. No images, no maps API: "Open in
+   Maps" fires a `geo:` intent (browser fallback) only on tap. Domain `domain/model/Place.kt` (`PlaceValidation`, `PlaceLogic`:
+   filter, search, ordering, stats, `mapsSearchText`), Room v8 + migration 7->8 (SQL checked against the exported `8.json`),
+   `data/places/` (mapping, remote, `mirrorCollection` sync, repository), rules + 20 emulator tests
+   (`rules-tests/tests/places.test.js`, 194 total pass), UI in `feature/places/` (list with search, status, category and
+   favourites filters, stats card, quick "mark visited" with Undo, favourite toggle, open in Maps; add/edit form with
+   visit date, star rating, delete), Explore tab is now a nested graph (`ExploreRoutes` in `TwoFoldApp.kt`). Tests: 34 new
+   unit tests; build + lint clean. **User must re-publish `firestore.rules`** before the live check. Live check to do: add a
+   place, mark it visited (Undo), rate it in the edit screen, favourite it, search/filter, Open in Maps, delete; then two phones.
+   Not done: ViewModel/UI tests, a personal-scope option, sorting choices.
+
 ### Next (in order)
 - Module 3 Travel Planner is complete (see item 12). Optional follow-ups: edit a template, "uncheck everything",
   settle-up payments, ViewModel/UI tests, a second-device check of everything in Module 3.
 - Module 4 Office Schedule & Leave: live check of the stage 4 notifications (item 15) and a two-device check remain,
   see items 13-15. Manual only, no calendar integration.
-- Module 5 Places, Module 6 Watchlist (+ random picker), Module 7 Subscriptions (cost maths, renewal reminders).
+- Module 5 Places: live check after the user publishes the rules (see item 16).
+- Module 6 Watchlist (+ random picker), Module 7 Subscriptions (cost maths, renewal reminders).
 - **Home dashboard** (currently a placeholder tab) driven by real data, no whole-collection fetches.
 - **Backup/Restore** (SAF, versioned JSON, validation, write `BACKUP_FORMAT.md`), More tab Settings.
 - Final polish/verification phase (dark theme pass, accessibility, offline tests, all navigation, final build).
@@ -191,7 +205,7 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 - No instrumented tests yet (Room DAO/migrations, Firestore error-code mapping, Compose UI tests).
 - Themed (monochrome) launcher icon missing (needs a single-colour vector silhouette; lint warns).
 - Invites cannot be revoked from the UI (rules allow it); "Generate a new code" leaves the old one valid until expiry.
-- Home, Explore, Watchlist tabs are honest placeholders ("not built yet"). The Office schedule Planner entry is now real.
+- Home and Watchlist tabs are honest placeholders (Explore is now real, item 16) ("not built yet"). The Office schedule Planner entry is now real.
 - Module 4 has no view-model/UI tests of its own (domain, `OfficeBoard`, repository, rules are tested). Its partner-side
   display and "free days together" were only verified by unit tests, not live.
 - Trip, trip-page, itinerary and packing screens/view-models have no tests of their own (repositories, mapping, domain logic and

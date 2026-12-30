@@ -10,7 +10,7 @@ import androidx.room.RoomDatabase
  *
  * Version history: 1 = reminders; 2 = + bucket_items; 3 = + trips; 4 = + itinerary_items;
  * 5 = + packing_items, packing_templates; 6 = + expenses, trip_budgets;
- * 7 = + office_patterns, office_exceptions, holidays, leaves.
+ * 7 = + office_patterns, office_exceptions, holidays, leaves; 8 = + places.
  */
 @Database(
     entities = [
@@ -26,8 +26,9 @@ import androidx.room.RoomDatabase
         OfficeExceptionEntity::class,
         HolidayEntity::class,
         LeaveEntity::class,
+        PlaceEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class TwoFoldDatabase : RoomDatabase() {
@@ -43,4 +44,5 @@ abstract class TwoFoldDatabase : RoomDatabase() {
     abstract fun officeExceptionDao(): OfficeExceptionDao
     abstract fun holidayDao(): HolidayDao
     abstract fun leaveDao(): LeaveDao
+    abstract fun placeDao(): PlaceDao
 }

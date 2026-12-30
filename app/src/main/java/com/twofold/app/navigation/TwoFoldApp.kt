@@ -33,6 +33,9 @@ import com.twofold.app.feature.office.HolidaysScreen
 import com.twofold.app.feature.office.LeaveScreen
 import com.twofold.app.feature.office.OfficeScreen
 import com.twofold.app.feature.office.PatternScreen
+import com.twofold.app.feature.places.PlaceEditScreen
+import com.twofold.app.feature.places.PlaceEditViewModel
+import com.twofold.app.feature.places.PlacesScreen
 import com.twofold.app.feature.planner.PlannerScreen
 import com.twofold.app.feature.reminders.ReminderEditScreen
 import com.twofold.app.feature.reminders.ReminderEditViewModel
@@ -102,6 +105,15 @@ private object PlannerRoutes {
 
     fun reminderEdit(id: String?): String =
         if (id == null) "planner/reminders/edit" else "planner/reminders/edit?${ReminderEditViewModel.ARG_REMINDER_ID}=$id"
+}
+
+/** Routes inside the Explore tab (a nested graph whose route is [TopLevelDestination.Explore]). */
+private object ExploreRoutes {
+    const val LIST = "explore/list"
+    const val PLACE_EDIT = "explore/place?${PlaceEditViewModel.ARG_PLACE_ID}={${PlaceEditViewModel.ARG_PLACE_ID}}"
+
+    fun placeEdit(id: String?): String =
+        if (id == null) "explore/place" else "explore/place?${PlaceEditViewModel.ARG_PLACE_ID}=$id"
 }
 
 /** App shell for a fully paired couple: sync status, bottom navigation and the top-level NavHost. */
@@ -293,8 +305,25 @@ fun TwoFoldApp(
                         ReminderEditScreen(onClose = { navController.popBackStack() })
                     }
                 }
-                composable(TopLevelDestination.Explore.route) {
-                    UnderConstructionScreen(stringResource(R.string.nav_explore))
+                navigation(route = TopLevelDestination.Explore.route, startDestination = ExploreRoutes.LIST) {
+                    composable(ExploreRoutes.LIST) {
+                        PlacesScreen(
+                            onAdd = { navController.navigate(ExploreRoutes.placeEdit(null)) },
+                            onEdit = { id -> navController.navigate(ExploreRoutes.placeEdit(id)) },
+                        )
+                    }
+                    composable(
+                        route = ExploreRoutes.PLACE_EDIT,
+                        arguments = listOf(
+                            navArgument(PlaceEditViewModel.ARG_PLACE_ID) {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                        ),
+                    ) {
+                        PlaceEditScreen(onClose = { navController.popBackStack() })
+                    }
                 }
                 composable(TopLevelDestination.Watchlist.route) {
                     UnderConstructionScreen(stringResource(R.string.nav_watchlist))

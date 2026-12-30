@@ -1,6 +1,6 @@
 # Two Fold — Firestore schema
 
-Status: covers **authentication, pairing, reminders, the bucket list, trips, itineraries, packing lists and trip budgets and expenses**. Module collections are added as each module is built.
+Status: covers **authentication, pairing, reminders, the bucket list, trips, itineraries, packing lists, trip budgets and expenses, the office schedule and places**. Module collections are added as each module is built.
 Paths are defined once in `core/firestore/FirestorePaths.kt`. All timestamps are Firestore server timestamps (UTC).
 
 ## `users/{uid}`
@@ -267,6 +267,29 @@ person's other leave.
 
 How a day is worked out (in this order): the person's exception for that day, then a holiday, then leave, then their
 weekly pattern; with none of these the day is "not set".
+
+## `couples/{coupleId}/places/{placeId}`
+
+Places the couple wants to go to or has been to (Places Explorer, the Explore tab). Always shared: there is no `scope`, so
+the app listens to the whole collection. Document ID: a client-generated UUID. Text only: no images, no coordinates.
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | string | 1-80 characters |
+| `category` | string | one of `restaurant`, `cafe`, `park`, `museum`, `shopping`, `nightlife`, `viewpoint`, `stay`, `event`, `other` |
+| `area` | string | up to 80 characters, may be empty (city or neighbourhood) |
+| `address` | string | up to 200 characters, may be empty (only used as search text for the phone's maps app) |
+| `notes` | string | up to 2000 characters, may be empty |
+| `status` | string | `want` or `visited` |
+| `visitedOn` | string or null | `YYYY-MM-DD` (date only), or null; must be null while `status` is `want` |
+| `rating` | number (int) | 0 (not rated) to 5; must be 0 while `status` is `want` |
+| `favourite` | boolean | |
+| `createdBy` | string | uid of the creator; immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+Every field is required (`visitedOn` is written as an explicit null). The app clears `visitedOn` and `rating` itself when a
+place is put back to `want`, so the rules and the app agree.
 
 ## Indexes
 

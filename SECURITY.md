@@ -86,6 +86,13 @@ them. Holidays apply to both, so either partner can write those. Every field is 
 `endDate >= startDate` for leave, and `updatedAt` is the server's time. Covered by `rules-tests/tests/office.test.js`.
 Not enforced by the rules (app-side only): the 366-day limit on one block of leave and the no-overlap check.
 
+**Places** (`places`) are shared only, like trips: members read, create, edit and delete; nobody else can. Every field is
+validated (category and status from fixed lists, length limits, `visitedOn` date-only text or null, `rating` an integer 0-5,
+`favourite` a boolean), a place still marked `want` must have no visit date and no rating, `createdBy`/`createdAt` are
+immutable and `updatedAt` is the server's time. Covered by `rules-tests/tests/places.test.js`. Privacy: no images or
+coordinates are stored, and the app calls no maps service. "Open in Maps" only hands the place's name and address to the
+phone's own maps app (or browser) when the user taps it.
+
 ## Android components and permissions
 
 - Permissions requested: `ACCESS_NETWORK_STATE` (online/offline indicator), `POST_NOTIFICATIONS` (reminders),

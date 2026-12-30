@@ -1,0 +1,73 @@
+package com.twofold.app.feature.places
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.annotation.StringRes
+import com.twofold.app.R
+import com.twofold.app.domain.model.Place
+import com.twofold.app.domain.model.PlaceCategory
+import com.twofold.app.domain.model.PlaceException
+import com.twofold.app.domain.model.PlaceLogic
+import com.twofold.app.domain.model.PlaceStatus
+import com.twofold.app.domain.model.PlaceValidationError
+
+@StringRes
+internal fun PlaceCategory.labelRes(): Int = when (this) {
+    PlaceCategory.RESTAURANT -> R.string.place_cat_restaurant
+    PlaceCategory.CAFE -> R.string.place_cat_cafe
+    PlaceCategory.PARK -> R.string.place_cat_park
+    PlaceCategory.MUSEUM -> R.string.place_cat_museum
+    PlaceCategory.SHOPPING -> R.string.place_cat_shopping
+    PlaceCategory.NIGHTLIFE -> R.string.place_cat_nightlife
+    PlaceCategory.VIEWPOINT -> R.string.place_cat_viewpoint
+    PlaceCategory.STAY -> R.string.place_cat_stay
+    PlaceCategory.EVENT -> R.string.place_cat_event
+    PlaceCategory.OTHER -> R.string.place_cat_other
+}
+
+@StringRes
+internal fun PlaceStatus.labelRes(): Int = when (this) {
+    PlaceStatus.WANT -> R.string.places_status_want
+    PlaceStatus.VISITED -> R.string.places_status_visited
+}
+
+internal fun PlaceValidationError.messageRes(): Int = when (this) {
+    PlaceValidationError.NameEmpty -> R.string.place_err_name_empty
+    PlaceValidationError.NameTooLong -> R.string.place_err_name_long
+    PlaceValidationError.AreaTooLong -> R.string.place_err_area_long
+    PlaceValidationError.AddressTooLong -> R.string.place_err_address_long
+    PlaceValidationError.NotesTooLong -> R.string.place_err_notes_long
+    PlaceValidationError.RatingOutOfRange -> R.string.place_err_rating
+}
+
+@StringRes
+internal fun Throwable?.placeErrorRes(): Int = when (this) {
+    is PlaceException.Invalid -> error.messageRes()
+    is PlaceException.NotFound -> R.string.place_err_not_found
+    is PlaceException.NoActiveSpace -> R.string.reminder_err_no_space
+    else -> R.string.err_unknown
+}
+
+/**
+ * Hands the place to the phone's own maps app (a `geo:` search), or to a browser if there is none. Nothing is sent
+ * until the user taps; the app itself talks to no maps service. Returns false when nothing on the phone can open it.
+ */
+internal fun openInMaps(context: Context, place: Place): Boolean {
+    val text = PlaceLogic.mapsSearchText(place)
+    val encoded = Uri.encode(text)
+    val attempts = listOf(
+        Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$encoded")),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=$encoded")),
+    )
+    for (intent in attempts) {
+        try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return true
+        } catch (_: ActivityNotFoundException) {
+            // try the next way
+        }
+    }
+    return false
+}
