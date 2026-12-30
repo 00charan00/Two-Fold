@@ -267,6 +267,51 @@ service cloud.firestore {
 
         allow delete: if canSeeItem(resource.data);
       }
+
+      // ------------------------------------------------------------ trips
+      //
+      // Trips are always shared: both partners may read, create, edit and delete every trip; nobody else can
+      // touch them. startDate/endDate are date-only strings (YYYY-MM-DD) so they can never shift with the time
+      // zone, and ISO dates compare correctly as strings, so endDate >= startDate is enforced here too.
+      // The 366-day limit and "is this a real calendar day" (e.g. no 30 February) are checked in the app only;
+      // these rules cannot do date arithmetic.
+
+      match /trips/{tripId} {
+        function validTrip(d) {
+          return d.keys().hasOnly([
+              'name', 'destination', 'startDate', 'endDate', 'notes', 'createdBy', 'createdAt', 'updatedAt'
+            ])
+            && d.keys().hasAll([
+              'name', 'destination', 'startDate', 'endDate', 'notes', 'createdBy', 'createdAt', 'updatedAt'
+            ])
+            && d.name is string && d.name.size() >= 1 && d.name.size() <= 80
+            && d.destination is string && d.destination.size() >= 1 && d.destination.size() <= 80
+            && d.startDate is string
+            && d.startDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && d.endDate is string
+            && d.endDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && d.endDate >= d.startDate
+            && d.notes is string && d.notes.size() <= 2000
+            && d.createdBy is string;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validTrip(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        // Identity fields are immutable; updatedAt is always the server time.
+        allow update: if isMember(coupleId)
+          && validTrip(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId);
+      }
     }
 
     // ------------------------------------------------------------------ invites

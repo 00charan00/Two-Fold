@@ -85,7 +85,7 @@ can be forgotten:
 - Per-module code lives in `domain/` (model, validation, queries, repository interface), `data/<module>/` (mapping,
   remote, sync, repository) and `feature/<module>/` (ViewModels and screens).
 
-The database is versioned with explicit migrations in `data/local/Migrations.kt` (v1 reminders, v2 + bucket_items).
+The database is versioned with explicit migrations in `data/local/Migrations.kt` (v1 reminders, v2 + bucket_items, v3 + trips).
 Each migration's SQL is copied from the exported schema so Room's validation passes, and existing rows are kept.
 
 ## Dependency injection

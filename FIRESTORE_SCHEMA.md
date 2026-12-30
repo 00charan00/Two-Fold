@@ -1,6 +1,6 @@
 # Two Fold — Firestore schema
 
-Status: covers **authentication, pairing, reminders and the bucket list**. Module collections are added as each module is built.
+Status: covers **authentication, pairing, reminders, the bucket list and trips**. Module collections are added as each module is built.
 Paths are defined once in `core/firestore/FirestorePaths.kt`. All timestamps are Firestore server timestamps (UTC).
 
 ## `users/{uid}`
@@ -83,6 +83,27 @@ their owner, and clients must query `scope == 'shared'` or `scope == 'personal' 
 **Date-only convention (all modules):** a calendar date with no time of day is stored as an ISO `YYYY-MM-DD` string in
 Firestore and Room and handled as `LocalDate` in code. Only real moments in time use timestamps.
 
+## `couples/{coupleId}/trips/{tripId}`
+
+Trips the couple is planning (Travel Planner). Always shared. Document ID: a client-generated UUID.
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | string | 1–80 characters |
+| `destination` | string | 1–80 characters |
+| `startDate` | string | **date-only** `YYYY-MM-DD`, month `01`–`12`, day `01`–`31` |
+| `endDate` | string | **date-only** `YYYY-MM-DD`; must be on or after `startDate` (rules compare the ISO strings) |
+| `notes` | string | 0–2000 characters |
+| `createdBy` | string | creator's uid ("added by"); immutable |
+| `createdAt` | timestamp | server time; immutable |
+| `updatedAt` | timestamp | server time on every write |
+
+Access: any member of the couple may read, create, edit and delete any trip; non-members and signed-out users
+nothing. There is no `scope`: trips are never personal, so the app listens to the whole collection with one query.
+The 366-day maximum length and "is this a real calendar day" (no 30 February) are enforced in the app only; the
+rules cannot do date arithmetic. Later stages add per-trip subcollections (itinerary, packing, expenses); deleting a
+trip will need to delete those too, because Firestore does not cascade.
+
 ## `invites/{code}`
 
 Document ID: 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`.
@@ -101,8 +122,8 @@ Document ID: 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`.
 ## Indexes
 
 None required yet (`firestore.indexes.json` is empty). The "active invite" lookup filters on `createdBy` only and
-does the rest locally to avoid a composite index. The two reminder queries and the two bucket-item queries
-use only equality filters, which Firestore serves from automatic single-field indexes.
+does the rest locally to avoid a composite index. The two reminder queries, the two bucket-item queries
+and the trips listener (no filter at all) use only equality filters or none, which Firestore serves from automatic single-field indexes.
 
 ## Deploying the rules
 

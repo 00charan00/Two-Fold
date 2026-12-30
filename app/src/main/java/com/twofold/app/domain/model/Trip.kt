@@ -52,7 +52,10 @@ object TripValidation {
     const val MAX_DESTINATION = 80
     const val MAX_NOTES = 2000
 
-    /** A trip longer than this is almost certainly a typo in the year. Mirrors `firestore.rules` (validTrip). */
+    /**
+     * A trip longer than this is almost certainly a typo in the year. App-side only: `firestore.rules` (validTrip)
+     * enforces the other limits and `endDate >= startDate`, but cannot do date arithmetic.
+     */
     const val MAX_DAYS = 366
 
     fun validate(edit: TripEdit): TripValidationError? = when {

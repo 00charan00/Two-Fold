@@ -54,6 +54,12 @@ caller on create, and `updatedAt` must be the server's time. Because rules are n
 collection query is rejected outright (it could return the partner's personal records); the app issues exactly two
 filtered queries. This is covered by `rules-tests/tests/reminders.test.js` and `rules-tests/tests/bucket.test.js`.
 
+**Trips are shared only.** `couples/{id}/trips` has no `scope`: every document belongs to both partners, so any member
+can read, create, edit and delete and no one else can. Every field is validated (types, lengths, date-only
+`YYYY-MM-DD` text, `endDate >= startDate`), `createdBy` must equal the caller on create, `createdBy`/`createdAt` are
+immutable and `updatedAt` must be the server's time. Covered by `rules-tests/tests/trips.test.js`. Limits the rules
+cannot express (366-day maximum, real calendar days) are checked in the app and are not a security boundary.
+
 ## Android components and permissions
 
 - Permissions requested: `ACCESS_NETWORK_STATE` (online/offline indicator), `POST_NOTIFICATIONS` (reminders),
