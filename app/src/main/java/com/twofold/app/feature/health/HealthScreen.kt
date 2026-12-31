@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
+import com.twofold.app.feature.health.body.BodyScreen
 import com.twofold.app.feature.health.calendar.CycleCalendarScreen
 import com.twofold.app.feature.health.period.PeriodScreen
 import com.twofold.app.ui.components.SegmentLabel
@@ -38,31 +39,44 @@ import com.twofold.app.ui.components.SegmentLabel
 fun HealthScreen(modifier: Modifier = Modifier, viewModel: HealthViewModel = hiltViewModel()) {
     val role by viewModel.role.collectAsStateWithLifecycle()
     when (role) {
-        HealthRole.GIRL -> GirlHealth(modifier)
+        HealthRole.GIRL -> Sections(
+            modifier,
+            listOf(
+                Section(R.string.cal_tab_period) { PeriodScreen() },
+                Section(R.string.cal_tab_calendar) { CycleCalendarScreen() },
+                Section(R.string.health_tab_body) { BodyScreen() },
+            ),
+        )
         HealthRole.LOADING -> Unit
-        HealthRole.BOY -> Note(R.string.health_boy_title, R.string.health_boy_body, modifier)
+        HealthRole.BOY -> Sections(
+            modifier,
+            listOf(
+                Section(R.string.health_tab_her_cycle) { Note(R.string.health_boy_title, R.string.health_boy_body, Modifier) },
+                Section(R.string.health_tab_body) { BodyScreen() },
+            ),
+        )
+        // No gender yet: nothing here can be recorded, so there is no body section either.
         HealthRole.UNKNOWN -> Note(R.string.health_unknown_title, R.string.health_unknown_body, modifier)
     }
 }
 
+private class Section(val labelRes: Int, val content: @Composable () -> Unit)
+
+/** A segmented switch at the top and the chosen section below it. */
 @Composable
-private fun GirlHealth(modifier: Modifier) {
+private fun Sections(modifier: Modifier, sections: List<Section>) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val labels = listOf(R.string.cal_tab_period, R.string.cal_tab_calendar)
     Column(modifier = modifier.fillMaxSize()) {
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
-            labels.forEachIndexed { index, label ->
+            sections.forEachIndexed { index, section ->
                 SegmentedButton(
                     selected = tab == index,
                     onClick = { tab = index },
-                    shape = SegmentedButtonDefaults.itemShape(index, labels.size),
-                ) { SegmentLabel(stringResource(label)) }
+                    shape = SegmentedButtonDefaults.itemShape(index, sections.size),
+                ) { SegmentLabel(stringResource(section.labelRes)) }
             }
         }
-        when (tab) {
-            0 -> PeriodScreen()
-            else -> CycleCalendarScreen()
-        }
+        sections[tab.coerceIn(0, sections.lastIndex)].content()
     }
 }
 

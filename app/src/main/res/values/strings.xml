@@ -1333,4 +1333,58 @@
     <string name="safe_unavailable_missing">A period may be missing from your log. Add it to see estimates.</string>
     <string name="safe_unavailable_invalid">Some logged periods don’t add up. Check your History.</string>
     <string name="safe_unavailable_late">Your period is later than usual, so there is no estimate. A pregnancy test may help.</string>
+
+    <!-- Health tab sections (both partners) -->
+    <string name="health_tab_body">Body</string>
+    <string name="health_tab_her_cycle">Her cycle</string>
+
+    <!-- Body: weight, height, BMI -->
+    <string name="body_title">Weight and height</string>
+    <string name="body_mine">Mine</string>
+    <string name="body_partner">%1$s’s</string>
+    <string name="body_btn_log_weight">Log weight</string>
+    <string name="body_btn_set_height">Set height</string>
+    <string name="body_view_only">Only %1$s can change this. You can look at it.</string>
+    <string name="body_history">Weight history</string>
+    <string name="body_none_mine">No weight logged yet. Tap Log weight to add the first one.</string>
+    <string name="body_none_partner">%1$s has not logged a weight yet.</string>
+    <string name="body_no_weight_yet">No weight yet.</string>
+    <string name="body_latest">Latest weight</string>
+    <string name="body_kg">%1$s kg</string>
+    <string name="body_on_date">on %1$s</string>
+    <string name="body_height_current">Height: %1$s cm</string>
+    <string name="body_bmi">BMI %1$s</string>
+    <string name="body_asian_prefix">For Asian adults (WHO action points): %1$s</string>
+    <string name="body_cat_underweight">Underweight</string>
+    <string name="body_cat_normal">Normal range</string>
+    <string name="body_cat_overweight">Overweight</string>
+    <string name="body_cat_obese1">Obese, class 1</string>
+    <string name="body_cat_obese2">Obese, class 2</string>
+    <string name="body_cat_obese3">Obese, class 3</string>
+    <string name="body_asian_underweight">underweight</string>
+    <string name="body_asian_low">below the increased-risk point</string>
+    <string name="body_asian_increased">increased risk</string>
+    <string name="body_asian_higher">higher risk</string>
+    <string name="body_age_unknown">No birthday is saved, so the adult categories are shown as a guess.</string>
+    <string name="body_under_20">The adult categories do not apply under 20, so only the number is shown.</string>
+    <string name="body_no_height_mine">Set your height to see your BMI.</string>
+    <string name="body_no_height_partner">%1$s has not set a height yet, so there is no BMI.</string>
+    <string name="body_change_month">%1$s kg compared with about a month ago</string>
+    <string name="body_change_first">%1$s kg since the first entry</string>
+    <string name="body_due">A new weigh-in is due.</string>
+    <string name="body_next_due">Next weigh-in due %1$s.</string>
+    <string name="body_disclaimer">BMI is a rough screening guide, not a diagnosis. It cannot tell muscle from fat. Ask a doctor about your health.</string>
+    <string name="body_weight_add">Log weight</string>
+    <string name="body_weight_edit">Change weight</string>
+    <string name="body_weight_label">Weight (kg)</string>
+    <string name="body_date_label">Date</string>
+    <string name="body_number_invalid">Type a number, for example 58.5.</string>
+    <string name="body_weight_delete_title">Delete this weight?</string>
+    <string name="body_weight_delete_body">It is removed for both of you. This cannot be undone.</string>
+    <string name="body_height_title">Set your height</string>
+    <string name="body_height_label">Height (cm)</string>
+    <string name="body_height_hint">The new height counts from this date on. Earlier weights keep the height they were measured with.</string>
+    <string name="body_snack_weight_saved">Weight saved.</string>
+    <string name="body_snack_weight_deleted">Weight deleted.</string>
+    <string name="body_snack_height_saved">Height saved.</string>
 </resources>
