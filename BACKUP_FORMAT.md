@@ -49,7 +49,9 @@ purpose, so it stays useful without this app. The code is in `app/src/main/java/
   `bucket_items`, `places`, `watch_items`, `subscriptions`, `holidays`, `packing_templates`, `itinerary_items`,
   `packing_items`, `expenses`, `trip_budgets`, `office_patterns`, `office_exceptions`, `leaves`, `important_dates`, `love_notes`, and
   (added with the period and health records, still format 1 because a table missing from a file is simply empty)
-  `periods`, `cycle_settings`, `weights`, `heights`, `medications`, `medication_logs` (23 tables in all). Those six
+  `periods`, `cycle_settings`, `weights`, `heights`, `medications`, `medication_logs`, and `vault_entries` (24 tables in all;
+  the vault table holds only the scrambled `cipher` text, never a readable password, and only the restoring person's own
+  logins are brought back; restoring needs the same vault passphrase to read them). The six health tables
   belong to one person: a restore only brings back the records whose `ownerUid` is the person restoring, so nobody can
   restore (or overwrite) the partner's periods or health records, and the server rules would refuse it anyway. A
   `medication_logs` record is only restored with its medication.

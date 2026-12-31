@@ -19,6 +19,7 @@ enum class DeletableKind(val collection: String) {
     EXPENSE("expenses"),
     HOLIDAY("holidays"),
     IMPORTANT_DATE("importantDates"),
+    VAULT_ENTRY("vaultEntries"),
     ;
 
     companion object {

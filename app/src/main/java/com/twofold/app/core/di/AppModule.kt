@@ -174,6 +174,23 @@ object AppModule {
     fun provideMedicationLogPendingSource(dao: com.twofold.app.data.local.MedicationLogDao): PendingChangeSource =
         PendingChangeSource { dao.observePendingCount() }
 
+    // The password vault (encrypted entries and the locked vault key).
+    @Provides
+    fun provideVaultEntryDao(db: TwoFoldDatabase): com.twofold.app.data.local.VaultEntryDao = db.vaultEntryDao()
+
+    @Provides
+    fun provideVaultMetaDao(db: TwoFoldDatabase): com.twofold.app.data.local.VaultMetaDao = db.vaultMetaDao()
+
+    @Provides
+    @IntoSet
+    fun provideVaultEntryPendingSource(dao: com.twofold.app.data.local.VaultEntryDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideVaultMetaPendingSource(dao: com.twofold.app.data.local.VaultMetaDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
     @Provides
     @IntoSet
     fun provideDeleteRequestPendingSource(dao: DeleteRequestDao): PendingChangeSource =

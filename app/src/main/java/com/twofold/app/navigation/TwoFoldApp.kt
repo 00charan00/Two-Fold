@@ -47,6 +47,7 @@ import com.twofold.app.feature.places.PlaceEditScreen
 import com.twofold.app.feature.places.PlaceEditViewModel
 import com.twofold.app.feature.places.PlacesScreen
 import com.twofold.app.feature.watch.WatchEditScreen
+import com.twofold.app.feature.vault.VaultScreen
 import com.twofold.app.feature.watch.WatchEditViewModel
 import com.twofold.app.feature.watch.WatchlistScreen
 import com.twofold.app.feature.planner.PlannerScreen
@@ -148,6 +149,7 @@ private const val DATES_ROUTE = "home/dates"
 private object ExploreRoutes {
     const val HUB = "explore/hub"
     const val PLACES = "explore/places"
+    const val VAULT = "explore/vault"
     const val PLACE_EDIT = "explore/place?${PlaceEditViewModel.ARG_PLACE_ID}={${PlaceEditViewModel.ARG_PLACE_ID}}"
     const val WATCHLIST = "explore/watchlist"
     const val WATCH_EDIT = "explore/watchlist/item?${WatchEditViewModel.ARG_ITEM_ID}={${WatchEditViewModel.ARG_ITEM_ID}}"
@@ -427,7 +429,11 @@ fun TwoFoldApp(
                         ExploreScreen(
                             onOpenPlaces = { navController.navigate(ExploreRoutes.PLACES) },
                             onOpenWatchlist = { navController.navigate(ExploreRoutes.WATCHLIST) },
+                            onOpenVault = { navController.navigate(ExploreRoutes.VAULT) },
                         )
+                    }
+                    composable(ExploreRoutes.VAULT) {
+                        VaultScreen(onBack = { navController.popBackStack() })
                     }
                     composable(ExploreRoutes.PLACES) {
                         PlacesScreen(

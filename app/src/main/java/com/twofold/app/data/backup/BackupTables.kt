@@ -144,6 +144,17 @@ object BackupTables {
                 )
             },
         ),
+        // Saved logins are copied as the scrambled text they are stored as: the backup never holds a readable password.
+        BackupTable(
+            "vault_entries", "id", ownerColumn = "ownerUid",
+            build = { r ->
+                com.twofold.app.data.local.VaultEntryEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), ownerUid = r.str("ownerUid"), keyId = r.str("keyId"),
+                    cipher = r.str("cipher"), createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"),
+                    pendingSync = false,
+                )
+            },
+        ),
         BackupTable(
             "holidays", "id", reassign = shared,
             build = { r ->

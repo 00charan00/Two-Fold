@@ -42,6 +42,7 @@ class DeleteRequestRepositoryImpl @Inject constructor(
     private val expenses: ExpenseRepository,
     private val office: OfficeRepository,
     private val importantDates: com.twofold.app.domain.repository.ImportantDateRepository,
+    private val vault: com.twofold.app.domain.vault.VaultRepository,
 ) : DeleteRequestRepository {
 
     override fun observeAll(): Flow<List<DeleteRequest>> = holder.space.flatMapLatest { space ->
@@ -67,6 +68,7 @@ class DeleteRequestRepositoryImpl @Inject constructor(
             DeletableKind.EXPENSE -> expenses.delete(id)
             DeletableKind.HOLIDAY -> office.deleteHoliday(id)
             DeletableKind.IMPORTANT_DATE -> importantDates.delete(id)
+            DeletableKind.VAULT_ENTRY -> vault.delete(id).map { }
         }
         if (dao.get(request.id) != null) {
             // Not found (already deleted elsewhere) or the gate did not remove it: tidy up the request ourselves.

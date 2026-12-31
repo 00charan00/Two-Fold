@@ -88,6 +88,10 @@ class FirestorePaths(private val db: FirebaseFirestore) {
     /** A log entry's document id is `<medicationId>_<date>`. */
     fun medicationLogs(coupleId: String): CollectionReference = couple(coupleId).collection(MEDICATION_LOGS)
 
+    // The password vault. Every entry is encrypted on the phone; the meta document holds the locked vault key.
+    fun vaultEntries(coupleId: String): CollectionReference = couple(coupleId).collection(VAULT_ENTRIES)
+    fun vaultMeta(coupleId: String): CollectionReference = couple(coupleId).collection(VAULT_META)
+
     fun deleteRequests(coupleId: String): CollectionReference = couple(coupleId).collection(DELETE_REQUESTS)
 
     /** A request's document id is `<collection>_<itemId>`. */
@@ -124,6 +128,9 @@ class FirestorePaths(private val db: FirebaseFirestore) {
         const val HEIGHTS = "heights"
         const val MEDICATIONS = "medications"
         const val MEDICATION_LOGS = "medicationLogs"
+        const val VAULT_ENTRIES = "vaultEntries"
+        const val VAULT_META = "vaultMeta"
+        const val VAULT_META_ID = "main"
         const val INVITES = "invites"
     }
 }

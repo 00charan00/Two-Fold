@@ -37,6 +37,7 @@ import com.twofold.app.data.session.MemberDirectory
 import com.twofold.app.data.subscriptions.toFirestoreCreate
 import com.twofold.app.data.trips.toFirestoreCreate
 import com.twofold.app.data.watch.toFirestoreCreate
+import com.twofold.app.data.vault.toFirestoreCreate
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
@@ -58,6 +59,7 @@ private fun FirestorePaths.target(coupleId: String, entity: Any): Pair<DocumentR
     is ImportantDateEntity -> importantDate(coupleId, entity.id) to entity.toFirestoreCreate()
     is com.twofold.app.data.local.LoveNoteEntity -> loveNote(coupleId, entity.authorUid) to
         com.twofold.app.data.lovenotes.loveNoteCreateFields(entity)
+    is com.twofold.app.data.local.VaultEntryEntity -> vaultEntries(coupleId).document(entity.id) to entity.toFirestoreCreate()
     is PackingTemplateEntity -> packingTemplate(coupleId, entity.id) to entity.toFirestoreCreate()
     is ItineraryItemEntity -> itineraryItem(coupleId, entity.id) to entity.toFirestoreCreate()
     is PackingItemEntity -> packingItem(coupleId, entity.id) to entity.toFirestoreCreate()

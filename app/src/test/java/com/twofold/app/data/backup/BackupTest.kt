@@ -41,6 +41,7 @@ class BackupTest {
         "holidays" to HolidayEntity::class.java,
         "important_dates" to com.twofold.app.data.local.ImportantDateEntity::class.java,
         "love_notes" to com.twofold.app.data.local.LoveNoteEntity::class.java,
+        "vault_entries" to com.twofold.app.data.local.VaultEntryEntity::class.java,
         "packing_templates" to PackingTemplateEntity::class.java,
         "itinerary_items" to ItineraryItemEntity::class.java,
         "packing_items" to PackingItemEntity::class.java,
@@ -115,8 +116,8 @@ class BackupTest {
 
     @Test
     fun theEntityListCoversEveryTableOfTheDatabase() {
-        // 23 synced tables, no more and no fewer, with unique names. Update this when a module is added.
-        assertEquals(23, BackupTables.all.size)
+        // 24 synced tables, no more and no fewer, with unique names. Update this when a module is added.
+        assertEquals(24, BackupTables.all.size)
         assertEquals(BackupTables.all.size, BackupTables.all.map { it.name }.toSet().size)
     }
 
@@ -365,7 +366,7 @@ class BackupTest {
             )
         }
         val plan = plan(tables)
-        assertEquals(23, plan.toAddTotal)
+        assertEquals(24, plan.toAddTotal)
         assertEquals(0, plan.skippedTotal)
         // Spot-check types that carry other record kinds.
         assertTrue(plan.of("reminders").toAdd.single() is ReminderEntity)

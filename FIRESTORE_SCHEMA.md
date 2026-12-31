@@ -423,6 +423,16 @@ phone from the periods, so nobody can edit them), and each person's own settings
 `cycle_settings`, `weights`, `heights`, `medications`, `medication_logs` (v18). The period's day-by-day flow is stored in Room as
 `date=FLOW;date=FLOW` text and as a map in Firestore.
 
+## Password vault (Room v19)
+
+`couples/{coupleId}/vaultMeta/main` (one document): `keyId` (immutable), `wrappedKey`, `salt`, `iv` (base64), `iterations`,
+`createdBy`, `createdAt`, `updatedAt`. Members read; create only with id `main`; update keeps `keyId`; never deleted.
+
+`couples/{coupleId}/vaultEntries/{entryId}`: `ownerUid`, `keyId`, `cipher` (20 to 3000 characters; base64 of IV + AES-256-GCM
+ciphertext of the JSON `{n,u,p,w,c,t}`), `createdAt`, `updatedAt`. Members read; only the owner creates or updates; delete only
+when the document is already gone, the person is alone in the space, or the partner's delete request exists
+(`deleteRequests/vaultEntries_{id}`). See SECURITY.md "Password vault". Rules tests: `rules-tests/tests/vault.test.js`.
+
 ## Indexes
 
 None required yet (`firestore.indexes.json` is empty). The "active invite" lookup filters on `createdBy` only and

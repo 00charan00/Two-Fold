@@ -224,7 +224,7 @@ service cloud.firestore {
             && d.keys().hasAll(['kind', 'itemId', 'title', 'requestedBy', 'createdAt'])
             && d.kind in [
               'reminders', 'bucketItems', 'places', 'watchItems', 'trips', 'subscriptions', 'itineraryItems',
-              'packingItems', 'packingTemplates', 'expenses', 'holidays', 'importantDates'
+              'packingItems', 'packingTemplates', 'expenses', 'holidays', 'importantDates', 'vaultEntries'
             ]
             && d.itemId is string && d.itemId.size() >= 1 && d.itemId.size() <= 100
             && requestId == d.kind + '_' + d.itemId
@@ -1225,6 +1225,79 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
 
         allow delete: if isMember(coupleId) && (resource == null || resource.data.ownerUid == request.auth.uid);
+      }
+
+      // -------------------------------------------------------------- the password vault
+      //
+      // Everything private is encrypted ON THE PHONE before it is written (AES-256-GCM, see VaultCrypto), so these rules
+      // can only check shape and size, never the content: that is the point. The vault key itself is stored locked with the
+      // couple's passphrase in `vaultMeta/main`.
+      //
+      // Both partners READ everything. Only the owner (ownerUid, which never changes) creates or edits an entry, and an
+      // entry is deleted only with the other partner's approval (the same delete-request flow as shared items), or when the
+      // owner is alone in the space.
+
+      match /vaultMeta/{metaId} {
+        function validMeta(d) {
+          return d.keys().hasOnly(['keyId', 'wrappedKey', 'salt', 'iv', 'iterations', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['keyId', 'wrappedKey', 'salt', 'iv', 'iterations', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.keyId is string && d.keyId.size() >= 4 && d.keyId.size() <= 40
+            && d.wrappedKey is string && d.wrappedKey.size() >= 20 && d.wrappedKey.size() <= 200
+            && d.salt is string && d.salt.size() >= 8 && d.salt.size() <= 64
+            && d.iv is string && d.iv.size() >= 8 && d.iv.size() <= 64
+            && d.iterations is int && d.iterations >= 10000 && d.iterations <= 2000000
+            && d.createdBy is string;
+        }
+
+        allow read: if isMember(coupleId);
+
+        // The first partner sets the vault up; there is only ever one document, with the fixed id `main`.
+        allow create: if isMember(coupleId)
+          && metaId == 'main'
+          && validMeta(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        // Either partner may re-lock the SAME vault key with a new passphrase. The key id can never change, so a second
+        // person cannot replace the vault with a different key and make every entry unreadable.
+        allow update: if isMember(coupleId)
+          && validMeta(request.resource.data)
+          && request.resource.data.keyId == resource.data.keyId
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if false;
+      }
+
+      match /vaultEntries/{entryId} {
+        function validVaultEntry(d) {
+          return d.keys().hasOnly(['ownerUid', 'keyId', 'cipher', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['ownerUid', 'keyId', 'cipher', 'createdAt', 'updatedAt'])
+            && d.ownerUid is string
+            && d.keyId is string && d.keyId.size() >= 4 && d.keyId.size() <= 40
+            && d.cipher is string && d.cipher.size() >= 20 && d.cipher.size() <= 3000;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validVaultEntry(request.resource.data)
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId)
+          && resource.data.ownerUid == request.auth.uid
+          && validVaultEntry(request.resource.data)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        // Removing a missing document is a harmless no-op. Otherwise the other partner must have asked (approval), or the
+        // person is alone in the space.
+        allow delete: if isMember(coupleId) && (resource == null || mayDeleteShared('vaultEntries', entryId));
       }
     }
 

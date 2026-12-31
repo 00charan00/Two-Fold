@@ -131,6 +131,32 @@ SharedPreferences `app_lock`), `security/AppLockGate.kt` (the full-screen cover)
   against someone with the phone's files. Firestore security rules stay the real protection for the data on the server.
 - A file-picker visit longer than the grace time locks the app on return; the person unlocks and the picked file is still handled.
 
+## Password vault (Explore tab)
+
+The vault stores logins that both partners can read. Because the Firestore rules cannot hide a field from one member of a
+couple, the secrecy comes from encryption done on the phone, not from the rules.
+
+- **Vault key.** A random 256-bit key made on the first phone. Every login is encrypted with AES-256-GCM (new random
+  12-byte IV each time, the entry id as associated data so a ciphertext cannot be moved to another entry). Firestore, Room,
+  the backup file and the delete-request documents never hold a readable name, user name, password, website or note.
+- **Passphrase.** The two of you choose one vault passphrase (at least 8 characters). The vault key is wrapped with a key
+  derived from it (PBKDF2-HMAC-SHA256, 210,000 rounds, random salt) and the wrapped key is stored in `vaultMeta/main`.
+  Changing the passphrase re-wraps the same key, so no login is rewritten. **There is no recovery**: if both of you forget
+  it, the logins are gone. Someone who reads the database sees only the wrapped key, so a weak passphrase can be guessed
+  offline: use a long one.
+- **On each phone.** After the passphrase is typed once, the vault key is kept sealed by an Android Keystore key
+  (`SecretBox`) under the person's uid. "Lock the vault on this phone" removes it.
+- **Seeing a password** (show or copy) asks for the phone's own PIN, pattern or fingerprint every time. A phone with no
+  screen lock cannot show passwords. The screen is `FLAG_SECURE` (no screenshots, blank in the recent-apps list). Copied
+  passwords are marked sensitive and removed from the clipboard after 30 seconds.
+- **Who may do what** (rules): both read everything; only the owner creates or changes a login; deleting needs the
+  partner's approval like every shared item (the request shows only the generic title "saved login"). `vaultMeta/main` can be created
+  once, the `keyId` can never change, and it cannot be deleted. Set-up uses a Firestore transaction so two phones cannot
+  create two different vaults.
+- **Backup.** `vault_entries` is in the backup file, but only as the scrambled text; restoring needs the same passphrase.
+- **Known limits.** Anyone who has the unlocked phone plus its screen lock can read the logins. A partner who is unlocked
+  can copy everything (by design: both can read). Login names of other apps are not checked for strength.
+
 ## Android components and permissions
 
 - Permissions requested: `ACCESS_NETWORK_STATE` (online/offline indicator), `POST_NOTIFICATIONS` (reminders),

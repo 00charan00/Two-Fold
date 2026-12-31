@@ -91,7 +91,7 @@ class MigrationTest {
             // The tables added in later versions exist and start empty.
             for (table in listOf(
                 "important_dates", "love_notes", "delete_requests", "subscriptions", "watch_items", "places",
-                "periods", "cycle_settings", "weights", "heights", "medications", "medication_logs",
+                "periods", "cycle_settings", "weights", "heights", "medications", "medication_logs", "vault_entries", "vault_meta",
             )) {
                 sqlite.query("SELECT COUNT(*) FROM $table").use { cursor ->
                     cursor.moveToFirst()
@@ -157,6 +157,6 @@ class MigrationTest {
 
     private companion object {
         /** Keep equal to `@Database(version = ...)` in TwoFoldDatabase. */
-        const val LATEST_VERSION = 18
+        const val LATEST_VERSION = 19
     }
 }

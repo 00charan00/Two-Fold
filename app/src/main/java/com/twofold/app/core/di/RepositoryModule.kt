@@ -360,6 +360,23 @@ abstract class RepositoryModule {
     @IntoSet
     abstract fun bindMedicationLogSync(impl: com.twofold.app.data.cycle.FirestoreMedicationLogSync): SyncModule
 
+    // The password vault.
+    @Binds
+    @Singleton
+    abstract fun bindVaultRepository(impl: com.twofold.app.data.vault.VaultRepositoryImpl): com.twofold.app.domain.vault.VaultRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindVaultRemote(impl: com.twofold.app.data.vault.FirestoreVaultRemote): com.twofold.app.data.vault.VaultRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindVaultEntrySync(impl: com.twofold.app.data.vault.FirestoreVaultEntrySync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindVaultMetaSync(impl: com.twofold.app.data.vault.FirestoreVaultMetaSync): SyncModule
+
     // Everything a trip owns registers a cascade here so deleting a trip deletes it too.
     @Binds
     @IntoSet

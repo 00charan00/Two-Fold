@@ -298,6 +298,7 @@ private fun DeletableKind.labelRes(): Int = when (this) {
     DeletableKind.EXPENSE -> R.string.delete_kind_expense
     DeletableKind.HOLIDAY -> R.string.delete_kind_holiday
     DeletableKind.IMPORTANT_DATE -> R.string.delete_kind_important_date
+    DeletableKind.VAULT_ENTRY -> R.string.delete_kind_vault_entry
 }
 
 /** Requests to delete shared items: the partner's ask for a yes or no, and your own that are still waiting. */

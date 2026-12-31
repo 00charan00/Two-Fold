@@ -312,9 +312,31 @@ val MIGRATION_17_18 = object : Migration(17, 18) {
     }
 }
 
+/**
+ * v18 -> v19: the password vault. Two new tables, nothing existing changes. The stored text is always ciphertext (see
+ * `VaultCrypto`); the database never holds a plain password.
+ */
+val MIGRATION_18_19 = object : Migration(18, 19) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `vault_entries` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, `ownerUid` TEXT NOT NULL, " +
+                "`keyId` TEXT NOT NULL, `cipher` TEXT NOT NULL, `createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, " +
+                "`pendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_vault_entries_coupleId` ON `vault_entries` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_vault_entries_ownerUid` ON `vault_entries` (`ownerUid`)")
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `vault_meta` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, `keyId` TEXT NOT NULL, " +
+                "`wrappedKey` TEXT NOT NULL, `salt` TEXT NOT NULL, `iv` TEXT NOT NULL, `iterations` INTEGER NOT NULL, " +
+                "`updatedAtMs` INTEGER NOT NULL, `pendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+    }
+}
+
 val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
     MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
     MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
-    MIGRATION_17_18,
+    MIGRATION_17_18, MIGRATION_18_19,
 )

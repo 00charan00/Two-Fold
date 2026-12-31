@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +24,7 @@ import com.twofold.app.feature.planner.ModuleCard
 fun ExploreScreen(
     onOpenPlaces: () -> Unit,
     onOpenWatchlist: () -> Unit,
+    onOpenVault: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -48,6 +50,12 @@ fun ExploreScreen(
             title = stringResource(R.string.nav_watchlist),
             subtitle = stringResource(R.string.explore_watchlist_subtitle),
             onClick = onOpenWatchlist,
+        )
+        ModuleCard(
+            icon = Icons.Rounded.Lock,
+            title = stringResource(R.string.vault_title),
+            subtitle = stringResource(R.string.explore_vault_subtitle),
+            onClick = onOpenVault,
         )
     }
 }
