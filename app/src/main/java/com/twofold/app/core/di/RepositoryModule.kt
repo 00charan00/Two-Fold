@@ -167,6 +167,22 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindLoveNoteRepository(
+        impl: com.twofold.app.data.lovenotes.LoveNoteRepositoryImpl,
+    ): com.twofold.app.domain.repository.LoveNoteRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLoveNoteRemote(
+        impl: com.twofold.app.data.lovenotes.FirestoreLoveNoteRemote,
+    ): com.twofold.app.data.lovenotes.LoveNoteRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindLoveNoteSync(impl: com.twofold.app.data.lovenotes.FirestoreLoveNoteSync): SyncModule
+
+    @Binds
+    @Singleton
     abstract fun bindImportantDateRepository(
         impl: com.twofold.app.data.importantdates.ImportantDateRepositoryImpl,
     ): com.twofold.app.domain.repository.ImportantDateRepository

@@ -40,6 +40,7 @@ class BackupTest {
         "subscriptions" to SubscriptionEntity::class.java,
         "holidays" to HolidayEntity::class.java,
         "important_dates" to com.twofold.app.data.local.ImportantDateEntity::class.java,
+        "love_notes" to com.twofold.app.data.local.LoveNoteEntity::class.java,
         "packing_templates" to PackingTemplateEntity::class.java,
         "itinerary_items" to ItineraryItemEntity::class.java,
         "packing_items" to PackingItemEntity::class.java,
@@ -73,7 +74,7 @@ class BackupTest {
             row[field.name] = when (field.type) {
                 String::class.java -> when (field.name) {
                     "coupleId" -> couple
-                    "createdBy", "ownerUid", "uid", "paidBy" -> me
+                    "createdBy", "ownerUid", "uid", "paidBy", "authorUid" -> me
                     "scope" -> "shared"
                     else -> "x-${field.name}"
                 }
@@ -105,8 +106,8 @@ class BackupTest {
 
     @Test
     fun theEntityListCoversEveryTableOfTheDatabase() {
-        // 16 synced tables, no more and no fewer, with unique names. Update this when a module is added.
-        assertEquals(16, BackupTables.all.size)
+        // 17 synced tables, no more and no fewer, with unique names. Update this when a module is added.
+        assertEquals(17, BackupTables.all.size)
         assertEquals(BackupTables.all.size, BackupTables.all.map { it.name }.toSet().size)
     }
 
@@ -353,7 +354,7 @@ class BackupTest {
             )
         }
         val plan = plan(tables)
-        assertEquals(16, plan.toAddTotal)
+        assertEquals(17, plan.toAddTotal)
         assertEquals(0, plan.skippedTotal)
         // Spot-check types that carry other record kinds.
         assertTrue(plan.of("reminders").toAdd.single() is ReminderEntity)

@@ -110,6 +110,14 @@ object AppModule {
     fun provideDeleteRequestDao(db: TwoFoldDatabase): DeleteRequestDao = db.deleteRequestDao()
 
     @Provides
+    fun provideLoveNoteDao(db: TwoFoldDatabase): com.twofold.app.data.local.LoveNoteDao = db.loveNoteDao()
+
+    @Provides
+    @IntoSet
+    fun provideLoveNotePendingSource(dao: com.twofold.app.data.local.LoveNoteDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
     fun provideImportantDateDao(db: TwoFoldDatabase): com.twofold.app.data.local.ImportantDateDao = db.importantDateDao()
 
     @Provides

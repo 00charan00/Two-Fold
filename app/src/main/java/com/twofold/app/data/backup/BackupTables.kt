@@ -136,6 +136,16 @@ object BackupTables {
             },
         ),
         BackupTable(
+            "love_notes", "authorUid", ownerColumn = "authorUid",
+            build = { r ->
+                com.twofold.app.data.local.LoveNoteEntity(
+                    authorUid = r.str("authorUid"), coupleId = r.str("coupleId"), text = r.str("text"),
+                    createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"),
+                    heartedAtMs = r.longOrNull("heartedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
             "holidays", "id", reassign = shared,
             build = { r ->
                 HolidayEntity(

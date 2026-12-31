@@ -16,6 +16,9 @@ import com.twofold.app.domain.model.ImportantDates
 import com.twofold.app.domain.model.TogetherFor
 import com.twofold.app.domain.model.UpcomingDate
 import com.twofold.app.domain.repository.ImportantDateRepository
+import com.twofold.app.domain.model.LoveNoteLogic
+import com.twofold.app.domain.model.LoveNotes
+import com.twofold.app.domain.repository.LoveNoteRepository
 import com.twofold.app.domain.model.HomeLogic
 import com.twofold.app.domain.model.Leave
 import com.twofold.app.domain.model.OfficeBoard
@@ -102,6 +105,9 @@ data class HomeUiState(
     /** Special days coming up soon (anniversaries, birthdays, custom), soonest first. */
     val upcomingDates: List<UpcomingDate> = emptyList(),
     val hasSpecialDays: Boolean = false,
+    /** My note for my partner and theirs for me. */
+    val loveNotes: LoveNotes = LoveNotes(null, null),
+    val partnerUid: String? = null,
     val isLoading: Boolean = true,
 )
 
@@ -134,6 +140,7 @@ class HomeViewModel @Inject constructor(
     directory: MemberDirectory,
     holder: ActiveSpaceHolder,
     private val deleteRequestRepository: DeleteRequestRepository,
+    private val loveNoteRepository: LoveNoteRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -160,10 +167,17 @@ class HomeViewModel @Inject constructor(
         holder.space,
     ) { board, watch, subs, names, space -> Part2(board, watch, subs, names, space?.uid) }
 
+    private val part3 = combine(deleteRequestRepository.observeAll(), loveNoteRepository.observeAll()) { requests, notes ->
+        requests to notes
+    }
+
     val state: StateFlow<HomeUiState> = combine(
-        part1, part2, minuteTicker, notice, deleteRequestRepository.observeAll(),
-    ) { p1, p2, now, pendingNotice, requests ->
-        build(p1, p2, now, pendingNotice, requests)
+        part1, part2, minuteTicker, notice, part3,
+    ) { p1, p2, now, pendingNotice, (requests, notes) ->
+        build(p1, p2, now, pendingNotice, requests).let { s ->
+            val partnerUid = p2.names.keys.firstOrNull { it != p2.myUid }
+            s.copy(loveNotes = LoveNoteLogic.split(notes, p2.myUid, partnerUid), partnerUid = partnerUid)
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     private fun build(
@@ -271,6 +285,20 @@ class HomeViewModel @Inject constructor(
     }
 
     fun dismissNotice() = notice.update { null }
+
+    /** Writes or rewrites my note for my partner. [onSaved] runs only when it was accepted. */
+    fun saveLoveNote(text: String, onSaved: () -> Unit) {
+        viewModelScope.launch { loveNoteRepository.saveMine(text).onSuccess { onSaved() } }
+    }
+
+    fun deleteLoveNote() {
+        viewModelScope.launch { loveNoteRepository.deleteMine() }
+    }
+
+    /** Sends a heart back on my partner's note. */
+    fun heartLoveNote(authorUid: String) {
+        viewModelScope.launch { loveNoteRepository.heart(authorUid) }
+    }
 
     /** The partner asked to delete something and this person agrees: the item (and, for a trip, all it owns) is deleted. */
     fun approveDelete(request: DeleteRequest) {

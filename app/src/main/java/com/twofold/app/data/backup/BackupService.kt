@@ -55,6 +55,8 @@ private fun FirestorePaths.target(coupleId: String, entity: Any): Pair<DocumentR
     is SubscriptionEntity -> subscription(coupleId, entity.id) to entity.toFirestoreCreate()
     is HolidayEntity -> holiday(coupleId, entity.id) to entity.toFirestoreCreate()
     is ImportantDateEntity -> importantDate(coupleId, entity.id) to entity.toFirestoreCreate()
+    is com.twofold.app.data.local.LoveNoteEntity -> loveNote(coupleId, entity.authorUid) to
+        com.twofold.app.data.lovenotes.loveNoteCreateFields(entity)
     is PackingTemplateEntity -> packingTemplate(coupleId, entity.id) to entity.toFirestoreCreate()
     is ItineraryItemEntity -> itineraryItem(coupleId, entity.id) to entity.toFirestoreCreate()
     is PackingItemEntity -> packingItem(coupleId, entity.id) to entity.toFirestoreCreate()

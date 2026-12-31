@@ -1117,6 +1117,21 @@
         <item quantity="one">That is %1$d year. Make it a lovely one, together.</item>
         <item quantity="other">That is %1$d years. Make it a lovely one, together.</item>
     </plurals>
+    <!-- Love notes (plan item 20) -->
+    <string name="notes_title">Love notes</string>
+    <string name="notes_from">From %1$s, for you</string>
+    <string name="notes_none_from">No note from %1$s right now.</string>
+    <string name="notes_mine">Your note for %1$s</string>
+    <string name="notes_write">Leave a note for %1$s</string>
+    <string name="notes_change">Change</string>
+    <string name="notes_remove">Remove</string>
+    <string name="notes_send_heart">Send a heart back</string>
+    <string name="notes_hearted">You sent a heart</string>
+    <string name="notes_partner_hearted">%1$s sent you a heart for this</string>
+    <string name="notes_dialog_title">A note for %1$s</string>
+    <string name="notes_dialog_hint">It shows on %1$s’s Home screen until you change or remove it.</string>
+    <string name="notes_dialog_label">Your note</string>
+    <string name="notes_send">Send</string>
     <plurals name="dates_in_days">
         <item quantity="one">In %1$d day</item>
         <item quantity="other">In %1$d days</item>

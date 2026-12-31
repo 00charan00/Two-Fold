@@ -886,6 +886,41 @@ service cloud.firestore {
         allow delete: if isMember(coupleId) && mayDeleteShared('holidays', holidayId);
       }
 
+      // Love notes: each partner has at most one current note for the other, stored under their own uid. Only the
+      // writer may create, change or remove it (a new text clears the heart). The other partner may only send a heart
+      // back, which changes nothing but `heartedAt` and uses the server time.
+      match /loveNotes/{authorUid} {
+        function validLoveNote(d) {
+          return d.keys().hasOnly(['text', 'createdAt', 'updatedAt', 'heartedAt'])
+            && d.keys().hasAll(['text', 'createdAt', 'updatedAt', 'heartedAt'])
+            && d.text is string && d.text.size() >= 1 && d.text.size() <= 280
+            && (d.heartedAt == null || d.heartedAt is timestamp);
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && authorUid == request.auth.uid
+          && validLoveNote(request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.heartedAt == null;
+
+        allow update: if isMember(coupleId)
+          && validLoveNote(request.resource.data)
+          && (
+            (authorUid == request.auth.uid
+              && request.resource.data.createdAt == resource.data.createdAt
+              && request.resource.data.updatedAt == request.time
+              && request.resource.data.heartedAt == null)
+            || (authorUid != request.auth.uid
+              && changedKeys().hasOnly(['heartedAt'])
+              && request.resource.data.heartedAt == request.time)
+          );
+
+        allow delete: if isMember(coupleId) && authorUid == request.auth.uid;
+      }
+
       // Important dates ("Together since", anniversaries, birthdays, custom days) belong to both partners, so either
       // may add or change one; deleting needs the other partner's approval. The one "Together since" date has the
       // fixed id `together_since` and no other date may use that id. `kind` and the creator never change.

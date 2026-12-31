@@ -71,6 +71,11 @@ class FirestorePaths(private val db: FirebaseFirestore) {
     fun importantDates(coupleId: String): CollectionReference = couple(coupleId).collection(IMPORTANT_DATES)
     fun importantDate(coupleId: String, id: String): DocumentReference = importantDates(coupleId).document(id)
 
+    fun loveNotes(coupleId: String): CollectionReference = couple(coupleId).collection(LOVE_NOTES)
+
+    /** A love note's document id is its writer's uid. */
+    fun loveNote(coupleId: String, authorUid: String): DocumentReference = loveNotes(coupleId).document(authorUid)
+
     fun deleteRequests(coupleId: String): CollectionReference = couple(coupleId).collection(DELETE_REQUESTS)
 
     /** A request's document id is `<collection>_<itemId>`. */
@@ -99,6 +104,7 @@ class FirestorePaths(private val db: FirebaseFirestore) {
         const val WATCH_ITEMS = "watchItems"
         const val SUBSCRIPTIONS = "subscriptions"
         const val IMPORTANT_DATES = "importantDates"
+        const val LOVE_NOTES = "loveNotes"
         const val DELETE_REQUESTS = "deleteRequests"
         const val INVITES = "invites"
     }

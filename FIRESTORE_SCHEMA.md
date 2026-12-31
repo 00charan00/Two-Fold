@@ -351,6 +351,20 @@ listener is one whole-collection query. Document ID: a client-generated UUID.
 Every field is required (`cancelledOn` and `lastRenewedOn` are written as explicit nulls). Monthly and yearly equivalents are
 calculated in the app and never stored.
 
+## `couples/{coupleId}/loveNotes/{authorUid}` (love notes, plan item 20)
+
+One current note per partner; the document id is the writer's uid. Only the writer may create, change or delete it
+(no approval needed: it is theirs). The other partner may only set `heartedAt` (server time). Rewriting the text clears
+the heart.
+
+| Field | Type | Notes |
+|---|---|---|
+| `text` | string | 1-280 characters. |
+| `createdAt`, `updatedAt` | timestamp | Server time; `createdAt` never changes. |
+| `heartedAt` | timestamp or null | Set by the partner when they send a heart back; null on create and after every rewrite. |
+
+Room table `love_notes` (v17). Backups include it; on restore only your own note is written back, without the heart.
+
 ## `couples/{coupleId}/importantDates/{dateId}` (special days, plan item 19)
 
 Shared by both partners. Either may create or edit; deleting needs the other partner's approval (`importantDates` is a

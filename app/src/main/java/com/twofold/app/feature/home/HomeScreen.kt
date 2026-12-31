@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -100,6 +101,10 @@ fun HomeScreen(
         }
     }
 
+    // Sending a heart back gets a little shower of hearts.
+    var heartBurst by remember { androidx.compose.runtime.mutableStateOf<Long?>(null) }
+
+    androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         contentWindowInsets = WindowInsets(0), // the app shell already applies the system-bar insets
         snackbarHost = { SnackbarHost(snackbarHost) },
@@ -113,6 +118,15 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Welcome(state, navigation.onOpenDates)
+            LoveNotesCard(
+                state = state,
+                onSave = viewModel::saveLoveNote,
+                onDelete = viewModel::deleteLoveNote,
+                onHeart = { author ->
+                    viewModel.heartLoveNote(author)
+                    heartBurst = System.nanoTime()
+                },
+            )
             DeleteRequestsCard(state, viewModel::approveDelete, viewModel::removeDeleteRequest)
             CalendarCard(navigation.onOpenCalendar)
             DatesCard(state, navigation.onOpenDates)
@@ -124,6 +138,8 @@ fun HomeScreen(
             SubscriptionsCard(state, navigation.onOpenSubscriptions)
             RecentCard(state)
         }
+    }
+    com.twofold.app.ui.components.CelebrationOverlay(trigger = heartBurst)
     }
 }
 
