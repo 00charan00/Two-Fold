@@ -2,6 +2,8 @@
 <resources>
     <!-- Adaptive launcher icon background; matches the deep-purple sky of the logo artwork -->
     <color name="ic_launcher_background">#FF1E1B52</color>
-    <!-- Pre-Compose window background (light) -->
-    <color name="window_background">#FFFFF8F0</color>
+    <!-- Pre-Compose window background (light): warm cream, same as LightBackground -->
+    <color name="window_background">#FFFFF7F3</color>
+    <!-- The heart on the start-up screen: rose -->
+    <color name="splash_heart">#FFB03A5E</color>
 </resources>

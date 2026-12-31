@@ -34,6 +34,8 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 ## Status
 
 ### Where we stopped (read this first)
+- **PROGRESS (2026-12-31): plan item 17, R1 romantic look, is DONE (77% done, 23% to do). NEXT = item 18, R2 warm words and delight.** No rules change.
+  Look: palette in `ui/theme/Color.kt` (rose primary, blush containers, gold secondary, mauve tertiary, warm cream / plum backgrounds; `ThemeContrastTest` guards contrast), rounder `Shapes` in `Theme.kt`, `FontFamily.Cursive` for display/headline styles only (`Type.kt`), heart on the Home tab, `ui/theme/TimeOfDay.kt` (wash behind the Home greeting), splash = `windowSplashScreen*` attributes in `values(-night)/themes.xml` + `drawable/ic_splash_heart.xml` (no splash library needed, minSdk 31).
 - **PROGRESS (2026-12-31): plan item 16, subscription renewal reminders, is DONE (75% done, 25% to do). NEXT = item 17, R1 romantic look.** No rules change was needed.
   Design: `domain/RenewalReminders.kt` (pure `RenewalReminderPlanner`: due from 09:00 N days before until the end of the billing day, shown once per billing date via keys), `data/notifications/Renewal*` (store in SharedPreferences `renewal_notifications`, ONE self-chaining alarm with request code 7002, channel `subscription_renewals`, receiver registered in the manifest, started from `TwoFoldApplication`, rebuilt by `RescheduleReceiver`). UI: bell on the Subscriptions top bar opens `RenewalRemindersDialog` (per-phone switch + days before).
 - **PROGRESS (2026-12-31): plan item 15, approved deletes (E2), is DONE (74% done, 26% to do). NEXT = item 16, subscription renewal reminders.** All rules are published (up to item 15).

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Window background shown before Compose draws: deep purple (matches DarkBackground). -->
+    <!-- Window background shown before Compose draws: plum (matches DarkBackground), with a soft rose heart start-up screen. -->
     <style name="Theme.TwoFold" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_heart</item>
     </style>
 </resources>

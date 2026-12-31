@@ -1,5 +1,8 @@
 package com.twofold.app.feature.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.twofold.app.ui.theme.timeOfDayBrush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -126,7 +129,13 @@ private fun Instant.formatDue(zone: ZoneId, locale: Locale): String =
 @Composable
 private fun Welcome(state: HomeUiState) {
     val locale = LocalConfiguration.current.locales[0]
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(timeOfDayBrush(state.greeting), RoundedCornerShape(28.dp))
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         Text(
             text = stringResource(
                 when (state.greeting) {

@@ -3,7 +3,7 @@ package com.twofold.app.navigation
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.EditCalendar
@@ -21,7 +21,7 @@ enum class TopLevelDestination(
     @StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
-    Home("home", R.string.nav_home, Icons.Rounded.Home),
+    Home("home", R.string.nav_home, Icons.Rounded.Favorite),
     Planner("planner", R.string.nav_planner, Icons.Rounded.EditCalendar),
     Explore("explore", R.string.nav_explore, Icons.Rounded.Explore),
     Watchlist("watchlist", R.string.nav_watchlist, Icons.Rounded.Movie),

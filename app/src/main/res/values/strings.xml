@@ -824,7 +824,7 @@
     <string name="home_greeting_morning">Good morning</string>
     <string name="home_greeting_afternoon">Good afternoon</string>
     <string name="home_greeting_evening">Good evening</string>
-    <string name="home_names">%1$s &amp; %2$s</string>
+    <string name="home_names">%1$s &#9829; %2$s</string>
     <string name="home_reminders_title">Upcoming reminders</string>
     <string name="home_reminders_empty">Nothing to do right now. Enjoy the quiet.</string>
     <plurals name="home_reminders_more">

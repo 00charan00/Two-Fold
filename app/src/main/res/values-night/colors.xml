@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Pre-Compose window background (dark) -->
-    <color name="window_background">#FF14102E</color>
+    <!-- Pre-Compose window background (dark): plum, same as DarkBackground -->
+    <color name="window_background">#FF1F1219</color>
+    <color name="splash_heart">#FFFFB1C6</color>
 </resources>
