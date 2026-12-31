@@ -125,6 +125,55 @@ object AppModule {
     fun provideImportantDatePendingSource(dao: com.twofold.app.data.local.ImportantDateDao): PendingChangeSource =
         PendingChangeSource { dao.observePendingCount() }
 
+    // Periods and health records (Floralis integration): a DAO and a pending-change counter for each table.
+    @Provides
+    fun providePeriodDao(db: TwoFoldDatabase): com.twofold.app.data.local.PeriodDao = db.periodDao()
+
+    @Provides
+    fun provideCycleSettingsDao(db: TwoFoldDatabase): com.twofold.app.data.local.CycleSettingsDao = db.cycleSettingsDao()
+
+    @Provides
+    fun provideWeightDao(db: TwoFoldDatabase): com.twofold.app.data.local.WeightDao = db.weightDao()
+
+    @Provides
+    fun provideHeightDao(db: TwoFoldDatabase): com.twofold.app.data.local.HeightDao = db.heightDao()
+
+    @Provides
+    fun provideMedicationDao(db: TwoFoldDatabase): com.twofold.app.data.local.MedicationDao = db.medicationDao()
+
+    @Provides
+    fun provideMedicationLogDao(db: TwoFoldDatabase): com.twofold.app.data.local.MedicationLogDao = db.medicationLogDao()
+
+    @Provides
+    @IntoSet
+    fun providePeriodPendingSource(dao: com.twofold.app.data.local.PeriodDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideCycleSettingsPendingSource(dao: com.twofold.app.data.local.CycleSettingsDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideWeightPendingSource(dao: com.twofold.app.data.local.WeightDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideHeightPendingSource(dao: com.twofold.app.data.local.HeightDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideMedicationPendingSource(dao: com.twofold.app.data.local.MedicationDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
+    @IntoSet
+    fun provideMedicationLogPendingSource(dao: com.twofold.app.data.local.MedicationLogDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
     @Provides
     @IntoSet
     fun provideDeleteRequestPendingSource(dao: DeleteRequestDao): PendingChangeSource =

@@ -20,7 +20,16 @@ The rules are tested against the Firebase Emulator in [`rules-tests/`](rules-tes
 | `couples/{coupleId}/members/{uid}` | One document per member (display name, join time, optional `gender`). The gender here can only be written once and must equal the one on the member's own profile, so nobody can claim a different gender to the partner than they saved, and the partner cannot write it at all. The couple's Health screens will trust this field. |
 | `invites/{code}` | The document ID **is** the secret code. |
 
+| `couples/{coupleId}/periods`, `cycleSettings` | Her periods and usual cycle length. **Both partners read; only a Girl writes, and only her own** (`ownerUid` is the signer and never changes). The server decides "Girl" from the shared member record, whose gender is write-once and must match the person's own profile, so the boy cannot write periods and nobody can switch later. |
+| `couples/{coupleId}/weights`, `heights`, `medications`, `medicationLogs` | Health records. Both partners read; **only the owner writes or deletes**. A taken-log entry must belong to the writer's own medication and uses the fixed id `<medicationId>_<date>`. |
+
 See [FIRESTORE_SCHEMA.md](FIRESTORE_SCHEMA.md) for fields.
+
+**Honest limits of the period and health data (Firestore is not end-to-end encrypted):** Google encrypts the data in transit and at
+rest, but it is readable to the app's Firebase project owner, and the local copy on each phone (Room) is not encrypted. Anything
+calculated from shared data (predictions, phases, insights) can be recomputed by whoever can read the periods, which is both
+partners by design. The rules cannot inspect the keys and values of the `dailyFlow` map of a period; the app validates them and the
+rules cap its size. The lock screen that protects this data on the phone is a later step and does not exist yet.
 
 ## Pairing and the two-member limit
 

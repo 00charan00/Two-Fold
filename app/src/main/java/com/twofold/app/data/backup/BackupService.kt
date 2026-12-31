@@ -8,6 +8,7 @@ import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.bucket.toFirestoreCreate
+import com.twofold.app.data.cycle.toFirestoreCreate
 import com.twofold.app.data.expenses.toFirestoreCreate
 import com.twofold.app.data.itinerary.toFirestoreCreate
 import com.twofold.app.data.local.BucketItemEntity
@@ -65,6 +66,12 @@ private fun FirestorePaths.target(coupleId: String, entity: Any): Pair<DocumentR
     is OfficePatternEntity -> officePattern(coupleId, entity.uid) to entity.toFirestoreCreate()
     is OfficeExceptionEntity -> officeException(coupleId, entity.id) to entity.toFirestoreCreate()
     is LeaveEntity -> leave(coupleId, entity.id) to entity.toFirestoreCreate()
+    is com.twofold.app.data.local.PeriodEntity -> periods(coupleId).document(entity.id) to entity.toFirestoreCreate()
+    is com.twofold.app.data.local.CycleSettingsEntity -> cycleSettings(coupleId).document(entity.ownerUid) to entity.toFirestoreCreate()
+    is com.twofold.app.data.local.WeightEntity -> weights(coupleId).document(entity.id) to entity.toFirestoreCreate()
+    is com.twofold.app.data.local.HeightEntity -> heights(coupleId).document(entity.id) to entity.toFirestoreCreate()
+    is com.twofold.app.data.local.MedicationEntity -> medications(coupleId).document(entity.id) to entity.toFirestoreCreate()
+    is com.twofold.app.data.local.MedicationLogEntity -> medicationLogs(coupleId).document(entity.id) to entity.toFirestoreCreate()
     else -> error("No restore target for ${entity.javaClass.simpleName}")
 }
 

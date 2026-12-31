@@ -317,6 +317,43 @@ abstract class RepositoryModule {
     @IntoSet
     abstract fun bindLeaveSync(impl: FirestoreLeaveSync): SyncModule
 
+    // Periods and health records (Floralis integration).
+    @Binds
+    @Singleton
+    abstract fun bindPeriodRepository(impl: com.twofold.app.data.cycle.PeriodRepositoryImpl): com.twofold.app.domain.repository.PeriodRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindHealthRepository(impl: com.twofold.app.data.cycle.HealthRepositoryImpl): com.twofold.app.domain.repository.HealthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCycleRemote(impl: com.twofold.app.data.cycle.FirestoreCycleRemote): com.twofold.app.data.cycle.CycleRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindPeriodSync(impl: com.twofold.app.data.cycle.FirestorePeriodSync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindCycleSettingsSync(impl: com.twofold.app.data.cycle.FirestoreCycleSettingsSync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindWeightSync(impl: com.twofold.app.data.cycle.FirestoreWeightSync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindHeightSync(impl: com.twofold.app.data.cycle.FirestoreHeightSync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindMedicationSync(impl: com.twofold.app.data.cycle.FirestoreMedicationSync): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindMedicationLogSync(impl: com.twofold.app.data.cycle.FirestoreMedicationLogSync): SyncModule
+
     // Everything a trip owns registers a cascade here so deleting a trip deletes it too.
     @Binds
     @IntoSet

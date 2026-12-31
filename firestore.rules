@@ -1027,6 +1027,205 @@ service cloud.firestore {
         // Same reasoning as for exceptions: removing a missing document is a harmless no-op.
         allow delete: if isMember(coupleId) && (resource == null || resource.data.uid == request.auth.uid);
       }
+
+      // -------------------------------------------------------------- periods and health records
+      //
+      // Both partners READ all of these. Only the OWNER writes (every document carries `ownerUid`, which must be the
+      // writer and never changes), and the owner alone can delete. Periods and the usual cycle length can only be
+      // written by a person whose shared member record says Girl; that record's gender can only be written once and
+      // must match the person's own profile (see the members rules), so a Boy cannot write periods and nobody can
+      // claim the other gender later. Weight, height, medications and the taken log are written by their owner only.
+
+      function memberGender(uid) {
+        return get(memberPath(coupleId, uid)).data.get('gender', null);
+      }
+
+      function isGirl() {
+        return memberGender(request.auth.uid) == 'GIRL';
+      }
+
+      function validClock(value) {
+        return value is string && value.matches('([01][0-9]|2[0-3]):[0-5][0-9]');
+      }
+
+      match /periods/{periodId} {
+        function validPeriod(d) {
+          return d.keys().hasOnly(['ownerUid', 'start', 'end', 'flow', 'spotting', 'notes', 'dailyFlow', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['ownerUid', 'start', 'end', 'flow', 'spotting', 'notes', 'dailyFlow', 'createdAt', 'updatedAt'])
+            && d.ownerUid is string
+            && validDay(d.start)
+            && (d.end == null || (validDay(d.end) && d.end >= d.start))
+            && d.flow in ['SPOTTING', 'LIGHT', 'MEDIUM', 'HEAVY']
+            && d.spotting is bool
+            && d.notes is string && d.notes.size() <= 200
+            && d.dailyFlow is map && d.dailyFlow.size() <= 14;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId) && isGirl()
+          && validPeriod(request.resource.data)
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId) && isGirl()
+          && resource.data.ownerUid == request.auth.uid
+          && validPeriod(request.resource.data)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        // Removing a missing document is a harmless no-op (a create and a delete can reach the server out of order).
+        allow delete: if isMember(coupleId) && (resource == null || (resource.data.ownerUid == request.auth.uid && isGirl()));
+      }
+
+      // Her usual cycle and period length. The document id is the owner's uid.
+      match /cycleSettings/{ownerId} {
+        function validCycleSettings(d) {
+          return d.keys().hasOnly(['ownerUid', 'avgCycleLength', 'avgPeriodLength', 'updatedAt'])
+            && d.keys().hasAll(['ownerUid', 'avgCycleLength', 'avgPeriodLength', 'updatedAt'])
+            && d.ownerUid == ownerId
+            && d.avgCycleLength is int && d.avgCycleLength >= 15 && d.avgCycleLength <= 60
+            && d.avgPeriodLength is int && d.avgPeriodLength >= 1 && d.avgPeriodLength <= 14;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId) && isGirl()
+          && ownerId == request.auth.uid
+          && validCycleSettings(request.resource.data)
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId) && isGirl()
+          && ownerId == request.auth.uid
+          && validCycleSettings(request.resource.data)
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId) && (resource == null || (ownerId == request.auth.uid && isGirl()));
+      }
+
+      match /weights/{weightId} {
+        function validWeight(d) {
+          return d.keys().hasOnly(['ownerUid', 'date', 'kg', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['ownerUid', 'date', 'kg', 'createdAt', 'updatedAt'])
+            && d.ownerUid is string
+            && validDay(d.date)
+            && d.kg is number && d.kg >= 20 && d.kg <= 400;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validWeight(request.resource.data)
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId)
+          && resource.data.ownerUid == request.auth.uid
+          && validWeight(request.resource.data)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId) && (resource == null || resource.data.ownerUid == request.auth.uid);
+      }
+
+      match /heights/{heightId} {
+        function validHeight(d) {
+          return d.keys().hasOnly(['ownerUid', 'date', 'cm', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['ownerUid', 'date', 'cm', 'createdAt', 'updatedAt'])
+            && d.ownerUid is string
+            && validDay(d.date)
+            && d.cm is number && d.cm >= 100 && d.cm <= 230;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validHeight(request.resource.data)
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId)
+          && resource.data.ownerUid == request.auth.uid
+          && validHeight(request.resource.data)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId) && (resource == null || resource.data.ownerUid == request.auth.uid);
+      }
+
+      match /medications/{medicationId} {
+        function validMedication(d) {
+          return d.keys().hasOnly(['ownerUid', 'name', 'dosage', 'time', 'startDate', 'endDate', 'repeat', 'notes', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['ownerUid', 'name', 'dosage', 'time', 'startDate', 'endDate', 'repeat', 'notes', 'createdAt', 'updatedAt'])
+            && d.ownerUid is string
+            && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+            && d.dosage is string && d.dosage.size() <= 60
+            && validClock(d.time)
+            && validDay(d.startDate)
+            && (d.endDate == null || (validDay(d.endDate) && d.endDate >= d.startDate))
+            && d.repeat in ['DAILY', 'WEEKLY', 'ONCE']
+            && d.notes is string && d.notes.size() <= 200;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validMedication(request.resource.data)
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId)
+          && resource.data.ownerUid == request.auth.uid
+          && validMedication(request.resource.data)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId) && (resource == null || resource.data.ownerUid == request.auth.uid);
+      }
+
+      // One entry per medication per day: the id is `<medicationId>_<date>`, which is checked, so a day cannot be
+      // recorded twice and an entry cannot be moved to another medication or day. The medication must be the writer's own.
+      match /medicationLogs/{logId} {
+        function validLog(d) {
+          return d.keys().hasOnly(['ownerUid', 'medicationId', 'date', 'status', 'time', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['ownerUid', 'medicationId', 'date', 'status', 'time', 'createdAt', 'updatedAt'])
+            && d.ownerUid is string
+            && d.medicationId is string && d.medicationId.size() >= 1 && d.medicationId.size() <= 100
+            && validDay(d.date)
+            && logId == d.medicationId + '_' + d.date
+            && d.status in ['TAKEN', 'SKIPPED']
+            && d.time is string && (d.time == '' || validClock(d.time));
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validLog(request.resource.data)
+          && request.resource.data.ownerUid == request.auth.uid
+          && exists(/databases/$(database)/documents/couples/$(coupleId)/medications/$(request.resource.data.medicationId))
+          && get(/databases/$(database)/documents/couples/$(coupleId)/medications/$(request.resource.data.medicationId)).data.ownerUid == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId)
+          && resource.data.ownerUid == request.auth.uid
+          && validLog(request.resource.data)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.medicationId == resource.data.medicationId
+          && request.resource.data.date == resource.data.date
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId) && (resource == null || resource.data.ownerUid == request.auth.uid);
+      }
     }
 
     // ------------------------------------------------------------------ invites

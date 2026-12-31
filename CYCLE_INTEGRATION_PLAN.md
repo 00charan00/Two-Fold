@@ -3,7 +3,7 @@
 Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
 Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
 
-**Progress: 16% (steps 0 and 1 done in code; next is step 2; step 1 still needs its rules published).** Update the Status column below in every commit, and report with the usual table.
+**Progress: 27% (steps 0, 1 and 2 done in code; next is step 3; step 2 still needs its rules published).** Update the Status column below in every commit, and report with the usual table.
 
 ## Ground rules
 
@@ -62,7 +62,7 @@ encrypted; anything derived from shared data can be recomputed by whoever can re
 |---|---|---|---|---|
 | 0 | Foundations: port Floralis logic and tests (no moods/symptoms); test that any new libraries fit | 8% | **Done** (build, lint, 791 unit tests pass; no screens, nothing to see on a phone) | Nothing |
 | 1 | Profile at signup: gender (locked), birthday, commitment date; "Finish your profile" for existing users; rules + tests | 8% | **Done in code** (808 unit, 316 rules tests; saving not yet seen on a phone until rules are published) | Publish rules |
-| 2 | Data and privacy rules, Room v18: periods, health records, ownership rules, rules tests | 11% | To do | Publish rules |
+| 2 | Data and privacy rules, Room v18: periods, health records, ownership rules, rules tests | 11% | **Done in code** (845 unit, 342 rules, 11 phone tests; syncing not seen until rules are published) | Publish rules |
 | 3 | Explore hub (Places + Watchlist cards) and the new Health tab slot | 3% | To do | Nothing |
 | 4 | Period area, girl: Period started/ended, daily flow (none, spotting, light, medium, heavy), editable history | 9% | To do | Nothing |
 | 5 | Cycle calendar: logged + predicted periods, estimated ovulation, phases; predictions with confidence; safe days (hers, off by default) | 9% | To do | Nothing |
@@ -125,6 +125,16 @@ To add them in the step that needs them: `biometric = "1.4.0"`, `documentfile = 
 
 **Not done / for later:** a place to correct the profile birthday or commitment date after the card is gone (the Special days screen edits the shared records instead); a ViewModel test for `FinishProfileViewModel` (it needs a large fake of the couple repository). Live check still to do after publishing the rules: sign up a new account with gender, birthday and date; join and see the partner's gender arrive; finish the profile of testc1 and Sharu and see the birthdays on both Homes.
 
+## Step 2 notes (periods and health data)
+
+**Collections** (under `couples/{id}`; exact fields and limits in `FIRESTORE_SCHEMA.md`): `periods`, `cycleSettings/{uid}`, `weights`, `heights`, `medications`, `medicationLogs/{medicationId}_{date}`. Both partners read; only the owner writes and deletes; `periods` and `cycleSettings` also need the writer's member record to say GIRL. Rules in `firestore.rules` (section "periods and health records"), 26 tests in `rules-tests/tests/health.test.js`; a mutation check (making the Girl test always true) made exactly the expected 3 tests fail, so the tests do bite.
+
+**Code:** Room v18 (`data/local/CycleEntities.kt`, `CycleDaos.kt`, `MIGRATION_17_18`, checked line by line against `18.json`, and run for real by the new `MigrationTest.upgradingFromVersion17_...`); `data/cycle/` (`CycleMapping` incl. the `date=FLOW;...` codec, `CycleRemote`, `FirestoreCycleSync` (six sync modules), `PeriodRepositoryImpl`, `HealthRepositoryImpl`); domain `model/Health.kt` (`Owned<T>`, `CycleSettings`, `HealthValidation`, `HealthException`) and `repository/CycleRepositories.kt` (`PeriodRepository`, `HealthRepository`, `MedicationDraft`). Backup: six new tables (23 in all), a number reader for kg/cm, restore only brings back the person's own records. All registered through the existing Hilt multibindings (sync modules, pending-change counters).
+
+**Behaviour decisions:** deletes of these records never need the partner's approval (they are personal records); a medication delete removes its taken log first; `PeriodRepository.replaceWith` is what the day-by-day editor (`PeriodDays.setDay`, which can split or join periods) will call in step 4; heights are one per person per day; `ownerUid` of a stored record is never replaced by the editor.
+
+**Honest gaps:** no screen uses any of this yet (steps 3-8). `dailyFlow` keys and values cannot be checked by the rules (only its size), so the app is the only validator there. `PeriodRepositoryImpl.writer()` waits at most 3 s for the session and refuses the write if it is not Paired by then (a friendly "not allowed" error, never a hang). Insights, predictions and safe days are never stored.
+
 ## What each step involves
 
 0. (DONE, see the notes above.) Copy `CycleEngine`, `PeriodDays`, `CycleHistory`, `FertilityEstimator`, `Bmi`, `Dates`, `Insights`, `YearlyReport` (mood/symptom parts removed),
@@ -134,7 +144,7 @@ To add them in the step that needs them: `biometric = "1.4.0"`, `documentfile = 
 1. (DONE in code, see the notes above.) Users record gets gender/birthday/commitment date; the members record gets gender (so the partner's phone knows which tab to show);
    gender settable once. Signup "About you" step after the name; existing-user card; commitment date written to `together_since` and birthday to a
    shared special day once paired.
-2. New synced collections with an `ownerUid`; rules per the table above (periods: owner AND gender Girl; health: owner); Room v18 with a real
+2. (DONE in code, see the notes above.) New synced collections with an `ownerUid`; rules per the table above (periods: owner AND gender Girl; health: owner); Room v18 with a real
    migration checked against the exported schema; sync, repositories, backup tables, rules tests that try to break each rule.
 3. Explore becomes a two-card hub like the Planner hub; update every route that pointed at the Watchlist tab (Home card, calendar, deep links);
    placeholder Health tab; check five tab names at 200% text size.

@@ -49,6 +49,12 @@ class BackupTest {
         "office_patterns" to OfficePatternEntity::class.java,
         "office_exceptions" to OfficeExceptionEntity::class.java,
         "leaves" to LeaveEntity::class.java,
+        "periods" to com.twofold.app.data.local.PeriodEntity::class.java,
+        "cycle_settings" to com.twofold.app.data.local.CycleSettingsEntity::class.java,
+        "weights" to com.twofold.app.data.local.WeightEntity::class.java,
+        "heights" to com.twofold.app.data.local.HeightEntity::class.java,
+        "medications" to com.twofold.app.data.local.MedicationEntity::class.java,
+        "medication_logs" to com.twofold.app.data.local.MedicationLogEntity::class.java,
     )
 
     private fun tableOf(entity: Class<*>): BackupTable = BackupTables.byName(classes.entries.first { it.value == entity }.key)!!
@@ -60,7 +66,8 @@ class BackupTest {
         for (field in entity.javaClass.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) && !it.isSynthetic }) {
             if (field.name == "pendingSync") continue
             field.isAccessible = true
-            row[field.name] = field.get(entity).let { if (it is Int) it.toLong() else it }
+            // The file holds whole numbers as Long and decimals as Double (that is what JSON gives back).
+            row[field.name] = field.get(entity).let { if (it is Int) it.toLong() else if (it is Float) it.toDouble() else it }
         }
         return row
     }
@@ -82,6 +89,8 @@ class BackupTest {
                 Long::class.javaPrimitiveType, Long::class.javaObjectType -> 1_700_000_000_000L + counter
                 Int::class.javaPrimitiveType, Int::class.javaObjectType -> 100L + counter
                 Boolean::class.javaPrimitiveType, Boolean::class.javaObjectType -> true
+                // Decimals (weight, height): exactly representable so the round trip compares equal.
+                Float::class.javaPrimitiveType, Float::class.javaObjectType -> 20.5 + counter
                 else -> error("unexpected type ${field.type}")
             }
         }
@@ -106,8 +115,8 @@ class BackupTest {
 
     @Test
     fun theEntityListCoversEveryTableOfTheDatabase() {
-        // 17 synced tables, no more and no fewer, with unique names. Update this when a module is added.
-        assertEquals(17, BackupTables.all.size)
+        // 23 synced tables, no more and no fewer, with unique names. Update this when a module is added.
+        assertEquals(23, BackupTables.all.size)
         assertEquals(BackupTables.all.size, BackupTables.all.map { it.name }.toSet().size)
     }
 
@@ -346,7 +355,9 @@ class BackupTest {
                     else -> row(
                         classes.getValue(table.name),
                         buildMap {
-                            table.parent?.let { put(it.second, "t1") }
+                            table.parent?.let { (parentTable, column) ->
+                                put(column, if (parentTable == "trips") "t1" else "${classes.getValue(parentTable).simpleName}-id")
+                            }
                             if (table.name == "trip_budgets") put("tripId", "t1")
                         },
                     )
@@ -354,7 +365,7 @@ class BackupTest {
             )
         }
         val plan = plan(tables)
-        assertEquals(17, plan.toAddTotal)
+        assertEquals(23, plan.toAddTotal)
         assertEquals(0, plan.skippedTotal)
         // Spot-check types that carry other record kinds.
         assertTrue(plan.of("reminders").toAdd.single() is ReminderEntity)

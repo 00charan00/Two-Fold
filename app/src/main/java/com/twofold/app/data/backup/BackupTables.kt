@@ -45,8 +45,7 @@ object BackupTables {
     private val shared = listOf("createdBy")
     private val scoped = listOf("createdBy", "ownerUid")
 
-    /** In restore order: parents before the records that point at them. */
-    val all: List<BackupTable> = listOf(
+    private val core: List<BackupTable> = listOf(
         BackupTable(
             "trips", "id", reassign = shared,
             build = { r ->
@@ -238,6 +237,72 @@ object BackupTables {
             },
         ),
     )
+
+    /** Added with the period and health records. A backup made before them simply has none of these tables. */
+    private val health: List<BackupTable> = listOf(
+        BackupTable(
+            "periods", "id", ownerColumn = "ownerUid",
+            build = { r ->
+                com.twofold.app.data.local.PeriodEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), ownerUid = r.str("ownerUid"), start = r.str("start"),
+                    end = r.strOrNull("end"), flow = r.str("flow"), spotting = r.bool("spotting"), notes = r.str("notes"),
+                    dailyFlow = r.str("dailyFlow", ""), createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"),
+                    pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "cycle_settings", "ownerUid", ownerColumn = "ownerUid",
+            build = { r ->
+                com.twofold.app.data.local.CycleSettingsEntity(
+                    ownerUid = r.str("ownerUid"), coupleId = r.str("coupleId"), avgCycleLength = r.int("avgCycleLength"),
+                    avgPeriodLength = r.int("avgPeriodLength"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "weights", "id", ownerColumn = "ownerUid",
+            build = { r ->
+                com.twofold.app.data.local.WeightEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), ownerUid = r.str("ownerUid"), date = r.str("date"),
+                    kg = r.float("kg"), createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "heights", "id", ownerColumn = "ownerUid",
+            build = { r ->
+                com.twofold.app.data.local.HeightEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), ownerUid = r.str("ownerUid"), date = r.str("date"),
+                    cm = r.float("cm"), createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "medications", "id", ownerColumn = "ownerUid",
+            build = { r ->
+                com.twofold.app.data.local.MedicationEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), ownerUid = r.str("ownerUid"), name = r.str("name"),
+                    dosage = r.str("dosage"), time = r.str("time"), startDate = r.str("startDate"), endDate = r.strOrNull("endDate"),
+                    repeat = r.str("repeat"), notes = r.str("notes"), createdAtMs = r.long("createdAtMs"),
+                    updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "medication_logs", "id", ownerColumn = "ownerUid", parent = "medications" to "medicationId",
+            build = { r ->
+                com.twofold.app.data.local.MedicationLogEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), ownerUid = r.str("ownerUid"), medicationId = r.str("medicationId"),
+                    date = r.str("date"), status = r.str("status"), time = r.str("time"), createdAtMs = r.long("createdAtMs"),
+                    updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+    )
+
+    /** In restore order: parents before the records that point at them. */
+    val all: List<BackupTable> = core + health
 
     fun byName(name: String): BackupTable? = all.firstOrNull { it.name == name }
 }

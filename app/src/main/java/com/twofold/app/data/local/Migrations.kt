@@ -253,8 +253,68 @@ val MIGRATION_16_17 = object : Migration(16, 17) {
     }
 }
 
+/**
+ * v17 -> v18: periods and health records (Floralis integration step 2): periods, her usual cycle length, weights, heights,
+ * medications and the taken log. Six new tables; nothing existing changes. Every column name is quoted because `end`
+ * and `date` are SQL words.
+ */
+val MIGRATION_17_18 = object : Migration(17, 18) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `periods` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, `ownerUid` TEXT NOT NULL, " +
+                "`start` TEXT NOT NULL, `end` TEXT, `flow` TEXT NOT NULL, `spotting` INTEGER NOT NULL, `notes` TEXT NOT NULL, " +
+                "`dailyFlow` TEXT NOT NULL, `createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, " +
+                "`pendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_periods_coupleId` ON `periods` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_periods_ownerUid` ON `periods` (`ownerUid`)")
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `cycle_settings` (`ownerUid` TEXT NOT NULL, `coupleId` TEXT NOT NULL, " +
+                "`avgCycleLength` INTEGER NOT NULL, `avgPeriodLength` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, " +
+                "`pendingSync` INTEGER NOT NULL, PRIMARY KEY(`ownerUid`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_cycle_settings_coupleId` ON `cycle_settings` (`coupleId`)")
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `weights` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, `ownerUid` TEXT NOT NULL, " +
+                "`date` TEXT NOT NULL, `kg` REAL NOT NULL, `createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, " +
+                "`pendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_weights_coupleId` ON `weights` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_weights_ownerUid` ON `weights` (`ownerUid`)")
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `heights` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, `ownerUid` TEXT NOT NULL, " +
+                "`date` TEXT NOT NULL, `cm` REAL NOT NULL, `createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, " +
+                "`pendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_heights_coupleId` ON `heights` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_heights_ownerUid` ON `heights` (`ownerUid`)")
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `medications` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, `ownerUid` TEXT NOT NULL, " +
+                "`name` TEXT NOT NULL, `dosage` TEXT NOT NULL, `time` TEXT NOT NULL, `startDate` TEXT NOT NULL, `endDate` TEXT, " +
+                "`repeat` TEXT NOT NULL, `notes` TEXT NOT NULL, `createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, " +
+                "`pendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_medications_coupleId` ON `medications` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_medications_ownerUid` ON `medications` (`ownerUid`)")
+
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `medication_logs` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, `ownerUid` TEXT NOT NULL, " +
+                "`medicationId` TEXT NOT NULL, `date` TEXT NOT NULL, `status` TEXT NOT NULL, `time` TEXT NOT NULL, " +
+                "`createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL, `pendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_medication_logs_coupleId` ON `medication_logs` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_medication_logs_ownerUid` ON `medication_logs` (`ownerUid`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_medication_logs_medicationId` ON `medication_logs` (`medicationId`)")
+    }
+}
+
 val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
     MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
     MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
+    MIGRATION_17_18,
 )

@@ -401,6 +401,28 @@ Approving = the OTHER partner deletes the item itself, which the rules allow onl
 the approver then deletes the request. The children of a trip (plans, packing items, expenses, budget) may also be deleted while a request
 for their trip exists. Not needed: "just me" items, leave, and a person alone in the space (`memberCount` 1).
 
+## Periods and health records (Floralis integration, step 2; Room v18)
+
+Six collections under `couples/{coupleId}`. **Both partners read all of them. Only the owner writes** (`ownerUid` must be the
+signer and never changes; only the owner deletes; no delete approval is needed because nothing here is shared work).
+Periods and the usual cycle length also need the writer's shared member record to say `gender == 'GIRL'` (see `members`).
+Every document has `createdAt`/`updatedAt` = server time, except `cycleSettings` (`updatedAt` only). Dates are `YYYY-MM-DD`.
+Unknown fields are refused.
+
+| Collection / document id | Fields (all required unless noted) | Limits |
+|---|---|---|
+| `periods/{id}` | `ownerUid`, `start`, `end` (date or `null` while the period is in progress), `flow` (`SPOTTING` `LIGHT` `MEDIUM` `HEAVY`), `spotting` (bool), `notes`, `dailyFlow` (map date to `NONE` `SPOTTING` `LIGHT` `MEDIUM` `HEAVY`) | `end >= start`; notes <= 200; `dailyFlow` is a map of at most 14 entries (the rules cannot check its keys or values, the app does) |
+| `cycleSettings/{uid}` | `ownerUid` (= the document id), `avgCycleLength`, `avgPeriodLength` | whole numbers, 15 to 60 and 1 to 14 |
+| `weights/{id}` | `ownerUid`, `date`, `kg` | 20 to 400 |
+| `heights/{id}` | `ownerUid`, `date`, `cm` (applies from `date` onwards) | 100 to 230 |
+| `medications/{id}` | `ownerUid`, `name`, `dosage`, `time` (`HH:mm`), `startDate`, `endDate` (date or `null`), `repeat` (`DAILY` `WEEKLY` `ONCE`), `notes` | name 1 to 60; dosage <= 60; notes <= 200; `endDate >= startDate` |
+| `medicationLogs/{medicationId}_{date}` | `ownerUid`, `medicationId`, `date`, `status` (`TAKEN` `SKIPPED`), `time` (`HH:mm` or empty) | the id must equal `medicationId_date` (one entry per medication per day); the medication must exist and be the writer's; `medicationId` and `date` never change |
+
+Not stored in Firestore: insights, the yearly report, predictions, phases and the fertile or safe days (all calculated on each
+phone from the periods, so nobody can edit them), and each person's own settings (device-local). Room tables: `periods`,
+`cycle_settings`, `weights`, `heights`, `medications`, `medication_logs` (v18). The period's day-by-day flow is stored in Room as
+`date=FLOW;date=FLOW` text and as a map in Firestore.
+
 ## Indexes
 
 None required yet (`firestore.indexes.json` is empty). The "active invite" lookup filters on `createdBy` only and

@@ -76,6 +76,18 @@ class FirestorePaths(private val db: FirebaseFirestore) {
     /** A love note's document id is its writer's uid. */
     fun loveNote(coupleId: String, authorUid: String): DocumentReference = loveNotes(coupleId).document(authorUid)
 
+    // Periods and health records (Floralis integration). Every document carries its owner's uid.
+    fun periods(coupleId: String): CollectionReference = couple(coupleId).collection(PERIODS)
+
+    /** A settings document's id is its owner's uid. */
+    fun cycleSettings(coupleId: String): CollectionReference = couple(coupleId).collection(CYCLE_SETTINGS)
+    fun weights(coupleId: String): CollectionReference = couple(coupleId).collection(WEIGHTS)
+    fun heights(coupleId: String): CollectionReference = couple(coupleId).collection(HEIGHTS)
+    fun medications(coupleId: String): CollectionReference = couple(coupleId).collection(MEDICATIONS)
+
+    /** A log entry's document id is `<medicationId>_<date>`. */
+    fun medicationLogs(coupleId: String): CollectionReference = couple(coupleId).collection(MEDICATION_LOGS)
+
     fun deleteRequests(coupleId: String): CollectionReference = couple(coupleId).collection(DELETE_REQUESTS)
 
     /** A request's document id is `<collection>_<itemId>`. */
@@ -106,6 +118,12 @@ class FirestorePaths(private val db: FirebaseFirestore) {
         const val IMPORTANT_DATES = "importantDates"
         const val LOVE_NOTES = "loveNotes"
         const val DELETE_REQUESTS = "deleteRequests"
+        const val PERIODS = "periods"
+        const val CYCLE_SETTINGS = "cycleSettings"
+        const val WEIGHTS = "weights"
+        const val HEIGHTS = "heights"
+        const val MEDICATIONS = "medications"
+        const val MEDICATION_LOGS = "medicationLogs"
         const val INVITES = "invites"
     }
 }

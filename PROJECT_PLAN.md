@@ -5,7 +5,7 @@ rough estimate of effort that add up to 100%, not exact measurements. **Update t
 Details of each requirement live in `SPEC_CHECKLIST.md` (what was asked), `TEST_STATUS.md` (what is proven on a phone),
 `CLAUDE.md` (where we stopped and how to work).
 
-**Rules status (2026-12-31): `firestore.rules` CHANGED in item 25 (Floralis step 1: gender, birthday and commitment date on `users`, gender on `members`). THE USER MUST PUBLISH IT before the new sign-up fields or "Finish your profile" can save; until then the old rules refuse them and everything else keeps working.** Everything up to item 20 was published earlier.
+**Rules status (2026-12-31): `firestore.rules` CHANGED in item 26 (Floralis step 2: six new collections for periods and health records). THE USER MUST PUBLISH IT; until then every phone running this build shows "Can't reach the server. Retrying..." (the new listeners are refused) and the new data cannot sync, while everything else keeps working.** The item 25 rules (gender, birthday, commitment date) were published: Sharu's birthday arrived on testc1's Home.
 
 "Done" means built, covered by the automatic tests and mostly seen working on an emulator. Item 21 is where the remaining older
 checks are proven on two emulators.
@@ -38,8 +38,8 @@ checks are proven on two emulators.
 | 23 | **E5: Sync button** and last full check: **moved into item 37** (weight counted there) | 0 | Moved to item 37 |
 | | **Old plan (items 1-23) total** | **98 points** | **97 done, 1 to do** (the 1 is item 21's unchecked leftovers, also re-checked in item 37) |
 | 24 | **Floralis step 0: foundations**, port cycle/BMI/dates/insights/lock-timing logic + tests, check libraries | 8 | **Done** (791 unit + 300 rules tests pass) |
-| 25 | **Step 1: signup profile** (gender locked, birthday, commitment date; "Finish your profile" for existing users) | 8 | **Done in code** (808 unit + 316 rules tests, lint clean; card + dialog seen on 5556; **saving NOT yet seen: you must publish rules first**) |
-| 26 | **Step 2: data and privacy rules**, Room v18, periods + health records, ownership rules, rules tests | 11 | To do (you publish rules) |
+| 25 | **Step 1: signup profile** (gender locked, birthday, commitment date; "Finish your profile" for existing users) | 8 | **Done** (808 unit + 316 rules tests, lint clean; card, dialog and a shared birthday seen on 5556; a brand-new sign-up not yet tried) |
+| 26 | **Step 2: data and privacy rules**, Room v18, periods + health records, ownership rules, rules tests | 11 | **Done in code** (845 unit, 342 rules, 11 phone tests pass, lint clean; v17 to v18 upgrade seen on 5556; **syncing not seen: you must publish rules**) |
 | 27 | **Step 3: Explore hub** (Places + Watchlist) and the new Health tab | 3 | To do |
 | 28 | **Step 4: period area for her** (started/ended, daily flow, editable history) | 9 | To do |
 | 29 | **Step 5: cycle calendar**, predictions, phases, safe days (hers, off by default) | 9 | To do |
@@ -51,12 +51,12 @@ checks are proven on two emulators.
 | 35 | **Step 11: app-wide backup and restore** (automatic + manual, optional encryption) | 10 | To do (pick a folder once) |
 | 36 | **Step 12: PIN and biometric lock** (I ask what to lock first) | 3 | To do |
 | 37 | **Step 13: docs, "Sync now" button, final two-emulator check** (includes old item 21 leftovers and old item 23) | 4 | To do |
-| | **New Floralis plan (items 24-37) total** | **100 points** | **16 done, 84 to do** |
-| | **WHOLE PROJECT** | **198 points** | **113 done (57%), 85 to do (43%)** |
+| | **New Floralis plan (items 24-37) total** | **100 points** | **27 done, 73 to do** |
+| | **WHOLE PROJECT** | **198 points** | **124 done (63%), 74 to do (37%)** |
 
 ## The Floralis period/health integration is part of this plan
 
-Items 24-37 above are steps 0-13 of **`CYCLE_INTEGRATION_PLAN.md`**, which keeps the details (decisions, privacy table, what each step involves, step 0 notes). The weights are points, not percentages: the old plan is 98 points and the new one 100, so the whole project is 198 points. **Items 24 (step 0) and 25 (step 1) are done in code; the next is item 26 (step 2), the health data and privacy rules (Room v18), which needs the user to publish rules. Item 25 still needs its rules published and one two-phone check.** Update both files in the same commit as any change.
+Items 24-37 above are steps 0-13 of **`CYCLE_INTEGRATION_PLAN.md`**, which keeps the details (decisions, privacy table, what each step involves, step 0 notes). The weights are points, not percentages: the old plan is 98 points and the new one 100, so the whole project is 198 points. **Items 24, 25 and 26 (steps 0-2) are done in code; the next is item 27 (step 3), the Explore hub and the new Health tab. Item 26 still needs its rules published and a two-phone check.** Update both files in the same commit as any change.
 
 ## Order to follow
 

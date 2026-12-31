@@ -42,6 +42,14 @@ class RowReader(private val owner: String, private val row: BackupRow) {
         return long.toInt()
     }
 
+    /** A decimal number (a weight or height). Whole numbers are accepted too, since JSON may write 62 for 62.0. */
+    fun float(name: String): Float = when (val value = row[name]) {
+        is Double -> if (value.isNaN() || value.isInfinite()) bad(name, "is not a number") else value.toFloat()
+        is Long -> value.toFloat()
+        null -> bad(name, if (row.containsKey(name)) "is empty" else "is missing")
+        else -> bad(name, "is not a number")
+    }
+
     fun bool(name: String): Boolean = when (val value = row[name]) {
         is Boolean -> value
         is Long -> value != 0L

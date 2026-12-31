@@ -37,11 +37,16 @@ purpose, so it stays useful without this app. The code is in `app/src/main/java/
 - Each key under `tables` is the name of a local table; its value is a list of records, one JSON object per record whose
   keys are the column names of that table (see `app/schemas/.../<version>.json`, which is exported by Room, and
   `FIRESTORE_SCHEMA.md` for what the fields mean).
-- Values are only text, whole numbers, true/false or null. Money is whole minor units (cents), never a fraction.
+- Values are only text, whole numbers, decimal numbers (only weights and heights), true/false or null. Money is whole minor units (cents), never a fraction.
   Dates without a time of day are `YYYY-MM-DD` text. Moments in time are epoch milliseconds (`...Ms` columns).
 - Tables in version 1, in the order they are restored (a record's parent comes before it): `trips`, `reminders`,
   `bucket_items`, `places`, `watch_items`, `subscriptions`, `holidays`, `packing_templates`, `itinerary_items`,
-  `packing_items`, `expenses`, `trip_budgets`, `office_patterns`, `office_exceptions`, `leaves`.
+  `packing_items`, `expenses`, `trip_budgets`, `office_patterns`, `office_exceptions`, `leaves`, `important_dates`, `love_notes`, and
+  (added with the period and health records, still format 1 because a table missing from a file is simply empty)
+  `periods`, `cycle_settings`, `weights`, `heights`, `medications`, `medication_logs` (23 tables in all). Those six
+  belong to one person: a restore only brings back the records whose `ownerUid` is the person restoring, so nobody can
+  restore (or overwrite) the partner's periods or health records, and the server rules would refuse it anyway. A
+  `medication_logs` record is only restored with its medication.
 - A table that is missing from the file is treated as empty, and a table the app does not know is ignored (so a file from
   a future version still restores what this version understands, unless its `schemaVersion` is newer; see below).
 

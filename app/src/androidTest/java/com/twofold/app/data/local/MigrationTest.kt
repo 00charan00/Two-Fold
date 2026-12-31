@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -88,11 +89,52 @@ class MigrationTest {
                 assertEquals("Buy flowers", cursor.getString(0))
             }
             // The tables added in later versions exist and start empty.
-            for (table in listOf("important_dates", "love_notes", "delete_requests", "subscriptions", "watch_items", "places")) {
+            for (table in listOf(
+                "important_dates", "love_notes", "delete_requests", "subscriptions", "watch_items", "places",
+                "periods", "cycle_settings", "weights", "heights", "medications", "medication_logs",
+            )) {
                 sqlite.query("SELECT COUNT(*) FROM $table").use { cursor ->
                     cursor.moveToFirst()
                     assertEquals("$table should start empty", 0, cursor.getInt(0))
                 }
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun upgradingFromVersion17_addsThePeriodAndHealthTables_andKeepsData() {
+        createFromSchema(17).apply {
+            execSQL(
+                "INSERT INTO reminders (id, coupleId, scope, ownerUid, title, description, dueAtMs, anchorAtMs, " +
+                    "recurrenceUnit, recurrenceInterval, remindBeforeMinutes, completed, completedAtMs, createdBy, " +
+                    "createdAtMs, updatedAtMs, pendingSync) VALUES ('r1', 'couple1', 'shared', 'alice', 'Buy flowers', '', " +
+                    "1, 1, 'none', 1, 0, 0, NULL, 'alice', 1, 1, 0)",
+            )
+            close()
+        }
+        val db = openCurrent()
+        try {
+            val sqlite = db.openHelper.writableDatabase
+            assertEquals(LATEST_VERSION, sqlite.version)
+            sqlite.query("SELECT COUNT(*) FROM reminders WHERE id = 'r1'").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals(1, cursor.getInt(0))
+            }
+            // `start` and `end` are SQL words: a period must survive being written and read through the real DAO.
+            kotlinx.coroutines.runBlocking {
+                db.periodDao().upsert(
+                    PeriodEntity("p1", "couple1", "alice", "2027-03-01", "2027-03-05", "MEDIUM", false, "", "2027-03-01=HEAVY", 1, 1, true),
+                )
+                db.periodDao().upsert(
+                    PeriodEntity("p2", "couple1", "alice", "2027-04-01", null, "LIGHT", true, "", "", 1, 1, true),
+                )
+                val all = db.periodDao().getAll()
+                assertEquals(listOf("p1", "p2"), all.map { it.id })
+                assertEquals("2027-03-05", all[0].end)
+                assertEquals(null, all[1].end)
+                assertEquals(2, db.periodDao().observePendingCount().first())
             }
         } finally {
             db.close()
@@ -115,6 +157,6 @@ class MigrationTest {
 
     private companion object {
         /** Keep equal to `@Database(version = ...)` in TwoFoldDatabase. */
-        const val LATEST_VERSION = 17
+        const val LATEST_VERSION = 18
     }
 }
