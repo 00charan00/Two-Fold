@@ -40,10 +40,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.domain.Dates
+import com.twofold.app.domain.cycle.PeriodDays
 import com.twofold.app.domain.model.DailyFlow
 import com.twofold.app.domain.model.PeriodRecord
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+
+/** An open period lists at most this many days in the history card. */
+private const val OPEN_PERIOD_DAYS_SHOWN = 14
 
 /**
  * The girl's Health tab: say when a period starts and ends, record each day's flow, and fix the history. Only the
@@ -118,7 +122,7 @@ fun PeriodScreen(viewModel: PeriodViewModel = hiltViewModel()) {
                 }
             }
             items(state.periods, key = { it.id }) { period ->
-                HistoryItem(period, format, onClick = { editingId = period.id })
+                HistoryItem(period, state.today, format, onClick = { editingId = period.id })
             }
             item(key = "add") {
                 OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
@@ -196,7 +200,7 @@ private fun TodayFlowCard(selected: DailyFlow?, onPick: (DailyFlow) -> Unit) {
 }
 
 @Composable
-private fun HistoryItem(period: PeriodRecord, format: java.time.format.DateTimeFormatter, onClick: () -> Unit) {
+private fun HistoryItem(period: PeriodRecord, today: LocalDate, format: java.time.format.DateTimeFormatter, onClick: () -> Unit) {
     val start = LocalDate.parse(period.start)
     val end = period.end?.let { LocalDate.parse(it) }
     Card(
@@ -212,15 +216,27 @@ private fun HistoryItem(period: PeriodRecord, format: java.time.format.DateTimeF
                 },
                 style = MaterialTheme.typography.titleSmall,
             )
-            // The headline flow is only meaningful once some flow has been recorded for the period.
-            val flow = flowOfName(period.flow)?.takeIf { period.dailyFlow.isNotEmpty() }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (end != null) {
-                    val days = (ChronoUnit.DAYS.between(start, end) + 1).toInt()
-                    Text(pluralStringResource(R.plurals.period_days_count, days, days), style = MaterialTheme.typography.bodySmall)
-                }
-                if (flow != null) {
-                    Text(stringResource(flow.labelRes()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (end != null) {
+                val days = (ChronoUnit.DAYS.between(start, end) + 1).toInt()
+                Text(pluralStringResource(R.plurals.period_days_count, days, days), style = MaterialTheme.typography.bodySmall)
+            }
+            // One row per day: "Day 1" and the flow as drops. A period still going lists the days up to today.
+            val last = end ?: minOf(today, start.plusDays(OPEN_PERIOD_DAYS_SHOWN - 1L))
+            if (period.dailyFlow.isEmpty()) {
+                Text(
+                    stringResource(R.string.period_history_no_flow),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Column(modifier = Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    var day = start
+                    var number = 1
+                    while (!day.isAfter(last)) {
+                        DayFlowRow(number, PeriodDays.flowOn(period, day))
+                        day = day.plusDays(1)
+                        number++
+                    }
                 }
             }
         }
