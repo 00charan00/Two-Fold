@@ -92,6 +92,7 @@ fun BucketScreen(
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         contentWindowInsets = WindowInsets(0), // the app shell already applies the system-bar insets
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -143,6 +144,8 @@ fun BucketScreen(
                 )
             }
         }
+    }
+    com.twofold.app.ui.components.CelebrationOverlay(trigger = event)
     }
 }
 

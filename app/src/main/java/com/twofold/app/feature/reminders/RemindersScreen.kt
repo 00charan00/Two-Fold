@@ -84,6 +84,7 @@ fun RemindersScreen(
         }
     }
 
+    androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         contentWindowInsets = WindowInsets(0), // the app shell already applies the system-bar insets
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -138,6 +139,8 @@ fun RemindersScreen(
                 }
             }
         }
+    }
+    com.twofold.app.ui.components.CelebrationOverlay(trigger = event)
     }
 }
 

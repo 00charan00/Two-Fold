@@ -106,7 +106,7 @@
     <string name="common_delete">Delete</string>
     <string name="common_ok">OK</string>
     <string name="common_undo">Undo</string>
-    <string name="reminders_snack_done">\"%1$s\" marked as done</string>
+    <string name="reminders_snack_done">Well done, together! \"%1$s\" is done.</string>
     <string name="reminders_snack_rolled">\"%1$s\" done for now. It repeats, so the next one is %2$s.</string>
     <string name="reminder_finish_series">Mark done and stop repeating</string>
     <string name="reminder_finish_series_hint">Ticking a repeating reminder only completes this time. Use this to finish it for good.</string>
@@ -120,8 +120,8 @@
     <!-- Reminders list -->
     <string name="reminders_title">Reminders</string>
     <string name="reminders_add">Add reminder</string>
-    <string name="reminders_empty_upcoming">Nothing coming up. Tap + to add a reminder.</string>
-    <string name="reminders_empty_completed">No completed reminders yet.</string>
+    <string name="reminders_empty_upcoming">A calm stretch ahead. Tap + to add something to remember.</string>
+    <string name="reminders_empty_completed">Nothing finished yet. Your first tick will feel good.</string>
     <string name="reminders_section_overdue">Overdue</string>
     <string name="reminders_section_today">Today</string>
     <string name="reminders_section_later">Upcoming</string>
@@ -207,10 +207,10 @@
     <string name="bucket_target">Target: %1$s</string>
     <string name="bucket_added_by_you">Added by you</string>
     <string name="bucket_added_by">Added by %1$s</string>
-    <string name="bucket_snack_done">\"%1$s\" marked as done</string>
+    <string name="bucket_snack_done">A dream ticked off! \"%1$s\" is done.</string>
     <string name="bucket_empty_none">Nothing here yet. Tap + to add your first bucket-list item or wish.</string>
     <string name="bucket_empty_filtered">Nothing matches these filters.</string>
-    <string name="bucket_empty_done">Nothing completed yet.</string>
+    <string name="bucket_empty_done">No dreams ticked off yet. They are waiting for you both.</string>
     <string name="bucket_field_description">Description (optional)</string>
     <string name="bucket_field_notes">Notes (optional)</string>
     <string name="bucket_field_category">Category</string>
@@ -298,7 +298,7 @@
     <string name="trip_status_completed">Completed</string>
     <string name="trip_status_cancelled">Cancelled</string>
     <string name="trip_status_with_timing">%1$s &#183; %2$s</string>
-    <string name="trips_empty">No trips yet. Tap + to plan your first trip together.</string>
+    <string name="trips_empty">No trips yet. Tap + and dream up your first adventure together.</string>
     <string name="trip_status_tomorrow">Starts tomorrow</string>
     <string name="trip_status_ongoing_day">Day %1$d of %2$d</string>
     <string name="trip_status_ended">Ended</string>
@@ -415,7 +415,7 @@
     <string name="budget_balance_owes_you">%1$s owes you %2$s</string>
     <string name="budget_balance_you_owe">You owe %1$s %2$s</string>
     <string name="budget_balance_hint">Only expenses that are split equally count.</string>
-    <string name="budget_empty">No expenses yet. Tap + to add the first one.</string>
+    <string name="budget_empty">No expenses yet. Tap + when you spend something on the trip.</string>
     <string name="expense_meta">%1$s · %2$s</string>
     <string name="expense_paid_by_you">Paid by you</string>
     <string name="expense_paid_by">Paid by %1$s</string>
@@ -826,7 +826,7 @@
     <string name="home_greeting_evening">Good evening</string>
     <string name="home_names">%1$s &#9829; %2$s</string>
     <string name="home_reminders_title">Upcoming reminders</string>
-    <string name="home_reminders_empty">Nothing to do right now. Enjoy the quiet.</string>
+    <string name="home_reminders_empty">Nothing to do right now. Enjoy the quiet together.</string>
     <plurals name="home_reminders_more">
         <item quantity="one">%d more open reminder</item>
         <item quantity="other">%d more open reminders</item>
@@ -835,10 +835,10 @@
     <string name="home_reminder_due">Due %s</string>
     <string name="home_reminder_done_rolled">%1$s is done for now. The next one is %2$s.</string>
     <string name="home_trips_title">Upcoming trips</string>
-    <string name="home_trips_empty">No trips planned yet.</string>
+    <string name="home_trips_empty">No trips planned yet. Where to next?</string>
     <string name="home_bucket_title">Bucket list and wishlist</string>
     <string name="home_bucket_progress">%1$d of %2$d done (%3$d%%)</string>
-    <string name="home_bucket_empty">Nothing on the list yet. Add your first dream.</string>
+    <string name="home_bucket_empty">Nothing on the list yet. Add your first dream together.</string>
     <string name="home_office_title">Shared schedule</string>
     <string name="home_office_not_set">Set your usual week in the Office schedule and it will show here.</string>
     <string name="home_office_you_today">You today: %s</string>
@@ -856,10 +856,10 @@
     <string name="home_watch_watching">Watching now: %s</string>
     <string name="home_watch_picker">Open the watchlist, then tap the shuffle button to pick something at random.</string>
     <string name="home_subs_title">Subscriptions</string>
-    <string name="home_subs_none">No subscriptions tracked yet.</string>
+    <string name="home_subs_none">No subscriptions tracked yet. Nothing quietly eating your budget.</string>
     <string name="home_subs_no_renewals">Nothing renews in the next 30 days.</string>
     <string name="home_recent_title">Recently added</string>
-    <string name="home_recent_none">Nothing has been added yet.</string>
+    <string name="home_recent_none">Nothing here yet. Your shared story starts with the first item.</string>
     <string name="home_recent_line">%1$s added %2$s: %3$s</string>
     <string name="home_recent_you">You</string>
     <string name="home_recent_note">Shows what was added. Edits and deletions are not listed.</string>
@@ -950,7 +950,7 @@
     <string name="planner_subscriptions_subtitle">Recurring payments, renewals and what they cost</string>
     <string name="subs_title">Subscriptions</string>
     <string name="subs_add">Add subscription</string>
-    <string name="subs_empty">No subscriptions yet. Tap + to add the first one.</string>
+    <string name="subs_empty">No subscriptions yet. Tap + to add the first one, so renewals never surprise you.</string>
     <string name="subs_empty_history">Nothing cancelled or expired yet.</string>
     <string name="subs_tab_current">Current</string>
     <string name="subs_tab_history">Cancelled and expired</string>
