@@ -1,0 +1,111 @@
+# Floralis integration plan (approved 2026-12-31, nothing built yet)
+
+Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
+Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
+
+**Progress: 0% (nothing started).** Update the Status column below in every commit, and report with the usual table.
+
+## Ground rules
+
+- **Do NOT modify the Floralis repo.** A read-only clone may exist at `C:\Users\chara\floralis-readonly\Floralis`; if not, clone it
+  into a NEW empty folder outside this project (`git clone https://github.com/00charan00/Floralis.git`). Never run its scripts.
+- Reuse Floralis's **domain logic and tests** (pure Kotlin: `domain/cycle`, `domain/health/Bmi`, `domain/Dates`, `domain/insights`,
+  and the lock timing `security/LockPolicy`, plus the backup encryption idea). Copy with a package rename to `com.twofold.app...`.
+  Rebuild Floralis's storage as Two Fold's pattern (Room + Firestore sync, rules, tests); do not copy its offline-only JSON files.
+  Floralis screens use hard-coded text: move every string into `strings.xml`. Adapt to Two Fold's theme (rose, dark mode, large text).
+- Keep all existing Two Fold features and data working. Existing users lack the new profile fields: never block them.
+- Every step: build + lint + all unit tests + rules tests (+ instrumented tests where relevant), install over the current build on
+  BOTH emulators, commit and push with **no co-author line**, update `PROJECT_PLAN.md`, `TEST_STATUS.md`, this file and `CLAUDE.md`,
+  then report: what was done, the table below with status and %, what the user must do, and ask to continue.
+- Version traps: Two Fold must stay on **Kotlin 2.4.0** (Hilt); Floralis is on 2.5.0 (plain Kotlin is fine). kotlinx-serialization is
+  held at 1.7.3 here (Room test helper crashed on it); step 0 must test adding any new library before relying on it.
+- Test accounts (never write passwords in the repo): **tests1@mailnesia.com = Sharu = the GIRL (emulator 5554)**,
+  **testc1@mailnesia.com = the BOY (emulator 5556)**. Passwords are in the assistant's private memory.
+  `connectedDebugAndroidTest` uninstalls the app and signs that emulator out: run it with `ANDROID_SERIAL` on an emulator you can re-sign-in.
+
+## Decisions made by the user
+
+| Topic | Decision |
+|---|---|
+| Gender | Girl or Boy only. **Locked after signup.** Stored on the shared members record (the users record is private to each person). |
+| Signup / first login | Ask gender, birthday, commitment date. Commitment date -> existing "Together since" (pre-filled if already set; confirm). Birthday -> shared special day. Existing users get a "Finish your profile" card and are not blocked. |
+| Period data | Shared with the partner, **only the Girl writes**. |
+| Weight, height, BMI, medications, "taken" log | A feature for **both** partners: each logs their own, the other can see them, **only the creator edits**. Reminders ring only on the owner's phone. |
+| Insights and yearly report | Cycle/period trends only, shown to **both** (calculated, nobody edits). |
+| Safe days | Off by default, **her only**, always with the disclaimer "estimate only, not contraception, no STI protection". |
+| Push / "Remind her to log" | **Dropped** (no push, no Blaze, no Cloud Functions). |
+| Widgets | **Dropped** (all of them). |
+| Backup and restore | **App-wide** (all Two Fold data incl. the new health data): automatic backup to a chosen folder (background job), manual backup with optional password encryption, preview before restore. Existing backup files must still restore. |
+| Lock (PIN/biometric) | **Nothing locked until the last step**, then ask the user what to lock. |
+| Navigation | Explore tab = hub with two cards (Places, Watchlist). Watchlist leaves the bottom bar. New **Health** tab (Period, Weight, Medication) takes its slot. Bottom bar: Home, Planner, Explore, Health, More. |
+| Combined calendar | Red drop on period days (outlined for predicted) and each person's Office/Home/Off per day. |
+| Home | New card layout (below), with subtle romantic animations that respect the phone's animation setting. |
+| NOT brought over | Moods and symptoms (incl. mood widget/reminders, calendar symptom dots, mood/symptom insights), PNG sharing/export, pregnancy and safer-sex page. |
+
+## Who can read and write what (enforce in `firestore.rules`, with rules tests)
+
+| Data | Read | Write |
+|---|---|---|
+| Periods, daily flow, her usual cycle length | both partners | only her (gender Girl) |
+| Weight, height, BMI | both | only its owner |
+| Medications and "taken" log | both | only its owner |
+| Insights, yearly report, predictions, phases | both (calculated on each phone) | nobody |
+| Safe days | only her | n/a |
+| Each person's own settings | only that person | only that person |
+
+Honest limits to put in SECURITY.md: Firestore data is encrypted by Google but not end-to-end encrypted; the local Room copy is not
+encrypted; anything derived from shared data can be recomputed by whoever can read it.
+
+## Steps and weights (total 100%)
+
+| # | Step | Weight | Status | User does |
+|---|---|---|---|---|
+| 0 | Foundations: port Floralis logic and tests (no moods/symptoms); test that any new libraries fit | 8% | To do | Nothing |
+| 1 | Profile at signup: gender (locked), birthday, commitment date; "Finish your profile" for existing users; rules + tests | 8% | To do | Publish rules |
+| 2 | Data and privacy rules, Room v18: periods, health records, ownership rules, rules tests | 11% | To do | Publish rules |
+| 3 | Explore hub (Places + Watchlist cards) and the new Health tab slot | 3% | To do | Nothing |
+| 4 | Period area, girl: Period started/ended, daily flow (none, spotting, light, medium, heavy), editable history | 9% | To do | Nothing |
+| 5 | Cycle calendar: logged + predicted periods, estimated ovulation, phases; predictions with confidence; safe days (hers, off by default) | 9% | To do | Nothing |
+| 6 | Weight, BMI, height, medication for both partners (Mine / Partner's), monthly weigh-in and medication reminders, taken log | 10% | To do | Nothing |
+| 7 | Insights and yearly report (cycle/period trends), shown to both | 5% | To do | Nothing |
+| 8 | Combined calendar: red drop on period days, Office/Home/Off per person per day | 7% | To do | Nothing |
+| 9 | Boy's view of her cycle (view-only, incl. insights) | 4% | To do | Nothing |
+| 10 | Home redesign and animations (layout below) | 9% | To do | A quick look |
+| 11 | App-wide backup and restore (auto + manual, optional encryption) | 10% | To do | Pick a backup folder once |
+| 12 | PIN and biometric lock: ASK the user what to lock, then build exactly that | 3% | To do | Say what to lock |
+| 13 | Docs, final full check on both emulators (also the old item-21 leftovers: packing categories, expense notes, template editing, itinerary end time, Places two-phone, Open in Maps, Office week view, dark theme on dialogs/Places/Watchlist/Subscriptions, themed icon on a phone), and the leftover "Sync now" button (old plan item 23) | 4% | To do | Nothing |
+
+## What each step involves
+
+0. Copy `CycleEngine`, `PeriodDays`, `CycleHistory`, `FertilityEstimator`, `Bmi`, `Dates`, `Insights`, `YearlyReport` (mood/symptom parts removed),
+   `LockPolicy` and their tests (`CycleEngineTest`, `DailyFlowTest`, `PeriodDayEditTest`, `FertilityEstimatorTest`, `SafeDayTest`,
+   `PhaseCoverageTest`, `BmiTest`, `DatesTest`, `LockPolicyTest`, adjusted `ExportAndInsightsTest`/`YearlyReportTieTest`, backup tests) into
+   Two Fold, renamed. Needs only these models: PeriodRecord, DailyFlow, Phase, WeightEntry, HeightEntry, Medication, MedicationLog.
+1. Users record gets gender/birthday/commitment date; the members record gets gender (so the partner's phone knows which tab to show);
+   gender settable once. Signup "About you" step after the name; existing-user card; commitment date written to `together_since` and birthday to a
+   shared special day once paired.
+2. New synced collections with an `ownerUid`; rules per the table above (periods: owner AND gender Girl; health: owner); Room v18 with a real
+   migration checked against the exported schema; sync, repositories, backup tables, rules tests that try to break each rule.
+3. Explore becomes a two-card hub like the Planner hub; update every route that pointed at the Watchlist tab (Home card, calendar, deep links);
+   placeholder Health tab; check five tab names at 200% text size.
+4-5. Girl's Period area and cycle calendar using Floralis's single "period-day rule" (`PeriodDays.bounds`) everywhere; phases as thin bars,
+   never cell fills (see Floralis CLAUDE.md invariants); estimates always labelled as estimates; predictions never saved as records.
+6. Each person logs own weight/height/medications; "Mine | Partner's" switch; reminders only on the owner's phone (alarm pattern as in
+   `data/notifications/`).
+7. Charts and the yearly summary; ties never name a winner.
+8. Extend `HomeCalendarLogic` (new `CalendarSource` values) with period drops and the Office board status per person per day; keep large text working.
+9. Her cycle read-only for the boy.
+10. Home layout (approved): Hero (names, date, together counter, soft floating hearts) / Today strip (both people's office status, cycle day and phase,
+   next period) / Love note + Cycle card side by side / "Coming up" merged list (reminders, special days, trips, renewals, leave for 14 days) /
+   week strip of our calendar with drops and office marks / "For you" (medication due, weigh-in due) / Quick actions (+Reminder, +Place, Log period) /
+   Planner at a glance + Recently added (collapsible). Animations: staggered fade/slide in, slow floating hearts, love-note heart beat, drop pulse
+   when her period is today; all off when system animations are off. Existing Home content stays reachable.
+11. Extend the existing app backup (`data/backup/`, `BACKUP_FORMAT.md`): new tables, automatic backup by WorkManager to a SAF folder, optional
+   AES-256-GCM encryption (Floralis `BackupManager` idea), checksum, preview, never overwrite; other people's records skipped on restore.
+12. Ask what to lock first. Floralis `LockPolicy`, PIN hashing and biometric prompt are the starting point; remember FLAG_SECURE and the lock grace rules.
+13. Update README/ARCHITECTURE/SECURITY/FIRESTORE_SCHEMA/BACKUP_FORMAT/TEST_STATUS, add "Sync now", then the full two-emulator check including a real
+   girl/boy privacy check (boy cannot write her data; strangers cannot read).
+
+## Old plan items still open
+
+`PROJECT_PLAN.md` is at 97% with item 21 leftovers and item 23 ("Sync now" + final check) open; they are folded into step 13 above.
