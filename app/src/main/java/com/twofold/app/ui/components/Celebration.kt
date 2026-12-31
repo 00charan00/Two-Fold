@@ -102,7 +102,7 @@ private fun randomPiece() = Piece(
     heart = Random.nextFloat() < 0.6f,
 )
 
-private fun DrawScope.drawHeart(center: Offset, radius: Float, color: Color) {
+internal fun DrawScope.drawHeart(center: Offset, radius: Float, color: Color) {
     val path = Path().apply {
         val w = radius
         moveTo(center.x, center.y + w * 0.9f)

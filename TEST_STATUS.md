@@ -44,6 +44,10 @@ working on a phone".
 | Backup / Restore (B4) | n/a | yes (17 tests: file format, every entity round trip, restore planner rules) | yes | n/a | **partly (2026-12-31, 5554)**: Save a backup opened the system file picker and wrote a valid 4.8 KB JSON file with real data and no secrets. Restore **seen working**: a test file with 1 new and 1 existing trip showed "add 1, already here 1, skipped 0", confirming added it as "Added by you", it appeared on Home and in the trip list with no refused write, and it was deleted again. A bug found only on the phone (Android lists a class's fields in a different order from the JVM, which broke building records by position) was fixed by reading columns by name | **no** |
 
 ## Live test log
+### 2026-12-31: Floralis integration, step 10 (Home redesign): SEEN ON TWO EMULATORS
+- Automatic: build + lint (0 errors) + 938 JVM unit tests, 0 failures (`ComingUpLogicTest` 5, `BuildHomeTodayTest` 3 new). No rules or schema change.
+- Her phone (5556): hero with floating hearts, Today (leave today, period day 1 with a drop, next period in 28 days estimate), love notes, Coming up (birthday, leave today, Wedding leave 4 Jan), This week (drop on today, O/H chips, dots), For you (Vitamin DD dose), Quick add (+Reminder opened the new-reminder form), Planner at a glance expanded: every old card still there. His phone (5554): same screens, "Her cycle" label, partner leave shown as "Sharu: Casual", no Log period button.
+- NOT seen: Place and Log period buttons, the boy's For you, 200% text, system animations off, the stagger animation as motion (only the end result).
 ### 2026-12-31: Floralis integration, step 9 (his view of her cycle): SEEN ON HIS EMULATOR
 - Automatic: build + lint + 929 JVM unit tests (no new unit tests: the change is a read-only switch in the UI). No rules or schema change.
 - His phone (5554): Health > Her cycle shows her calendar (31 Dec period day, expected 28 Jan 2027, low confidence, phase today), a "View only" line, no safe-days card; the day dialog says "Period day, Heavy flow." with no flow buttons. Her phone unchanged.

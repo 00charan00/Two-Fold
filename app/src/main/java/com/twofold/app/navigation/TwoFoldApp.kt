@@ -230,6 +230,15 @@ fun TwoFoldApp(
                             onOpenSubscriptions = { navController.navigate(PlannerRoutes.SUBSCRIPTIONS) },
                             onOpenCalendar = { navController.navigate(CALENDAR_ROUTE) },
                             onOpenDates = { navController.navigate(DATES_ROUTE) },
+                    onAddReminder = { navController.navigate(PlannerRoutes.reminderEdit(null)) },
+                    onAddPlace = { navController.navigate(ExploreRoutes.placeEdit(null)) },
+                    onOpenHealth = {
+                        navController.navigate(TopLevelDestination.Health.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                         ),
                     )
                 }

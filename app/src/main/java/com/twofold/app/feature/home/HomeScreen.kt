@@ -3,7 +3,10 @@ package com.twofold.app.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.twofold.app.ui.theme.timeOfDayBrush
+import com.twofold.app.ui.components.Entrance
+import com.twofold.app.ui.components.FloatingHearts
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,14 +77,21 @@ data class HomeNavigation(
     val onOpenSubscriptions: () -> Unit,
     val onOpenCalendar: () -> Unit,
     val onOpenDates: () -> Unit,
+    val onAddReminder: () -> Unit,
+    val onAddPlace: () -> Unit,
+    val onOpenHealth: () -> Unit,
 )
 
 @Composable
 fun HomeScreen(
     navigation: HomeNavigation,
     viewModel: HomeViewModel = hiltViewModel(),
+    todayViewModel: HomeTodayViewModel = hiltViewModel(),
+    calendarViewModel: HomeCalendarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val todayState by todayViewModel.state.collectAsStateWithLifecycle()
+    val calendarState by calendarViewModel.state.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
 
     val notice = state.notice
@@ -117,27 +127,46 @@ fun HomeScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Welcome(state, navigation.onOpenDates)
+            Entrance(0) { Welcome(state, navigation.onOpenDates) }
+            Entrance(1) { TodayStrip(state, todayState, navigation.onOpenOffice, navigation.onOpenHealth) }
             com.twofold.app.feature.profile.FinishProfileCard()
-            LoveNotesCard(
-                state = state,
-                onSave = viewModel::saveLoveNote,
-                onDelete = viewModel::deleteLoveNote,
-                onHeart = { author ->
-                    viewModel.heartLoveNote(author)
-                    heartBurst = System.nanoTime()
-                },
-            )
+            Entrance(2) {
+                LoveNotesCard(
+                    state = state,
+                    onSave = viewModel::saveLoveNote,
+                    onDelete = viewModel::deleteLoveNote,
+                    onHeart = { author ->
+                        viewModel.heartLoveNote(author)
+                        heartBurst = System.nanoTime()
+                    },
+                )
+            }
             DeleteRequestsCard(state, viewModel::approveDelete, viewModel::removeDeleteRequest)
-            CalendarCard(navigation.onOpenCalendar)
-            DatesCard(state, navigation.onOpenDates)
-            RemindersCard(state, navigation.onOpenReminders, viewModel::completeReminder)
-            TripsCard(state, navigation.onOpenTrips)
-            BucketCard(state, navigation.onOpenBucket)
-            OfficeCard(state, navigation.onOpenOffice)
-            WatchCard(state, navigation.onOpenWatchlist)
-            SubscriptionsCard(state, navigation.onOpenSubscriptions)
-            RecentCard(state)
+            Entrance(3) { ComingUpCard(state, navigation.onOpenCalendar) }
+            Entrance(4) { WeekStrip(calendarState, navigation.onOpenCalendar) }
+            Entrance(5) { ForYouCard(todayState, navigation.onOpenHealth) }
+            Entrance(6) {
+                QuickActions(
+                    showLogPeriod = todayState.iAmGirl,
+                    onAddReminder = navigation.onAddReminder,
+                    onAddPlace = navigation.onAddPlace,
+                    onLogPeriod = navigation.onOpenHealth,
+                )
+            }
+            // Everything that used to be on Home is still here, one tap away.
+            Entrance(7) {
+                Collapsible(stringResource(R.string.home_glance_title)) {
+                    CalendarCard(navigation.onOpenCalendar)
+                    DatesCard(state, navigation.onOpenDates)
+                    RemindersCard(state, navigation.onOpenReminders, viewModel::completeReminder)
+                    TripsCard(state, navigation.onOpenTrips)
+                    BucketCard(state, navigation.onOpenBucket)
+                    OfficeCard(state, navigation.onOpenOffice)
+                    WatchCard(state, navigation.onOpenWatchlist)
+                    SubscriptionsCard(state, navigation.onOpenSubscriptions)
+                }
+            }
+            Entrance(8) { Collapsible(stringResource(R.string.home_recent_title)) { RecentCard(state) } }
         }
     }
     com.twofold.app.ui.components.CelebrationOverlay(trigger = heartBurst)
@@ -150,10 +179,16 @@ private fun Instant.formatDue(zone: ZoneId, locale: Locale): String =
 @Composable
 private fun Welcome(state: HomeUiState, onOpenDates: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(timeOfDayBrush(state.greeting)),
+    ) {
+    FloatingHearts(Modifier.matchParentSize())
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(timeOfDayBrush(state.greeting), RoundedCornerShape(28.dp))
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -199,6 +234,7 @@ private fun Welcome(state: HomeUiState, onOpenDates: () -> Unit) {
             }
         }
     }
+    }
 }
 
 /** The next few special days with a countdown; tapping opens the full list. */
@@ -227,7 +263,7 @@ private fun DatesCard(state: HomeUiState, onOpen: () -> Unit) {
 
 /** A titled card; tapping the card (when [onClick] is set) opens the module it summarises. */
 @Composable
-private fun SectionCard(title: String, onClick: (() -> Unit)?, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String, onClick: (() -> Unit)?, content: @Composable () -> Unit) {
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
     val body: @Composable () -> Unit = {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -243,7 +279,7 @@ private fun SectionCard(title: String, onClick: (() -> Unit)?, content: @Composa
 }
 
 @Composable
-private fun Muted(text: String) = Text(
+internal fun Muted(text: String) = Text(
     text = text,
     style = MaterialTheme.typography.bodyMedium,
     color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1439,6 +1439,44 @@
     <string name="health_notif_weigh_title">Time to weigh in</string>
     <string name="health_notif_weigh_body">It has been a month since your last weight. Add today’s in Health, then Body.</string>
 
+    <!-- Home redesign -->
+    <string name="home_today_title">Today</string>
+    <string name="home_today_cycle_yours">Your cycle</string>
+    <string name="home_today_cycle_hers">Her cycle</string>
+    <string name="home_today_period_day">Period day %1$d</string>
+    <string name="home_today_phase">%1$s phase, day %2$d of the cycle (estimate)</string>
+    <plurals name="home_today_next_in">
+        <item quantity="one">Next period expected in %1$d day (estimate)</item>
+        <item quantity="other">Next period expected in %1$d days (estimate)</item>
+    </plurals>
+    <string name="home_today_next_today">Next period expected today (estimate)</string>
+    <plurals name="home_today_next_late">
+        <item quantity="one">Next period was expected %1$d day ago (estimate)</item>
+        <item quantity="other">Next period was expected %1$d days ago (estimate)</item>
+    </plurals>
+    <string name="home_up_title">Coming up</string>
+    <string name="home_up_empty">Nothing in the next two weeks. Enjoy the quiet together.</string>
+    <string name="home_up_kind_reminder">Reminder</string>
+    <string name="home_up_kind_special">Special day</string>
+    <string name="home_up_kind_trip">Trip</string>
+    <string name="home_up_kind_renewal">Renewal</string>
+    <string name="home_up_kind_leave">Leave</string>
+    <string name="home_up_overdue">Overdue</string>
+    <string name="home_up_now">Now</string>
+    <string name="home_up_today">Today</string>
+    <string name="home_up_tomorrow">Tomorrow</string>
+    <string name="home_week_title">This week</string>
+    <string name="home_foryou_title">For you</string>
+    <string name="home_foryou_meds">Doses to record today: %1$s</string>
+    <string name="home_foryou_weigh">Your monthly weigh-in is due.</string>
+    <string name="home_quick_title">Quick add</string>
+    <string name="home_quick_reminder">Reminder</string>
+    <string name="home_quick_place">Place</string>
+    <string name="home_quick_period">Log period</string>
+    <string name="home_glance_title">Planner at a glance</string>
+    <string name="home_expand">Show</string>
+    <string name="home_collapse">Hide</string>
+
     <!-- Cycle insights and yearly report -->
     <string name="health_tab_insights">Stats</string>
     <string name="ins_mode_trends">Trends</string>

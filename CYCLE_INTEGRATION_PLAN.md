@@ -3,7 +3,7 @@
 Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
 Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
 
-**Progress: 74% (steps 0-9 done; next is step 10; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
+**Progress: 83% (steps 0-10 done; next is step 11; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
 
 ## Ground rules
 
@@ -178,6 +178,10 @@ Bottom bar is now **Home, Planner, Explore, Health, More** (`navigation/TopLevel
 ## Step 9 notes (his view of her cycle)
 
 His "Her cycle" section is now `CycleCalendarScreen(readOnly = true)`: the same month grid, phase bars, "Next period (estimate)" card and day dialog as hers, but the day dialog has no flow chips or remove button, the safe-days card is not shown, and safe-day marks are forced off (safe days are hers alone, a local per-account setting; `readOnly` overrides it). A view-only line says so. Insights reach him through the Stats section (step 7). The old "coming soon" strings were removed. The "gets better as you log" wording was made neutral because both partners read it. Rules already stop him from writing periods (step 2 tests). Not seen: his phone with a longer history, 200% text. No rules change.
+
+## Step 10 notes (Home redesign)
+
+Home order now: Hero (greeting, names, date, together line, soft floating hearts) / Today strip (both people's office status; her cycle: period day or phase, next period estimate; a pulsing drop on a period day) / Finish-profile card / Love notes / delete requests / Coming up (next 14 days, merged: reminders incl. overdue, special days, trips, renewals, leave; pure `ComingUpLogic`) / This week (7 days: drop, O/H chips, dot for other things; reads `HomeCalendarViewModel`) / For you (own doses not yet answered today, weigh-in due; hidden when empty) / Quick add (Reminder, Place, Log period for her) / collapsible "Planner at a glance" (the old cards: calendar card, special days, reminders, trips, bucket, office, watchlist, subscriptions) / collapsible "Recently added". Both groups start folded and remember their state. New: `feature/home/HomeSections.kt`, `HomeTodayViewModel` (pure `buildHomeToday`), `domain/model/ComingUp.kt`, `ui/components/HomeMotion.kt` (`Entrance` stagger, `FloatingHearts`, `rememberPulse`; all skipped when system animations are off, same check as `CelebrationOverlay`). Differences from the approved layout: the love note and the cycle are NOT side by side (the love-note card has buttons and a long note, so it stayed full width; the cycle sits in the Today strip), and the love-note heart beat was not added (the existing heart shower stays). Tests: `ComingUpLogicTest` (5), `BuildHomeTodayTest` (3). Not seen: a boy's "For you", the Place and Log-period quick buttons (the Reminder one opens the new-reminder form), 200% text, animations switched off. No rules change.
 
 ## What each step involves
 

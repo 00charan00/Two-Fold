@@ -108,6 +108,8 @@ data class HomeUiState(
     /** My note for my partner and theirs for me. */
     val loveNotes: LoveNotes = LoveNotes(null, null),
     val partnerUid: String? = null,
+    /** The next two weeks from every module, merged and soonest first. */
+    val comingUp: List<com.twofold.app.domain.model.ComingUpItem> = emptyList(),
     val isLoading: Boolean = true,
 )
 
@@ -253,6 +255,9 @@ class HomeViewModel @Inject constructor(
             myUid = p2.myUid,
             notice = pendingNotice,
             deleteRequests = requests,
+            comingUp = com.twofold.app.domain.model.ComingUpLogic.build(
+                p1.reminders, p1.dates, p1.trips, p2.subs, board.leaves, p2.myUid, today, zone,
+            ),
             isLoading = false,
         )
     }
