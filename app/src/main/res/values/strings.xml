@@ -6,6 +6,11 @@
     <string name="nav_planner">Planner</string>
     <string name="nav_explore">Explore</string>
     <string name="nav_watchlist">Watchlist</string>
+    <string name="nav_health">Health</string>
+    <string name="explore_places_subtitle">Places to go to and places you have been</string>
+    <string name="explore_watchlist_subtitle">Movies and shows to watch together, and a random pick</string>
+    <string name="health_coming_title">Health is being built</string>
+    <string name="health_coming_body">Soon this tab will hold the period calendar, weight and medication. Nothing is here yet, and nothing is being recorded.</string>
     <string name="nav_more">More</string>
 
     <string name="under_construction">This section is not built yet.</string>
@@ -1120,6 +1125,12 @@
     </plurals>
     <string name="backup_table_important_dates">Special days</string>
     <string name="backup_table_love_notes">Love notes</string>
+    <string name="backup_table_periods">Periods</string>
+    <string name="backup_table_cycle_settings">Usual cycle length</string>
+    <string name="backup_table_weights">Weights</string>
+    <string name="backup_table_heights">Heights</string>
+    <string name="backup_table_medications">Medications</string>
+    <string name="backup_table_medication_logs">Medication taken log</string>
     <string name="backup_table_other">Other records</string>
     <!-- Love notes (plan item 20) -->
     <string name="notes_title">Love notes</string>

@@ -34,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -78,10 +79,11 @@ import com.twofold.app.feature.trips.formatTripDate
 
 private fun messageText(context: Context, @StringRes messageRes: Int): String = context.getString(messageRes)
 
-/** The Watchlist tab: the couple's movies, series and other titles, with a random "what shall we watch" picker. */
+/** The Watchlist, opened from the Explore hub: the couple's movies, series and other titles, with a random "what shall we watch" picker. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WatchlistScreen(
+    onBack: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     viewModel: WatchlistViewModel = hiltViewModel(),
@@ -114,6 +116,11 @@ fun WatchlistScreen(
             TopAppBar(
                 windowInsets = WindowInsets(0),
                 title = { Text(stringResource(R.string.watch_title), style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                    }
+                },
                 actions = {
                     IconButton(onClick = viewModel::openPicker) {
                         Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(R.string.watch_picker_open))

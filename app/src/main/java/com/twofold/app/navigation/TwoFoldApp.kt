@@ -33,6 +33,8 @@ import com.twofold.app.domain.model.SessionState
 import com.twofold.app.feature.bucket.BucketEditScreen
 import com.twofold.app.feature.bucket.BucketEditViewModel
 import com.twofold.app.feature.bucket.BucketScreen
+import com.twofold.app.feature.explore.ExploreScreen
+import com.twofold.app.feature.health.HealthScreen
 import com.twofold.app.feature.home.HomeCalendarScreen
 import com.twofold.app.feature.home.HomeNavigation
 import com.twofold.app.feature.home.HomeScreen
@@ -139,22 +141,22 @@ private object PlannerRoutes {
 private const val CALENDAR_ROUTE = "home/calendar"
 private const val DATES_ROUTE = "home/dates"
 
-/** Routes inside the Explore tab (a nested graph whose route is [TopLevelDestination.Explore]). */
+/**
+ * Routes inside the Explore tab (a nested graph whose route is [TopLevelDestination.Explore]): a hub with a card for Places
+ * and one for the Watchlist, and each module's own screens below it.
+ */
 private object ExploreRoutes {
-    const val LIST = "explore/list"
+    const val HUB = "explore/hub"
+    const val PLACES = "explore/places"
     const val PLACE_EDIT = "explore/place?${PlaceEditViewModel.ARG_PLACE_ID}={${PlaceEditViewModel.ARG_PLACE_ID}}"
+    const val WATCHLIST = "explore/watchlist"
+    const val WATCH_EDIT = "explore/watchlist/item?${WatchEditViewModel.ARG_ITEM_ID}={${WatchEditViewModel.ARG_ITEM_ID}}"
 
     fun placeEdit(id: String?): String =
         if (id == null) "explore/place" else "explore/place?${PlaceEditViewModel.ARG_PLACE_ID}=$id"
-}
 
-/** Routes inside the Watchlist tab (a nested graph whose route is [TopLevelDestination.Watchlist]). */
-private object WatchRoutes {
-    const val LIST = "watchlist/list"
-    const val EDIT = "watchlist/item?${WatchEditViewModel.ARG_ITEM_ID}={${WatchEditViewModel.ARG_ITEM_ID}}"
-
-    fun edit(id: String?): String =
-        if (id == null) "watchlist/item" else "watchlist/item?${WatchEditViewModel.ARG_ITEM_ID}=$id"
+    fun watchEdit(id: String?): String =
+        if (id == null) "explore/watchlist/item" else "explore/watchlist/item?${WatchEditViewModel.ARG_ITEM_ID}=$id"
 }
 
 /** App shell for a fully paired couple: sync status, bottom navigation and the top-level NavHost. */
@@ -224,7 +226,7 @@ fun TwoFoldApp(
                             onOpenTrips = { navController.navigate(PlannerRoutes.TRIPS) },
                             onOpenBucket = { navController.navigate(PlannerRoutes.BUCKET) },
                             onOpenOffice = { navController.navigate(PlannerRoutes.OFFICE) },
-                            onOpenWatchlist = { navController.navigate(TopLevelDestination.Watchlist.route) },
+                            onOpenWatchlist = { navController.navigate(ExploreRoutes.WATCHLIST) },
                             onOpenSubscriptions = { navController.navigate(PlannerRoutes.SUBSCRIPTIONS) },
                             onOpenCalendar = { navController.navigate(CALENDAR_ROUTE) },
                             onOpenDates = { navController.navigate(DATES_ROUTE) },
@@ -411,9 +413,16 @@ fun TwoFoldApp(
                         ReminderEditScreen(onClose = { navController.popBackStack() })
                     }
                 }
-                navigation(route = TopLevelDestination.Explore.route, startDestination = ExploreRoutes.LIST) {
-                    composable(ExploreRoutes.LIST) {
+                navigation(route = TopLevelDestination.Explore.route, startDestination = ExploreRoutes.HUB) {
+                    composable(ExploreRoutes.HUB) {
+                        ExploreScreen(
+                            onOpenPlaces = { navController.navigate(ExploreRoutes.PLACES) },
+                            onOpenWatchlist = { navController.navigate(ExploreRoutes.WATCHLIST) },
+                        )
+                    }
+                    composable(ExploreRoutes.PLACES) {
                         PlacesScreen(
+                            onBack = { navController.popBackStack() },
                             onAdd = { navController.navigate(ExploreRoutes.placeEdit(null)) },
                             onEdit = { id -> navController.navigate(ExploreRoutes.placeEdit(id)) },
                         )
@@ -430,16 +439,15 @@ fun TwoFoldApp(
                     ) {
                         PlaceEditScreen(onClose = { navController.popBackStack() })
                     }
-                }
-                navigation(route = TopLevelDestination.Watchlist.route, startDestination = WatchRoutes.LIST) {
-                    composable(WatchRoutes.LIST) {
+                    composable(ExploreRoutes.WATCHLIST) {
                         WatchlistScreen(
-                            onAdd = { navController.navigate(WatchRoutes.edit(null)) },
-                            onEdit = { id -> navController.navigate(WatchRoutes.edit(id)) },
+                            onBack = { navController.popBackStack() },
+                            onAdd = { navController.navigate(ExploreRoutes.watchEdit(null)) },
+                            onEdit = { id -> navController.navigate(ExploreRoutes.watchEdit(id)) },
                         )
                     }
                     composable(
-                        route = WatchRoutes.EDIT,
+                        route = ExploreRoutes.WATCH_EDIT,
                         arguments = listOf(
                             navArgument(WatchEditViewModel.ARG_ITEM_ID) {
                                 type = NavType.StringType
@@ -450,6 +458,9 @@ fun TwoFoldApp(
                     ) {
                         WatchEditScreen(onClose = { navController.popBackStack() })
                     }
+                }
+                composable(TopLevelDestination.Health.route) {
+                    HealthScreen()
                 }
                 composable(TopLevelDestination.More.route) {
                     MoreScreen(session = session, onSignOut = onSignOut)

@@ -175,7 +175,7 @@ private fun SkipReason.labelRes(): Int = when (this) {
 }
 
 @StringRes
-private fun BackupTable.labelRes(): Int = when (name) {
+internal fun BackupTable.labelRes(): Int = when (name) {
     "trips" -> R.string.backup_table_trips
     "reminders" -> R.string.backup_table_reminders
     "bucket_items" -> R.string.backup_table_bucket_items
@@ -192,6 +192,12 @@ private fun BackupTable.labelRes(): Int = when (name) {
     "office_exceptions" -> R.string.backup_table_office_exceptions
     "important_dates" -> R.string.backup_table_important_dates
     "love_notes" -> R.string.backup_table_love_notes
+    "periods" -> R.string.backup_table_periods
+    "cycle_settings" -> R.string.backup_table_cycle_settings
+    "weights" -> R.string.backup_table_weights
+    "heights" -> R.string.backup_table_heights
+    "medications" -> R.string.backup_table_medications
+    "medication_logs" -> R.string.backup_table_medication_logs
     "leaves" -> R.string.backup_table_leaves
     // A kind added later without a label here must never be shown under another kind's name.
     else -> R.string.backup_table_other

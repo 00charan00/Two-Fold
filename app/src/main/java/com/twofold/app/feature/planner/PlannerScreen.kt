@@ -85,7 +85,7 @@ fun PlannerScreen(
 
 /** A module entry. With no [onClick] it is shown dimmed and inert, labelled as not built yet. */
 @Composable
-private fun ModuleCard(icon: ImageVector, title: String, subtitle: String, onClick: (() -> Unit)?) {
+internal fun ModuleCard(icon: ImageVector, title: String, subtitle: String, onClick: (() -> Unit)?) {
     val enabled = onClick != null
     Card(
         modifier = Modifier

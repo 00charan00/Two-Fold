@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -84,10 +85,11 @@ import kotlinx.coroutines.launch
 
 private fun messageText(context: Context, @StringRes messageRes: Int): String = context.getString(messageRes)
 
-/** The Explore tab: the couple's list of places to go to and places they have been. */
+/** Places, opened from the Explore hub: the couple's list of places to go to and places they have been. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlacesScreen(
+    onBack: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     viewModel: PlacesViewModel = hiltViewModel(),
@@ -121,6 +123,11 @@ fun PlacesScreen(
             TopAppBar(
                 windowInsets = WindowInsets(0),
                 title = { Text(stringResource(R.string.places_title), style = MaterialTheme.typography.titleLarge) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                    }
+                },
             )
         },
         floatingActionButton = {

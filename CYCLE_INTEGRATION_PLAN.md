@@ -3,7 +3,7 @@
 Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
 Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
 
-**Progress: 27% (steps 0, 1 and 2 done in code; next is step 3; step 2 still needs its rules published).** Update the Status column below in every commit, and report with the usual table.
+**Progress: 30% (steps 0-3 done; next is step 4; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
 
 ## Ground rules
 
@@ -63,7 +63,7 @@ encrypted; anything derived from shared data can be recomputed by whoever can re
 | 0 | Foundations: port Floralis logic and tests (no moods/symptoms); test that any new libraries fit | 8% | **Done** (build, lint, 791 unit tests pass; no screens, nothing to see on a phone) | Nothing |
 | 1 | Profile at signup: gender (locked), birthday, commitment date; "Finish your profile" for existing users; rules + tests | 8% | **Done in code** (808 unit, 316 rules tests; saving not yet seen on a phone until rules are published) | Publish rules |
 | 2 | Data and privacy rules, Room v18: periods, health records, ownership rules, rules tests | 11% | **Done in code** (845 unit, 342 rules, 11 phone tests; syncing not seen until rules are published) | Publish rules |
-| 3 | Explore hub (Places + Watchlist cards) and the new Health tab slot | 3% | To do | Nothing |
+| 3 | Explore hub (Places + Watchlist cards) and the new Health tab slot | 3% | **Done** (seen on 5556) | Nothing |
 | 4 | Period area, girl: Period started/ended, daily flow (none, spotting, light, medium, heavy), editable history | 9% | To do | Nothing |
 | 5 | Cycle calendar: logged + predicted periods, estimated ovulation, phases; predictions with confidence; safe days (hers, off by default) | 9% | To do | Nothing |
 | 6 | Weight, BMI, height, medication for both partners (Mine / Partner's), monthly weigh-in and medication reminders, taken log | 10% | To do | Nothing |
@@ -135,6 +135,10 @@ To add them in the step that needs them: `biometric = "1.4.0"`, `documentfile = 
 
 **Honest gaps:** no screen uses any of this yet (steps 3-8). `dailyFlow` keys and values cannot be checked by the rules (only its size), so the app is the only validator there. `PeriodRepositoryImpl.writer()` waits at most 3 s for the session and refuses the write if it is not Paired by then (a friendly "not allowed" error, never a hang). Insights, predictions and safe days are never stored.
 
+## Step 3 notes (navigation)
+
+Bottom bar is now **Home, Planner, Explore, Health, More** (`navigation/TopLevelDestination.kt`; Watchlist is no longer a tab). Explore is a hub (`feature/explore/ExploreScreen.kt`, two `ModuleCard`s like the Planner; `ModuleCard` is now `internal` in `feature/planner`). Routes in `TwoFoldApp.kt`: `explore/hub` (start), `explore/places`, `explore/place?...`, `explore/watchlist`, `explore/watchlist/item?...`; the old `watchlist/*` routes are gone and Home's Watchlist card goes to `explore/watchlist`. Places and Watchlist screens got a back arrow (`onBack`). The Health tab is an honest "being built" page (`feature/health/HealthScreen.kt`): no buttons, no data. Steps 4-9 replace it; for the girl/boy split, `Member.gender` (step 1) is what to branch on. Also fixed a step 2 gap: the backup preview now has friendly names for the six new tables, and `BackupLabelsTest` stops a future table from showing as "Other records".
+
 ## What each step involves
 
 0. (DONE, see the notes above.) Copy `CycleEngine`, `PeriodDays`, `CycleHistory`, `FertilityEstimator`, `Bmi`, `Dates`, `Insights`, `YearlyReport` (mood/symptom parts removed),
@@ -146,7 +150,7 @@ To add them in the step that needs them: `biometric = "1.4.0"`, `documentfile = 
    shared special day once paired.
 2. (DONE in code, see the notes above.) New synced collections with an `ownerUid`; rules per the table above (periods: owner AND gender Girl; health: owner); Room v18 with a real
    migration checked against the exported schema; sync, repositories, backup tables, rules tests that try to break each rule.
-3. Explore becomes a two-card hub like the Planner hub; update every route that pointed at the Watchlist tab (Home card, calendar, deep links);
+3. (DONE, see the notes above.) Explore becomes a two-card hub like the Planner hub; update every route that pointed at the Watchlist tab (Home card, calendar, deep links);
    placeholder Health tab; check five tab names at 200% text size.
 4-5. Girl's Period area and cycle calendar using Floralis's single "period-day rule" (`PeriodDays.bounds`) everywhere; phases as thin bars,
    never cell fills (see Floralis CLAUDE.md invariants); estimates always labelled as estimates; predictions never saved as records.
