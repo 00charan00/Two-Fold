@@ -3,6 +3,7 @@ package com.twofold.app.feature.health.meds
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.twofold.app.R
+import com.twofold.app.data.notifications.HealthReminderStore
 import com.twofold.app.domain.health.MedicationSchedule
 import com.twofold.app.domain.model.Medication
 import com.twofold.app.domain.model.MedicationLog
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -80,8 +82,16 @@ internal fun buildPersonMeds(
 class MedsViewModel @Inject constructor(
     private val repository: HealthRepository,
     session: SessionRepository,
+    private val reminders: HealthReminderStore,
     private val clock: Clock,
 ) : ViewModel() {
+
+    /** This phone's switch for dose reminders. */
+    val reminderOn: StateFlow<Boolean> = reminders.settings
+        .map { it.medicationEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), reminders.settings.value.medicationEnabled)
+
+    fun setReminder(on: Boolean) = reminders.updateSettings { it.copy(medicationEnabled = on) }
 
     private val today: LocalDate = LocalDate.now(clock)
     private val messageChannel = Channel<Int>(Channel.BUFFERED)

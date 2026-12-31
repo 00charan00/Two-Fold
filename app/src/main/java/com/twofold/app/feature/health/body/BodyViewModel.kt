@@ -3,6 +3,7 @@ package com.twofold.app.feature.health.body
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.twofold.app.R
+import com.twofold.app.data.notifications.HealthReminderStore
 import com.twofold.app.domain.health.Bmi
 import com.twofold.app.domain.health.WeightSummary
 import com.twofold.app.domain.model.BmiProfile
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -86,8 +88,16 @@ class BodyViewModel @Inject constructor(
     private val repository: HealthRepository,
     session: SessionRepository,
     dates: ImportantDateRepository,
+    private val reminders: HealthReminderStore,
     clock: Clock,
 ) : ViewModel() {
+
+    /** This phone's switch for the weigh-in reminder. */
+    val reminderOn: StateFlow<Boolean> = reminders.settings
+        .map { it.weightEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), reminders.settings.value.weightEnabled)
+
+    fun setReminder(on: Boolean) = reminders.updateSettings { it.copy(weightEnabled = on) }
 
     private val today: LocalDate = LocalDate.now(clock)
     private val messageChannel = Channel<Int>(Channel.BUFFERED)

@@ -33,6 +33,7 @@ class AlarmRepairWorker(context: Context, params: WorkerParameters) : CoroutineW
         fun officeScheduler(): OfficeAlarmScheduler
         fun renewalScheduler(): RenewalAlarmScheduler
         fun dateScheduler(): DateAlarmScheduler
+        fun healthScheduler(): HealthAlarmScheduler
     }
 
     override suspend fun doWork(): Result {
@@ -43,6 +44,7 @@ class AlarmRepairWorker(context: Context, params: WorkerParameters) : CoroutineW
         failed = !attempt("office") { deps.officeScheduler().sync() } || failed
         failed = !attempt("renewals") { deps.renewalScheduler().sync() } || failed
         failed = !attempt("special days") { deps.dateScheduler().sync() } || failed
+        failed = !attempt("health") { deps.healthScheduler().sync() } || failed
         return if (failed) Result.retry() else Result.success()
     }
 

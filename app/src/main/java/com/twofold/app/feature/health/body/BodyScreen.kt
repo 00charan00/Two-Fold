@@ -49,6 +49,7 @@ import com.twofold.app.domain.health.AsianBmiRange
 import com.twofold.app.domain.health.BmiAgeNote
 import com.twofold.app.domain.health.BmiCategory
 import com.twofold.app.domain.model.WeightEntry
+import com.twofold.app.feature.health.ReminderSwitchRow
 import com.twofold.app.feature.trips.TripDatePickerDialog
 import com.twofold.app.ui.components.ClickableField
 import com.twofold.app.ui.components.SegmentLabel
@@ -87,6 +88,7 @@ internal fun oneDecimal(value: Double, locale: Locale): String = String.format(l
 fun BodyScreen(viewModel: BodyViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val dialogError by viewModel.dialogError.collectAsStateWithLifecycle()
+    val reminderOn by viewModel.reminderOn.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
@@ -145,6 +147,14 @@ fun BodyScreen(viewModel: BodyViewModel = hiltViewModel()) {
                                 Text(stringResource(R.string.body_btn_set_height))
                             }
                         }
+                    }
+                    item(key = "remind") {
+                        ReminderSwitchRow(
+                            title = stringResource(R.string.body_remind_switch),
+                            hint = stringResource(R.string.body_remind_hint),
+                            checked = reminderOn,
+                            onChange = viewModel::setReminder,
+                        )
                     }
                 } else {
                     item(key = "viewonly") {

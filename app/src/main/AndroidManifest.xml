@@ -51,6 +51,10 @@
             android:name=".data.notifications.DateAlarmReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".data.notifications.HealthAlarmReceiver"
+            android:exported="false" />
+
         <!-- Receives system broadcasts only; it ignores all other actions and reads nothing from the intent. -->
         <receiver
             android:name=".data.notifications.RescheduleReceiver"

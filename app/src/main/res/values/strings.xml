@@ -1422,4 +1422,17 @@
     <string name="meds_delete_body">Its taken log is deleted too, for both of you. This cannot be undone.</string>
     <string name="meds_snack_saved">Medication saved.</string>
     <string name="meds_snack_deleted">Medication deleted.</string>
+    <string name="meds_remind_switch">Remind me when a dose is due</string>
+    <string name="meds_remind_hint">Only on this phone, and only for your own medication.</string>
+    <string name="body_remind_switch">Remind me to weigh in</string>
+    <string name="body_remind_hint">A month after your last weight, then weekly until you log one. Only on this phone.</string>
+
+    <!-- Health reminders (notifications) -->
+    <string name="notif_channel_health">Health reminders</string>
+    <string name="notif_channel_health_description">Medication doses and monthly weigh-ins. Only your own.</string>
+    <string name="health_notif_dose_title">Time for %1$s</string>
+    <string name="health_notif_dose_body">Planned for %1$s. Open Health, then Meds, to record it.</string>
+    <string name="health_notif_dose_body_dosage">%1$s, planned for %2$s. Open Health, then Meds, to record it.</string>
+    <string name="health_notif_weigh_title">Time to weigh in</string>
+    <string name="health_notif_weigh_body">It has been a month since your last weight. Add today’s in Health, then Body.</string>
 </resources>

@@ -3,7 +3,7 @@
 Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
 Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
 
-**Progress: 48% (steps 0-5 done; next is step 6; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
+**Progress: 58% (steps 0-6 done; next is step 7; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
 
 ## Ground rules
 
@@ -158,6 +158,14 @@ Bottom bar is now **Home, Planner, Explore, Health, More** (`navigation/TopLevel
 **Safe days:** OFF by default, hers only, switched on per account on this phone (`SharedPrefsCycleDisplaySettings`, device-local, not synced, not in the backup). Switching on first shows a confirmation ("Pregnancy is still possible on any day. They are not contraception and give no protection from STIs."). The disclaimer "Estimate only. Not contraception. No protection from STIs." is always on the card. With too little history it shows the reason ("Log at least 3 full cycles to see these estimates.") instead of dots; a late period shows a note that a pregnancy test may help. `SafeDayWordingTest` reads `strings.xml` and fails if the disclaimer changes or a diagnosis or guarantee word appears. No rules change.
 
 **Seen (2026-12-31, Sharu's phone):** month grid, today ring, day dialog (flow chips + "Not a period day"; estimated days explain themselves), next-period card with a single date, ovulation and phase bars, safe-days switch, confirmation dialog, the "log at least 3 cycles" reason, and screen-reader descriptions. Found and fixed: grey bars on out-of-month days (transparent colour dimmed to black), and "28 Jan to 28 Jan" for a one-day period. NOT seen: the safe-day dots with a real 3-cycle history (only unit-tested), 200% text size on this screen, a boy being refused (no button exists for him).
+
+## Step 6 notes (weight, height, BMI, medication)
+
+**What it is:** the Health tab now has the same switch for both partners: the girl gets **Period | Calendar | Body | Meds**, the boy gets **Her cycle | Body | Meds** (`feature/health/HealthScreen.kt`, a generic `Sections` switch). **Body** (`feature/health/body/`): each person logs weight (date + kg, edit, delete) and height (counts from a date; earlier weights keep the height they were measured with, same day replaces); the summary shows latest weight, BMI (one decimal), the WHO international category, the Asian-adult action point **separately**, change since about a month ago and since the first entry, and when the next weigh-in is due; BMI words follow `Bmi.result` (no birthday = flagged as a guess, under 20 = number only). A **Mine | <partner>'s** switch lets each see the other's records **view-only** (no buttons; the rules refuse writes anyway). **Meds** (`feature/health/meds/`): add / edit / delete a medication (name, dose, time, every day / every week / just once, first and last day, notes); each medication due today has **Taken | Skipped** chips (tap the chosen one again to clear), stored through `HealthRepository.setTaken`; the partner sees "Today: taken at 19:42 / skipped / not recorded yet". Birthday for BMI comes from the shared `birthday_<uid>` special day.
+
+**Reminders (owner's phone only):** `domain/HealthReminders.kt` (`HealthReminderPlanner`, pure, 10 tests) + `data/notifications/HealthNotifications.kt` (store, notifier, ONE self-chaining alarm with request code 7004, receiver in the manifest, coordinator started in `TwoFoldApplication`, channel `health`, also rebuilt by `RescheduleReceiver` and `AlarmRepairWorker`). A dose rings at its time on its due days, once, only if that day's answer is not recorded, up to 3 h late; a weigh-in rings at 09:00 a month after the last weight, then weekly until one is logged; nobody who never logged a weight is nagged. The scheduler reads only the signed-in person's own records (`ActiveSpaceStore.current().uid`), so the partner's phone never rings for them. Notifications use private lock-screen visibility. Two per-phone switches (`HealthReminderStore`, SharedPreferences, default on) are on the Body and Meds screens.
+
+**Not done on purpose:** deleting a height (the repository interface has no id for it; adding the same day corrects it), graphs (step 7), an "I took it" button inside the notification, a reminder to the partner. No rules change.
 
 ## What each step involves
 

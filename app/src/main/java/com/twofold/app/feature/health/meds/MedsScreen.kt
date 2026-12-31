@@ -54,6 +54,7 @@ import com.twofold.app.domain.model.HealthValidation
 import com.twofold.app.domain.model.MedicationRepeat
 import com.twofold.app.domain.model.MedicationStatus
 import com.twofold.app.domain.repository.MedicationDraft
+import com.twofold.app.feature.health.ReminderSwitchRow
 import com.twofold.app.feature.trips.TimePickerDialog
 import com.twofold.app.feature.trips.TripDatePickerDialog
 import com.twofold.app.ui.components.ClickableField
@@ -76,6 +77,7 @@ internal fun MedicationRepeat.labelRes(): Int = when (this) {
 fun MedsScreen(viewModel: MedsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val dialogError by viewModel.dialogError.collectAsStateWithLifecycle()
+    val reminderOn by viewModel.reminderOn.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
@@ -127,6 +129,14 @@ fun MedsScreen(viewModel: MedsViewModel = hiltViewModel()) {
                         Button(onClick = { dialog = NEW }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.meds_btn_add))
                         }
+                    }
+                    item(key = "remind") {
+                        ReminderSwitchRow(
+                            title = stringResource(R.string.meds_remind_switch),
+                            hint = stringResource(R.string.meds_remind_hint),
+                            checked = reminderOn,
+                            onChange = viewModel::setReminder,
+                        )
                     }
                 } else {
                     item(key = "viewonly") {

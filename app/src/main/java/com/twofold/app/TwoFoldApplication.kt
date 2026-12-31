@@ -28,6 +28,9 @@ class TwoFoldApplication : Application() {
     lateinit var dateNotifications: com.twofold.app.data.notifications.DateNotificationCoordinator
 
     @Inject
+    lateinit var healthNotifications: com.twofold.app.data.notifications.HealthNotificationCoordinator
+
+    @Inject
     lateinit var aboutYouApplier: com.twofold.app.data.couple.AboutYouApplier
 
     override fun onCreate() {
@@ -38,6 +41,7 @@ class TwoFoldApplication : Application() {
         officeNotifications.start()
         renewalNotifications.start()
         dateNotifications.start()
+        healthNotifications.start()
         aboutYouApplier.start()
         com.twofold.app.data.notifications.AlarmRepairWorker.schedule(this)
     }
