@@ -32,6 +32,8 @@ sealed class BackupException(message: String) : Exception(message) {
     class Malformed(val detail: String) : BackupException("The backup is damaged: $detail")
     class WrongSpace : BackupException("The backup belongs to a different couple space")
     class NoActiveSpace : BackupException("No active couple space")
+    class PasswordNeeded : BackupException("The backup is protected with a password")
+    class WrongPassword : BackupException("The password is wrong, or the file was changed")
 }
 
 /**
@@ -67,6 +69,7 @@ object BackupCodec {
             tables.put(name, array)
         }
         root.put("counts", counts)
+        root.put("checksum", BackupChecksum.of(file.tables))
         root.put("tables", tables)
         return root.toString(2)
     }
@@ -99,6 +102,11 @@ object BackupCodec {
                 val obj = array.optJSONObject(index) ?: throw BackupException.Malformed("record ${index + 1} of \"$name\" is not an object")
                 readRow(name, index, obj)
             }
+        }
+        // Files made before the checksum existed have none and are accepted as they are.
+        val expected = migrated.optString("checksum")
+        if (expected.isNotBlank() && expected != BackupChecksum.of(tables)) {
+            throw BackupException.Malformed("the checksum does not match, so the file was changed or damaged")
         }
         val by = migrated.optJSONObject("exportedBy")
         return BackupFile(

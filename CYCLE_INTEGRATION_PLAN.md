@@ -3,7 +3,7 @@
 Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
 Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
 
-**Progress: 83% (steps 0-10 done; next is step 11; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
+**Progress: 93% (steps 0-11 done; next is step 12; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
 
 ## Ground rules
 
@@ -182,6 +182,14 @@ His "Her cycle" section is now `CycleCalendarScreen(readOnly = true)`: the same 
 ## Step 10 notes (Home redesign)
 
 Home order now: Hero (greeting, names, date, together line, soft floating hearts) / Today strip (both people's office status; her cycle: period day or phase, next period estimate; a pulsing drop on a period day) / Finish-profile card / Love notes / delete requests / Coming up (next 14 days, merged: reminders incl. overdue, special days, trips, renewals, leave; pure `ComingUpLogic`) / This week (7 days: drop, O/H chips, dot for other things; reads `HomeCalendarViewModel`) / For you (own doses not yet answered today, weigh-in due; hidden when empty) / Quick add (Reminder, Place, Log period for her) / collapsible "Planner at a glance" (the old cards: calendar card, special days, reminders, trips, bucket, office, watchlist, subscriptions) / collapsible "Recently added". Both groups start folded and remember their state. New: `feature/home/HomeSections.kt`, `HomeTodayViewModel` (pure `buildHomeToday`), `domain/model/ComingUp.kt`, `ui/components/HomeMotion.kt` (`Entrance` stagger, `FloatingHearts`, `rememberPulse`; all skipped when system animations are off, same check as `CelebrationOverlay`). Differences from the approved layout: the love note and the cycle are NOT side by side (the love-note card has buttons and a long note, so it stayed full width; the cycle sits in the Today strip), and the love-note heart beat was not added (the existing heart shower stays). Tests: `ComingUpLogicTest` (5), `BuildHomeTodayTest` (3). Not seen: a boy's "For you", the Place and Log-period quick buttons (the Reminder one opens the new-reminder form), 200% text, animations switched off. No rules change.
+
+## Step 11 notes (backup and restore)
+
+The health tables were already in the backup since step 2. Added now (all in `BACKUP_FORMAT.md`): a SHA-256 `checksum` of the records in every file (`BackupChecksum`, files without one still open); optional password protection, AES-256-GCM with a PBKDF2-SHA-256 key (`BackupCrypto`, `data/backup/BackupSecurity.kt`), asked when saving ("Save with password" / "Save without a password") and when opening a protected file (wrong password said plainly); automatic backups (`data/backup/AutoBackup.kt`: `AutoBackupStore` per phone, `SecretBox` keeps the auto-backup password encrypted with an Android Keystore key, `AutoBackupRunner` writes `twofold-auto-YYYY-MM-DD[-encrypted].json` through `DocumentsContract` into the folder the person picked, never overwrites, keeps the newest 7 of its own files only, `AutoBackupWorker` daily or weekly via WorkManager, applied at start in `TwoFoldApplication`), and an "Automatic backup" card on More (`feature/more/AutoBackupSection.kt`, `PasswordDialog.kt`). A lost Keystore password makes the job stop with a message instead of writing an unprotected file. The planned documentfile dependency was NOT needed (plain `DocumentsContract`), so no new library. Tests: `BackupSecurityTest` (9).
+
+Fixed on the way (seen live): `RootViewModel` shared the session with `WhileSubscribed(5_000)`, so coming back from any other screen (a file picker) after 5 s restarted the session at Loading, rebuilt the app shell, dropped the person on Home and lost the picker result. It is now `Eagerly`. Also: Home "Today" and the week strip now move on at midnight (minute ticker), "1 days" in the together line is now proper singular/plural, and the restore preview shows the local day a backup was made.
+
+Not seen: saving a manual backup with a password through the save picker (same code path as the automatic one, which was seen), the weekly setting firing, pruning after 7 files (unit-tested), a restore that actually adds records from an encrypted file. No rules change.
 
 ## What each step involves
 

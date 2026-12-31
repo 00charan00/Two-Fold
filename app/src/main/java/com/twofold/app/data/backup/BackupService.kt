@@ -95,24 +95,36 @@ class BackupService @Inject constructor(
     private val clock: Clock,
 ) {
 
-    suspend fun export(uri: Uri): Result<ExportSummary> = withContext(Dispatchers.IO) {
+    /** The file's bytes (plain JSON, or encrypted when [password] is not empty) and how many records are in it. */
+    suspend fun exportBytes(password: CharArray?, space: ActiveSpace? = holder.space.value): Result<Pair<ByteArray, Int>> =
+        withContext(Dispatchers.IO) {
+            try {
+                val active = space ?: return@withContext Result.failure(BackupException.NoActiveSpace())
+                val tables = LinkedHashMap<String, List<BackupRow>>()
+                for (table in BackupTables.all) tables[table.name] = readRows(table, active)
+                val file = BackupFile(
+                    schemaVersion = BackupCodec.CURRENT_VERSION,
+                    createdAt = clock.instant().toString(),
+                    appVersion = appVersion(),
+                    coupleId = active.coupleId,
+                    exportedByUid = active.uid,
+                    exportedByName = directory.names.value[active.uid].orEmpty(),
+                    tables = tables,
+                )
+                val plain = BackupCodec.encode(file)
+                val text = if (password != null && password.isNotEmpty()) BackupCrypto.encrypt(plain, password) else plain
+                Result.success(text.toByteArray(Charsets.UTF_8) to tables.values.sumOf { it.size })
+            } catch (e: java.security.GeneralSecurityException) {
+                Result.failure(IOException("Could not encrypt the backup", e))
+            }
+        }
+
+    suspend fun export(uri: Uri, password: CharArray? = null): Result<ExportSummary> = withContext(Dispatchers.IO) {
         try {
-            val space = holder.space.value ?: return@withContext Result.failure(BackupException.NoActiveSpace())
-            val tables = LinkedHashMap<String, List<BackupRow>>()
-            for (table in BackupTables.all) tables[table.name] = readRows(table, space)
-            val file = BackupFile(
-                schemaVersion = BackupCodec.CURRENT_VERSION,
-                createdAt = clock.instant().toString(),
-                appVersion = appVersion(),
-                coupleId = space.coupleId,
-                exportedByUid = space.uid,
-                exportedByName = directory.names.value[space.uid].orEmpty(),
-                tables = tables,
-            )
-            val text = BackupCodec.encode(file)
+            val (bytes, records) = exportBytes(password).getOrElse { return@withContext Result.failure(it) }
             val stream = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open the file")
-            stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-            Result.success(ExportSummary(tables.values.sumOf { it.size }))
+            stream.use { it.write(bytes) }
+            Result.success(ExportSummary(records))
         } catch (e: IOException) {
             Result.failure(e)
         } catch (e: SecurityException) {
@@ -121,12 +133,21 @@ class BackupService @Inject constructor(
     }
 
     /** Reads and checks the chosen file and works out what a restore would do. Changes nothing. */
-    suspend fun inspect(uri: Uri): Result<RestorePlan> = withContext(Dispatchers.IO) {
+    suspend fun inspect(uri: Uri, password: CharArray? = null): Result<RestorePlan> = withContext(Dispatchers.IO) {
         try {
             val space = holder.space.value ?: return@withContext Result.failure(BackupException.NoActiveSpace())
             val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open the file")
             val bytes = stream.use { readLimited(it) } ?: return@withContext Result.failure(BackupException.TooLarge())
-            val file = BackupCodec.decode(String(bytes, Charsets.UTF_8)).getOrElse { return@withContext Result.failure(it) }
+            var text = String(bytes, Charsets.UTF_8)
+            if (BackupCrypto.isEncrypted(text)) {
+                if (password == null || password.isEmpty()) return@withContext Result.failure(BackupException.PasswordNeeded())
+                text = try {
+                    BackupCrypto.decrypt(text, password)
+                } catch (e: BackupException) {
+                    return@withContext Result.failure(e)
+                }
+            }
+            val file = BackupCodec.decode(text).getOrElse { return@withContext Result.failure(it) }
             if (file.coupleId != space.coupleId) return@withContext Result.failure(BackupException.WrongSpace())
             val members = directory.names.value.keys + space.uid
             val existing = BackupTables.all.associate { it.name to readIds(it, space) }

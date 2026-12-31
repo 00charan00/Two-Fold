@@ -90,8 +90,20 @@ fun countdownText(daysAway: Int): String = when (daysAway) {
 /** "2 years, 3 months and 5 days". */
 @Composable
 fun togetherText(t: TogetherFor): String = when {
-    t.years > 0 -> stringResource(R.string.dates_together_years, t.years, t.months, t.days)
-    t.months > 0 -> stringResource(R.string.dates_together_months, t.months, t.days)
+    t.years > 0 -> stringResource(
+        R.string.dates_together_join,
+        pluralStringResource(R.plurals.dates_part_years, t.years, t.years),
+        stringResource(
+            R.string.dates_together_join,
+            pluralStringResource(R.plurals.dates_part_months, t.months, t.months),
+            pluralStringResource(R.plurals.dates_part_days, t.days, t.days),
+        ),
+    )
+    t.months > 0 -> stringResource(
+        R.string.dates_together_join,
+        pluralStringResource(R.plurals.dates_part_months, t.months, t.months),
+        pluralStringResource(R.plurals.dates_part_days, t.days, t.days),
+    )
     else -> pluralStringResource(R.plurals.dates_together_days_only, t.days, t.days)
 }
 

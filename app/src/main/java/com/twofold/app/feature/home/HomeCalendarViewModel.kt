@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -123,7 +124,15 @@ class HomeCalendarViewModel @Inject constructor(
         CalendarPart3(periods, settings, gender?.let { it == com.twofold.app.domain.model.Gender.GIRL })
     }
 
-    private val selection = combine(month, selected, filter) { m, s, f -> Triple(m, s, f) }
+    /** Re-checked once a minute, so "today" (and the Home week strip that starts at it) moves on at midnight. */
+    private val dayTicker = kotlinx.coroutines.flow.flow {
+        while (true) {
+            emit(LocalDate.now(clock))
+            kotlinx.coroutines.delay(60_000)
+        }
+    }.distinctUntilChanged()
+
+    private val selection = combine(month, selected, filter, dayTicker) { m, s, f, _ -> Triple(m, s, f) }
 
     val state: StateFlow<HomeCalendarUiState> = combine(part1, part2, part3, holder.space, selection) { p1, p2, p3, space, sel ->
         val (shownMonth, day, activeFilter) = sel

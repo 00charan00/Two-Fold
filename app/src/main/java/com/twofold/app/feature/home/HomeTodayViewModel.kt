@@ -21,7 +21,10 @@ import com.twofold.app.feature.health.period.buildPeriodState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import java.time.Clock
 import java.time.LocalDate
@@ -93,12 +96,19 @@ class HomeTodayViewModel @Inject constructor(
     health: HealthRepository,
     clock: Clock,
 ) : ViewModel() {
-    private val today: LocalDate = LocalDate.now(clock)
+    /** Today's date, checked once a minute so the screen moves on at midnight without being reopened. */
+    private val todayFlow = flow {
+        while (true) {
+            emit(LocalDate.now(clock))
+            delay(60_000)
+        }
+    }.distinctUntilChanged()
 
     val state: StateFlow<HomeTodayState> = combine(
         session.session, periods.observePeriods(), periods.observeSettings(),
         combine(health.observeMedications(), health.observeMedicationLogs(), health.observeWeights()) { m, l, w -> Triple(m, l, w) },
-    ) { sessionState, periodList, settings, (meds, logs, weights) ->
+        todayFlow,
+    ) { sessionState, periodList, settings, (meds, logs, weights), today ->
         val me = when (sessionState) {
             is SessionState.Paired -> sessionState.me
             is SessionState.AwaitingPartner -> sessionState.me

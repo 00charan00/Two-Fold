@@ -26,7 +26,10 @@ class RootViewModel @Inject constructor(
 
     val state: StateFlow<SessionState> = retryTrigger
         .flatMapLatest { sessionRepository.session }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionState.Loading)
+        // Eagerly, not WhileSubscribed: with a timeout the session restarted at Loading whenever the app came back from
+        // another screen (a file picker, the camera) after a few seconds, which tore down the whole app shell, threw the
+        // person back to Home and lost the picker's result. The listeners live as long as this activity-scoped model.
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SessionState.Loading)
 
     /** Restarts the session listeners (used by the error screen). */
     fun retry() = retryTrigger.update { it + 1 }

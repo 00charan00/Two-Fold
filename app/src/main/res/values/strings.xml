@@ -771,7 +771,47 @@
     <!-- Backup and restore -->
     <string name="backup_title">Backup and restore</string>
     <string name="backup_intro">Save a copy of your shared data and your own private items to a file you choose. You can bring it back later, for example on a new phone.</string>
-    <string name="backup_privacy">The file is not encrypted. Anyone who gets it can read it, so keep it somewhere private. Notification switches are set on each phone and are not part of the backup.</string>
+    <string name="backup_privacy">Without a password the file is readable by anyone who gets it, so keep it somewhere private. It also holds the health records you can see (periods, weight, medication). Notification switches are set on each phone and are not part of the backup.</string>
+    <string name="backup_export_password_title">Protect this backup?</string>
+    <string name="backup_export_password_body">A password locks the file so only someone who knows it can open it. There is no way to get the password back, so if you forget it the file cannot be opened.</string>
+    <string name="backup_export_with_password">Save with password</string>
+    <string name="backup_export_without_password">Save without a password</string>
+    <string name="backup_open_password_title">This backup has a password</string>
+    <string name="backup_open_password_body">Type the password that was used when it was saved.</string>
+    <string name="backup_open_password_confirm">Open</string>
+    <string name="backup_password_label">Password</string>
+    <string name="backup_password_again">Password again</string>
+    <string name="backup_password_wrong">That is not the right password, or the file was changed.</string>
+    <string name="backup_password_short">Use at least %1$d characters.</string>
+    <string name="backup_password_mismatch">The two passwords are not the same.</string>
+    <string name="backup_err_password">The password is needed to open this backup.</string>
+
+    <!-- Automatic backup -->
+    <string name="autobackup_title">Automatic backup</string>
+    <string name="autobackup_intro">Pick a folder once. This phone then saves a backup there by itself, every day or every week, and keeps the newest 7.</string>
+    <string name="autobackup_switch">Back up automatically</string>
+    <string name="autobackup_folder">Folder: %1$s</string>
+    <string name="autobackup_no_folder">No folder chosen yet.</string>
+    <string name="autobackup_choose">Choose a folder</string>
+    <string name="autobackup_change">Change folder</string>
+    <string name="autobackup_daily">Every day</string>
+    <string name="autobackup_weekly">Every week</string>
+    <string name="autobackup_password_none">No password: the automatic files are readable by anyone who gets them.</string>
+    <string name="autobackup_password_set">Password set: the automatic files are encrypted.</string>
+    <string name="autobackup_password_add">Set a password</string>
+    <string name="autobackup_password_change">Change password</string>
+    <string name="autobackup_password_remove">Remove password</string>
+    <string name="autobackup_password_title">Password for automatic backups</string>
+    <string name="autobackup_password_body">It is kept on this phone only, locked with the phone’s secure storage. You need it to open the files, and it cannot be recovered.</string>
+    <string name="autobackup_password_save">Save password</string>
+    <string name="autobackup_now">Back up now</string>
+    <string name="autobackup_last">Last automatic backup: %1$s</string>
+    <string name="autobackup_note">Android decides the exact time, usually when the phone is idle. Old automatic files are replaced by new ones after 7; files you saved yourself are never touched. A folder that syncs to the cloud keeps a copy if you lose this phone, so set a password first.</string>
+    <string name="autobackup_err_no_folder">No folder is chosen. Choose one to start.</string>
+    <string name="autobackup_err_folder_gone">The last backup could not be saved because the folder is no longer available. Choose a folder again.</string>
+    <string name="autobackup_err_password_lost">The saved password can no longer be read on this phone, so no backup was made. Set the password again.</string>
+    <string name="autobackup_err_no_space">Sign in to your shared space to make a backup.</string>
+    <string name="autobackup_err_failed">The last backup did not work. It will try again.</string>
     <string name="backup_export">Save a backup</string>
     <string name="backup_restore">Restore from a backup</string>
     <string name="backup_working">Working…</string>
@@ -1081,8 +1121,20 @@
     <string name="dates_today">Today</string>
     <string name="dates_tomorrow">Tomorrow</string>
     <string name="dates_together_unset">Tap to set the day you got together, and watch the days add up.</string>
-    <string name="dates_together_years">%1$d years, %2$d months, %3$d days</string>
-    <string name="dates_together_months">%1$d months, %2$d days</string>
+    <!-- Joined as "3 years, 1 month, 2 days"; each part has its own singular and plural. -->
+    <string name="dates_together_join">%1$s, %2$s</string>
+    <plurals name="dates_part_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+    <plurals name="dates_part_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <plurals name="dates_part_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="dates_err_title_empty">Say what the day is.</string>
     <string name="dates_err_title_long">That name is too long (60 letters at most).</string>
     <string name="dates_err_together_future">The day you got together cannot be in the future.</string>

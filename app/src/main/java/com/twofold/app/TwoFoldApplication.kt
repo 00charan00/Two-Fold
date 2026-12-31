@@ -33,6 +33,9 @@ class TwoFoldApplication : Application() {
     @Inject
     lateinit var aboutYouApplier: com.twofold.app.data.couple.AboutYouApplier
 
+    @Inject
+    lateinit var autoBackupStore: com.twofold.app.data.backup.AutoBackupStore
+
     override fun onCreate() {
         super.onCreate()
         NotificationChannels.create(this)
@@ -44,5 +47,6 @@ class TwoFoldApplication : Application() {
         healthNotifications.start()
         aboutYouApplier.start()
         com.twofold.app.data.notifications.AlarmRepairWorker.schedule(this)
+        com.twofold.app.data.backup.AutoBackupWorker.apply(this, autoBackupStore.settings.value)
     }
 }

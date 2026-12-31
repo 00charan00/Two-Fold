@@ -20,6 +20,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -36,6 +39,7 @@ import java.time.LocalDate
 @Composable
 fun BackupSection(modifier: Modifier = Modifier, viewModel: BackupViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var askExportPassword by rememberSaveable { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) viewModel.export(uri)
@@ -57,7 +61,7 @@ fun BackupSection(modifier: Modifier = Modifier, viewModel: BackupViewModel = hi
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(
-                onClick = { exportLauncher.launch("twofold-backup-${LocalDate.now()}.json") },
+                onClick = { askExportPassword = true },
                 enabled = !state.busy,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.backup_export)) }
@@ -86,6 +90,39 @@ fun BackupSection(modifier: Modifier = Modifier, viewModel: BackupViewModel = hi
         }
     }
 
+    if (askExportPassword) {
+        PasswordDialog(
+            title = stringResource(R.string.backup_export_password_title),
+            message = stringResource(R.string.backup_export_password_body),
+            confirmLabel = stringResource(R.string.backup_export_with_password),
+            askTwice = true,
+            skipLabel = stringResource(R.string.backup_export_without_password),
+            onConfirm = { password ->
+                askExportPassword = false
+                viewModel.setExportPassword(password)
+                exportLauncher.launch("twofold-backup-${LocalDate.now()}-encrypted.json")
+            },
+            onSkip = {
+                askExportPassword = false
+                viewModel.setExportPassword(null)
+                exportLauncher.launch("twofold-backup-${LocalDate.now()}.json")
+            },
+            onCancel = { askExportPassword = false },
+        )
+    }
+
+    state.askPasswordFor?.let { uri ->
+        PasswordDialog(
+            title = stringResource(R.string.backup_open_password_title),
+            message = stringResource(R.string.backup_open_password_body),
+            confirmLabel = stringResource(R.string.backup_open_password_confirm),
+            askTwice = false,
+            wrong = state.passwordWasWrong,
+            onConfirm = { password -> viewModel.inspect(uri, password) },
+            onCancel = viewModel::cancelPassword,
+        )
+    }
+
     state.plan?.let { plan ->
         PlanDialog(plan = plan, onConfirm = viewModel::confirmRestore, onCancel = viewModel::cancelRestore)
     }
@@ -110,7 +147,7 @@ private fun PlanDialog(plan: RestorePlan, onConfirm: () -> Unit, onCancel: () ->
                 Text(
                     stringResource(
                         R.string.backup_plan_from,
-                        plan.file.createdAt.take(DATE_LENGTH),
+                        localDay(plan.file.createdAt),
                         plan.file.exportedByName.ifBlank { stringResource(R.string.budget_partner_fallback) },
                     ),
                 )
@@ -162,6 +199,13 @@ private fun PlanDialog(plan: RestorePlan, onConfirm: () -> Unit, onCancel: () ->
 }
 
 private const val DATE_LENGTH = 10
+
+/** The day the backup was made, in this phone's time zone (the file stores a UTC moment). */
+private fun localDay(createdAt: String): String = try {
+    java.time.Instant.parse(createdAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
+} catch (e: java.time.format.DateTimeParseException) {
+    createdAt.take(DATE_LENGTH)
+}
 private const val MAX_SHOWN_PROBLEMS = 5
 
 @StringRes
