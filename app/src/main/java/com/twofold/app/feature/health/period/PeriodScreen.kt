@@ -13,7 +13,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -67,6 +74,7 @@ fun PeriodScreen(viewModel: PeriodViewModel = hiltViewModel()) {
 
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0), // the app shell already applies the system-bar insets
@@ -122,7 +130,11 @@ fun PeriodScreen(viewModel: PeriodViewModel = hiltViewModel()) {
                 }
             }
             items(state.periods, key = { it.id }) { period ->
-                HistoryItem(period, state.today, format, onClick = { editingId = period.id })
+                HistoryItem(
+                    period, state.today, format,
+                    onClick = { editingId = period.id },
+                    onDelete = { deletingId = period.id },
+                )
             }
             item(key = "add") {
                 OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
@@ -130,6 +142,29 @@ fun PeriodScreen(viewModel: PeriodViewModel = hiltViewModel()) {
                 }
             }
         }
+    }
+
+    val deleting = state.periods.firstOrNull { it.id == deletingId }
+    if (deleting != null) {
+        AlertDialog(
+            onDismissRequest = { deletingId = null },
+            title = { Text(stringResource(R.string.period_delete_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.period_delete_named,
+                        LocalDate.parse(deleting.start).format(format),
+                        deleting.end?.let { LocalDate.parse(it).format(format) } ?: stringResource(R.string.period_still_going),
+                    ),
+                )
+            },
+            confirmButton = {
+                Button(onClick = { viewModel.delete(deleting.id, onDeleted = { deletingId = null }) }) {
+                    Text(stringResource(R.string.period_delete))
+                }
+            },
+            dismissButton = { TextButton(onClick = { deletingId = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
     }
 
     val editing = state.periods.firstOrNull { it.id == editingId }
@@ -200,27 +235,41 @@ private fun TodayFlowCard(selected: DailyFlow?, onPick: (DailyFlow) -> Unit) {
 }
 
 @Composable
-private fun HistoryItem(period: PeriodRecord, today: LocalDate, format: java.time.format.DateTimeFormatter, onClick: () -> Unit) {
+@OptIn(ExperimentalLayoutApi::class)
+private fun HistoryItem(
+    period: PeriodRecord,
+    today: LocalDate,
+    format: java.time.format.DateTimeFormatter,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val start = LocalDate.parse(period.start)
     val end = period.end?.let { LocalDate.parse(it) }
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = if (end == null) {
-                    stringResource(R.string.period_item_open, start.format(format))
-                } else {
-                    stringResource(R.string.period_item_range, start.format(format), end.format(format))
-                },
-                style = MaterialTheme.typography.titleSmall,
-            )
+        Column(modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (end == null) {
+                        stringResource(R.string.period_item_open, start.format(format))
+                    } else {
+                        stringResource(R.string.period_item_range, start.format(format), end.format(format))
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f).padding(top = 8.dp),
+                )
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.period_delete), tint = MaterialTheme.colorScheme.error)
+                }
+            }
             if (end != null) {
                 val days = (ChronoUnit.DAYS.between(start, end) + 1).toInt()
                 Text(pluralStringResource(R.plurals.period_days_count, days, days), style = MaterialTheme.typography.bodySmall)
             }
-            // One row per day: "Day 1" and the flow as drops. A period still going lists the days up to today.
+            // A week-style strip: one calendar cell per day with the flow as drops. It wraps after seven or so days.
+            // A period still going lists the days up to today.
             val last = end ?: minOf(today, start.plusDays(OPEN_PERIOD_DAYS_SHOWN - 1L))
             if (period.dailyFlow.isEmpty()) {
                 Text(
@@ -229,13 +278,15 @@ private fun HistoryItem(period: PeriodRecord, today: LocalDate, format: java.tim
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                Column(modifier = Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(
+                    modifier = Modifier.padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     var day = start
-                    var number = 1
                     while (!day.isAfter(last)) {
-                        DayFlowRow(number, PeriodDays.flowOn(period, day))
+                        DayFlowCell(day, PeriodDays.flowOn(period, day))
                         day = day.plusDays(1)
-                        number++
                     }
                 }
             }

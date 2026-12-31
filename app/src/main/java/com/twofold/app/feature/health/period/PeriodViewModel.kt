@@ -139,8 +139,15 @@ class PeriodViewModel @Inject constructor(
     fun delete(id: String, onDeleted: () -> Unit) {
         viewModelScope.launch {
             repository.delete(id)
-                .onSuccess { onDeleted() }
-                .onFailure { _dialogError.value = it.healthMessageRes() }
+                .onSuccess {
+                    messageChannel.send(R.string.period_snack_deleted)
+                    onDeleted()
+                }
+                .onFailure {
+                    // Shown in the open edit dialog if there is one, and always as a message (the history card has no dialog).
+                    _dialogError.value = it.healthMessageRes()
+                    messageChannel.send(it.healthMessageRes())
+                }
         }
     }
 }

@@ -1303,8 +1303,10 @@
     <string name="period_flow_medium">Medium</string>
     <string name="period_flow_heavy">Heavy</string>
     <string name="period_flow_not_recorded">Not recorded</string>
-    <string name="period_day_label">Day %1$d</string>
-    <string name="period_day_desc">Day %1$d, %2$s</string>
+    <string name="period_day_desc">%1$s, %2$s</string>
+    <string name="period_flow_none_short">none</string>
+    <string name="period_delete_named">Delete the period from %1$s to %2$s? It is removed for both of you and cannot be brought back (except from a backup).</string>
+    <string name="period_snack_deleted">Period deleted.</string>
     <string name="period_history_no_flow">No flow recorded for this period. Tap to add it day by day.</string>
     <string name="period_stale_open">A period that started on %1$s is still open. Open it in History to set its last day.</string>
     <string name="period_history">History</string>
