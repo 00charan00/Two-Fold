@@ -3,7 +3,7 @@
 Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
 Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
 
-**Progress: 93% (steps 0-11 done; next is step 12; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
+**Progress: 96% (steps 0-12 done; next is step 13; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
 
 ## Ground rules
 
@@ -190,6 +190,10 @@ The health tables were already in the backup since step 2. Added now (all in `BA
 Fixed on the way (seen live): `RootViewModel` shared the session with `WhileSubscribed(5_000)`, so coming back from any other screen (a file picker) after 5 s restarted the session at Loading, rebuilt the app shell, dropped the person on Home and lost the picker result. It is now `Eagerly`. Also: Home "Today" and the week strip now move on at midnight (minute ticker), "1 days" in the together line is now proper singular/plural, and the restore preview shows the local day a backup was made.
 
 Not seen: saving a manual backup with a password through the save picker (same code path as the automatic one, which was seen), the weekly setting firing, pruning after 7 files (unit-tested), a restore that actually adds records from an encrypted file. No rules change.
+
+## Step 12 notes (app lock)
+
+The user chose: the phone's own PIN or fingerprint, for the whole app. Built as a per-phone switch on More (off by default) using `BiometricPrompt` with `BIOMETRIC_STRONG or DEVICE_CREDENTIAL`, so no separate app PIN exists. `androidx.biometric:biometric:1.4.0` was added (the first new library of the whole integration) and `MainActivity` is now a `FragmentActivity`. Locks at cold start and after more than 60 s away (`LockPolicy`, grace 60 s); a cover (`AppLockGate`) hides the app, keeps its place underneath, swallows touches and is skipped by screen readers; the prompt reappears when the app is brought back while locked, but not right after the person pressed Cancel (an "Unlock" button asks again). Needs the screen lock to turn on or off; if the phone's lock is removed the app lock switches itself off. `FLAG_SECURE` while on (no screenshots, blank recents). Details in `SECURITY.md` "App lock". Not done on purpose: a separate app PIN, locking only parts of the app, protecting the local database file. Not seen: a real fingerprint (the emulators only have a PIN), a lock after the grace time with the final build, 200% text on the lock screen, turning the lock off.
 
 ## What each step involves
 

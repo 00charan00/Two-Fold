@@ -786,6 +786,21 @@
     <string name="backup_password_mismatch">The two passwords are not the same.</string>
     <string name="backup_err_password">The password is needed to open this backup.</string>
 
+    <!-- App lock -->
+    <string name="applock_title">App lock</string>
+    <string name="applock_intro">Ask for this phone’s PIN, pattern or fingerprint before Two Fold opens.</string>
+    <string name="applock_switch">Lock the app</string>
+    <string name="applock_note">It uses the lock you already have on this phone, so there is no extra code to remember. It only affects this phone. While it is on, screenshots are blocked and the app is hidden in the recent-apps list. Reminders still ring.</string>
+    <string name="applock_no_screen_lock">This phone has no screen lock yet. Set a PIN, pattern or fingerprint in the phone’s Settings first, then come back.</string>
+    <string name="applock_confirm_on">Turn on the app lock</string>
+    <string name="applock_confirm_off">Turn off the app lock</string>
+    <string name="lock_title">Two Fold is locked</string>
+    <string name="lock_body">Use your phone’s PIN, pattern or fingerprint to open it.</string>
+    <string name="lock_failed">That did not work. Try again.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt_title">Unlock Two Fold</string>
+    <string name="lock_prompt_subtitle">Use your phone’s PIN, pattern or fingerprint</string>
+
     <!-- Automatic backup -->
     <string name="autobackup_title">Automatic backup</string>
     <string name="autobackup_intro">Pick a folder once. This phone then saves a backup there by itself, every day or every week, and keeps the newest 7.</string>

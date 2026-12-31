@@ -74,6 +74,7 @@ dependencies {
 
     // Background work
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.biometric)
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)

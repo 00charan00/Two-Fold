@@ -6,7 +6,7 @@ package com.twofold.app.security
  * Leaving the app for a moment (a file picker, the share sheet, a quick app switch) must not force a re-unlock and
  * lose the user's place, but the app must still lock when it was away for a while or the screen was turned off.
  *
- * Ported from Floralis. Nothing is locked yet: what to lock is decided in the last step of the cycle integration.
+ * Ported from Floralis. Used by [AppLock], which locks the whole app behind the phone's own screen lock.
  */
 class LockPolicy(private val graceMs: Long = DEFAULT_GRACE_MS, private val externalFlowMs: Long = EXTERNAL_FLOW_MS) {
     companion object {

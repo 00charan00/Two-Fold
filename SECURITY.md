@@ -110,6 +110,27 @@ lists, length limits, `releaseYear` null or 1888-2100, `rating` an integer 0-5 a
 date-only text that is only allowed while the status is `watched`). Covered by `rules-tests/tests/watch.test.js`. No
 posters, no movie database and no network calls: everything is typed in by the couple.
 
+## App lock (this phone only)
+
+More > App lock puts the whole app behind the phone's own screen lock (fingerprint or face when set up, otherwise the PIN, pattern
+or password) through the system `BiometricPrompt` with `BIOMETRIC_STRONG or DEVICE_CREDENTIAL`. There is no separate app PIN, so
+there is nothing extra to forget and nothing for the app to store. Code: `security/AppLock.kt` (state, per phone, in
+SharedPreferences `app_lock`), `security/AppLockGate.kt` (the full-screen cover), `security/DeviceAuth.kt` (the prompt),
+`security/LockPolicy.kt` (when to lock again), `feature/more/AppLockSection.kt` (the switch).
+
+- Off by default. It is a per-phone choice and is never synced to the partner.
+- Turning it on or off needs the phone's screen lock first, so someone holding an unlocked phone cannot change it. It cannot be
+  turned on at all if the phone has no screen lock; if the screen lock is removed later, the app lock switches itself off instead
+  of locking the owner out.
+- The app is locked at every cold start and when it returns after more than 60 seconds away (a quick look at another app or a
+  short file-picker visit does not lock). While locked, a cover hides everything, swallows touches and hides the content from
+  screen readers; the app underneath keeps its place, so unlocking returns to the same screen.
+- While the lock is on the window is `FLAG_SECURE`: no screenshots and a blank picture in the recent-apps list.
+- It does not stop reminders from ringing (a notification shows its title; the lock-screen visibility of health reminders is
+  already private) and it does not encrypt the local database: it protects against someone picking up an unlocked phone, not
+  against someone with the phone's files. Firestore security rules stay the real protection for the data on the server.
+- A file-picker visit longer than the grace time locks the app on return; the person unlocks and the picked file is still handled.
+
 ## Android components and permissions
 
 - Permissions requested: `ACCESS_NETWORK_STATE` (online/offline indicator), `POST_NOTIFICATIONS` (reminders),
