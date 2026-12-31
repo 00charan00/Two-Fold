@@ -32,11 +32,11 @@ checks are proven on two emulators.
 | 18 | **R2 warm words and delight:** loving wording and empty states, celebration moments (confetti, "Well done, together!"), soft animations, gentle haptic taps | 2% | Done (build, lint, unit tests pass; NOT yet seen on a device) |
 | 19 | **R3 Together since + Important dates:** anniversary counter on Home; anniversaries, birthdays, custom dates with countdowns on Home and calendar, local reminder | 3% | Done (build, lint, 651 unit tests, 291 rules tests pass; Room v16; NOT yet seen on a device; rules published) |
 | 20 | **R4 love notes:** a short private note to the partner shown as a card on their Home | 1% | Done (build, lint, 654 unit tests, 300 rules tests pass; Room v17; NOT yet seen on a device; **user must publish rules**) |
-| | **Done so far** | **83%** | |
-| 21 | **Older live checks** on both emulators: Travel itinerary end time/reorder + template editing; Office filters, casual/custom leave, notifications, partner alerts; Places ratings/favourites/filters; Watchlist sorts, genre/language filters, search; Reminders + Bucket two-phone; Subscriptions sync two-phone; Home + Backup two-phone; reboot / time-zone / offline; **also the new R2 celebration, R3 special days + reminders, R4 love notes (two-phone), install over v15** | 6% | **NEXT** |
+| | **Done so far** | **85%** (includes 2% of item 21) | |
+| 21 | **Older live checks** on both emulators: Travel itinerary end time/reorder + template editing; Office filters, casual/custom leave, notifications, partner alerts; Places ratings/favourites/filters; Watchlist sorts, genre/language filters, search; Reminders + Bucket two-phone; Subscriptions sync two-phone; Home + Backup two-phone; reboot / time-zone / offline; **also the new R2 celebration, R3 special days + reminders, R4 love notes (two-phone), install over v15** | 6% | **IN PROGRESS** (about a third done, counted as 2%): DONE = install over the old build on both phones, love notes, special days + reminder notification + approved delete, celebration on the bucket list, Reminders two-phone + Just me, offline then reconnect (2 small bugs found and fixed). TO DO = Travel, Office, Places, Watchlist, Subscriptions two-phone, Home + Backup, reboot / time-zone |
 | 22 | **Group C final polish:** WorkManager + DataStore, pagination, ViewModel/UI/Room tests, dark theme + accessibility pass, themed icon, README/ARCHITECTURE refresh | 9% | To do |
 | 23 | **E5: Sync button** ("Sync now": retry pending writes, refresh listeners), then a last full check of everything | 2% | **Last, do not forget** |
-| | **Still to do** | **17%** | |
+| | **Still to do** | **15%** | |
 
 ## Order to follow
 
