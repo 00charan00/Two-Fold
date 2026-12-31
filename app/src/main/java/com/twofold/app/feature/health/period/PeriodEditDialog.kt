@@ -55,6 +55,9 @@ fun PeriodEditDialog(
         mutableStateOf(initial ?: PeriodRecord(id = UUID.randomUUID().toString(), start = today.minusDays(4).toString(), end = today.toString()))
     }
     var picking by remember { mutableStateOf<String?>(null) }
+    // While adding, the last day follows the first day until the person chooses the last day themselves. Without this,
+    // picking an old first day left the last day on today and saved one period that lasted months.
+    var endChosen by remember { mutableStateOf(initial != null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     val start = HealthValidation.date(draft.start) ?: today
@@ -131,8 +134,11 @@ fun PeriodEditDialog(
         PICK_START -> TripDatePickerDialog(
             initial = start,
             onPick = { picked ->
-                // Moving the first day past the last drags the last day along.
-                val newEnd = end?.let { if (it.isBefore(picked)) picked else it }
+                // Moving the first day past the last drags the last day along. A new period whose last day was never chosen
+                // gets a usual length (5 days, never later than today).
+                val newEnd = end?.let {
+                    if (!endChosen) minOf(today, picked.plusDays(NEW_PERIOD_DAYS - 1L)) else if (it.isBefore(picked)) picked else it
+                }
                 draft = PeriodDays.pruned(draft.copy(start = picked.toString(), end = newEnd?.toString()))
                 picking = null
             },
@@ -141,6 +147,7 @@ fun PeriodEditDialog(
         PICK_END -> TripDatePickerDialog(
             initial = end ?: start,
             onPick = { picked ->
+                endChosen = true
                 draft = PeriodDays.pruned(draft.copy(end = picked.toString()))
                 picking = null
             },
@@ -160,6 +167,9 @@ fun PeriodEditDialog(
         )
     }
 }
+
+/** How long a newly added past period is assumed to be until the person picks its last day. */
+private const val NEW_PERIOD_DAYS = 5
 
 private const val PICK_START = "start"
 private const val PICK_END = "end"
