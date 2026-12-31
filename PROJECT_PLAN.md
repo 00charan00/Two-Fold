@@ -46,17 +46,17 @@ checks are proven on two emulators.
 | 30 | **Step 6: weight, BMI, height, medication** for both, reminders, taken log | 10 | **Done** (923 unit tests, lint 0 errors; seen on both emulators: height, weight, BMI, her records on his phone view-only, medication + taken log on both, dose alarm armed only on the owner's phone; no rules change) |
 | 31 | **Step 7: insights and yearly report** (cycle trends, both see) | 5 | **Done** (926 unit tests; seen on both emulators: Stats tab with trends, ranges, charts, yearly report; same numbers on his phone; no rules change) |
 | 32 | **Step 8: combined calendar** (period drops + office status per person) | 7 | **Done** (929 unit tests; seen on both emulators: drop on period days, O/H/Off chips per person, filters, day list, colours swap on his phone; no rules change) |
-| 33 | **Step 9: his view-only view** of her cycle | 4 | To do |
+| 33 | **Step 9: his view-only view** of her cycle | 4 | **Done** (929 unit tests; seen on his emulator: calendar, expected next period, phase today, day dialog with no editing, no safe-days card; no rules change) |
 | 34 | **Step 10: Home redesign and animations** | 9 | To do (a quick look) |
 | 35 | **Step 11: app-wide backup and restore** (automatic + manual, optional encryption) | 10 | To do (pick a folder once) |
 | 36 | **Step 12: PIN and biometric lock** (I ask what to lock first) | 3 | To do |
 | 37 | **Step 13: docs, "Sync now" button, final two-emulator check** (includes old item 21 leftovers and old item 23) | 4 | To do |
-| | **New Floralis plan (items 24-37) total** | **100 points** | **70 done, 30 to do** |
-| | **WHOLE PROJECT** | **198 points** | **167 done (84%), 31 to do (16%)** |
+| | **New Floralis plan (items 24-37) total** | **100 points** | **74 done, 26 to do** |
+| | **WHOLE PROJECT** | **198 points** | **171 done (86%), 27 to do (14%)** |
 
 ## The Floralis period/health integration is part of this plan
 
-Items 24-37 above are steps 0-13 of **`CYCLE_INTEGRATION_PLAN.md`**, which keeps the details (decisions, privacy table, what each step involves, step 0 notes). The weights are points, not percentages: the old plan is 98 points and the new one 100, so the whole project is 198 points. **Items 24 to 32 (steps 0-8) are done; the next is item 33 (step 9), his view of her cycle. All rules so far are published.** Update both files in the same commit as any change.
+Items 24-37 above are steps 0-13 of **`CYCLE_INTEGRATION_PLAN.md`**, which keeps the details (decisions, privacy table, what each step involves, step 0 notes). The weights are points, not percentages: the old plan is 98 points and the new one 100, so the whole project is 198 points. **Items 24 to 33 (steps 0-9) are done; the next is item 34 (step 10), the Home redesign and animations. All rules so far are published.** Update both files in the same commit as any change.
 
 ## Order to follow
 

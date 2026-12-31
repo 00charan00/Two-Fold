@@ -44,6 +44,10 @@ working on a phone".
 | Backup / Restore (B4) | n/a | yes (17 tests: file format, every entity round trip, restore planner rules) | yes | n/a | **partly (2026-12-31, 5554)**: Save a backup opened the system file picker and wrote a valid 4.8 KB JSON file with real data and no secrets. Restore **seen working**: a test file with 1 new and 1 existing trip showed "add 1, already here 1, skipped 0", confirming added it as "Added by you", it appeared on Home and in the trip list with no refused write, and it was deleted again. A bug found only on the phone (Android lists a class's fields in a different order from the JVM, which broke building records by position) was fixed by reading columns by name | **no** |
 
 ## Live test log
+### 2026-12-31: Floralis integration, step 9 (his view of her cycle): SEEN ON HIS EMULATOR
+- Automatic: build + lint + 929 JVM unit tests (no new unit tests: the change is a read-only switch in the UI). No rules or schema change.
+- His phone (5554): Health > Her cycle shows her calendar (31 Dec period day, expected 28 Jan 2027, low confidence, phase today), a "View only" line, no safe-days card; the day dialog says "Period day, Heavy flow." with no flow buttons. Her phone unchanged.
+- NOT seen: longer history, 200% text, her phone after the wording change.
 ### 2026-12-31: Floralis integration, step 8 (combined calendar): SEEN ON TWO EMULATORS
 - Automatic: build + lint + 929 JVM unit tests (`HomeCalendarPeriodOfficeTest` 4 new). No rules or schema change.
 - Sharu's phone (5556): Home > Our calendar, December 2026: O/H chips per working day (mine pink, his lavender), a one-day Off dash on the 26th, a red drop on 31 Dec (her period), day list "Period day, Period, Mine". His phone (5554): same cells with colours swapped, "Period day, Period, Sharu's". After the first look the cells were top-aligned (rows were uneven).

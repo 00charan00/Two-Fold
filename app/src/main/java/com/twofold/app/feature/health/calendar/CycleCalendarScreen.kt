@@ -74,8 +74,10 @@ import java.time.temporal.WeekFields
  * estimate and is labelled as one. Tapping a day shows what is known about it and lets her log or remove its flow.
  */
 @Composable
-fun CycleCalendarScreen(viewModel: CycleCalendarViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+fun CycleCalendarScreen(readOnly: Boolean = false, viewModel: CycleCalendarViewModel = hiltViewModel()) {
+    val loaded by viewModel.state.collectAsStateWithLifecycle()
+    // His view of her cycle: nothing can be logged and the safe-days estimate is hers alone, so it is never shown.
+    val state = if (readOnly) loaded.copy(safeDays = false) else loaded
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
@@ -122,12 +124,20 @@ fun CycleCalendarScreen(viewModel: CycleCalendarViewModel = hiltViewModel()) {
             }
             Legend(safeDays = state.safeDays)
             NextPeriodCard(summary, format)
-            SafeDaysCard(
-                enabled = state.safeDays,
-                fertility = summary.fertility,
-                format = format,
-                onToggle = { wantOn -> if (wantOn) confirmSafe = true else viewModel.setSafeDays(false) },
-            )
+            if (readOnly) {
+                Text(
+                    stringResource(R.string.cal_view_only),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                SafeDaysCard(
+                    enabled = state.safeDays,
+                    fertility = summary.fertility,
+                    format = format,
+                    onToggle = { wantOn -> if (wantOn) confirmSafe = true else viewModel.setSafeDays(false) },
+                )
+            }
         }
     }
 
@@ -140,6 +150,7 @@ fun CycleCalendarScreen(viewModel: CycleCalendarViewModel = hiltViewModel()) {
         DayDialog(
             marks = marks,
             today = state.today,
+            readOnly = readOnly,
             format = Dates.full(locale),
             onFlow = { viewModel.setFlow(date, it) },
             onRemove = { viewModel.clearDay(date) },
@@ -349,6 +360,7 @@ private fun FertilityStatus(f: FertilityView, format: DateTimeFormatter) {
 private fun DayDialog(
     marks: DayMarks,
     today: LocalDate,
+    readOnly: Boolean,
     format: DateTimeFormatter,
     onFlow: (DailyFlow) -> Unit,
     onRemove: () -> Unit,
@@ -376,7 +388,7 @@ private fun DayDialog(
                 marks.phase?.let { Text(stringResource(R.string.cal_day_phase, stringResource(it.labelRes()))) }
                 if (marks.fertile) Text(stringResource(R.string.cal_day_fertile))
                 if (marks.safe) Text(stringResource(R.string.cal_day_safe))
-                if (!marks.date.isAfter(today)) {
+                if (!readOnly && !marks.date.isAfter(today)) {
                     Text(stringResource(R.string.cal_day_log_flow), style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         DailyFlow.entries.forEach { flow ->

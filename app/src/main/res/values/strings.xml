@@ -1218,8 +1218,7 @@
     <string name="health_err_unknown">Something went wrong. Please try again.</string>
     <string name="health_unknown_title">Finish your profile first</string>
     <string name="health_unknown_body">Choose Girl or Boy in the “Finish your profile” card on Home. Then this tab shows the right things for you.</string>
-    <string name="health_boy_title">Her cycle is coming here</string>
-    <string name="health_boy_body">Soon you will be able to see her cycle here, view only. Nothing is here yet.</string>
+    <string name="cal_view_only">View only. Only she can log or change her cycle. Dates ahead are estimates.</string>
 
     <!-- Period area (the girl's Health tab) -->
     <string name="period_title">Period</string>
@@ -1293,7 +1292,7 @@
         <item quantity="one">%1$d day past the expected date. Log it when it starts.</item>
         <item quantity="other">%1$d days past the expected date. Log it when it starts.</item>
     </plurals>
-    <string name="cal_next_defaults">Based on a usual cycle of %1$d days. It gets better as you log more periods.</string>
+    <string name="cal_next_defaults">Based on a usual cycle of %1$d days. It gets better as more periods are logged.</string>
     <string name="cal_next_based">Based on your average cycle of %1$d days.</string>
     <string name="cal_phase_today">Today: %1$s phase, day %2$d of the cycle (estimate)</string>
     <string name="cal_cd_period">period day</string>

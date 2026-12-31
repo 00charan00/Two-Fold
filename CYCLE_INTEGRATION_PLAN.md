@@ -3,7 +3,7 @@
 Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
 Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
 
-**Progress: 70% (steps 0-8 done; next is step 9; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
+**Progress: 74% (steps 0-9 done; next is step 10; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
 
 ## Ground rules
 
@@ -69,7 +69,7 @@ encrypted; anything derived from shared data can be recomputed by whoever can re
 | 6 | Weight, BMI, height, medication for both partners (Mine / Partner's), monthly weigh-in and medication reminders, taken log | 10% | To do | Nothing |
 | 7 | Insights and yearly report (cycle/period trends), shown to both | 5% | **Done** (seen on both emulators) | Nothing |
 | 8 | Combined calendar: red drop on period days, Office/Home/Off per person per day | 7% | **Done** (seen on both emulators) | Nothing |
-| 9 | Boy's view of her cycle (view-only, incl. insights) | 4% | To do | Nothing |
+| 9 | Boy's view of her cycle (view-only, incl. insights) | 4% | **Done** (seen on his emulator) | Nothing |
 | 10 | Home redesign and animations (layout below) | 9% | To do | A quick look |
 | 11 | App-wide backup and restore (auto + manual, optional encryption) | 10% | To do | Pick a backup folder once |
 | 12 | PIN and biometric lock: ASK the user what to lock, then build exactly that | 3% | To do | Say what to lock |
@@ -174,6 +174,10 @@ Bottom bar is now **Home, Planner, Explore, Health, More** (`navigation/TopLevel
 ## Step 8 notes (combined calendar)
 
 `CalendarSource` gained `PERIOD` and `OFFICE` (so two more filter chips). `HomeCalendarLogic.events` takes the periods, who owns them (`periodOwnerIsMe`: true on the Girl's phone, false on the Boy's, null = unknown = nothing drawn), the usual period length, today and the `OfficeBoard`. Period: one entry per day of each logged period (`PeriodDays.bounds`, the same rule as everywhere), an open period stops at today; predictions are NOT drawn. Office: an entry per person per day for Office, Home and a one-day Off; usual days off, holidays and leave are not repeated (holidays and leave already have entries). Month cell: a red drop for a period day and a small letter chip (O, H, dash) in the person's colour; the dots stay for everything else; cells are top-aligned now so rows line up. Day list: "Period day" and "<name>: Office". `HomeCalendarViewModel` now also reads `PeriodRepository` and the session (gender). Tests: `HomeCalendarPeriodOfficeTest` (4). Not seen: the Office line in the day list on a normal working day, 200% text in the cells (chips are fixed 8sp), a predicted-period marker (left out on purpose). No rules change.
+
+## Step 9 notes (his view of her cycle)
+
+His "Her cycle" section is now `CycleCalendarScreen(readOnly = true)`: the same month grid, phase bars, "Next period (estimate)" card and day dialog as hers, but the day dialog has no flow chips or remove button, the safe-days card is not shown, and safe-day marks are forced off (safe days are hers alone, a local per-account setting; `readOnly` overrides it). A view-only line says so. Insights reach him through the Stats section (step 7). The old "coming soon" strings were removed. The "gets better as you log" wording was made neutral because both partners read it. Rules already stop him from writing periods (step 2 tests). Not seen: his phone with a longer history, 200% text. No rules change.
 
 ## What each step involves
 

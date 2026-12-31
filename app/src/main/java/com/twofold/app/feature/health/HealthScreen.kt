@@ -55,7 +55,7 @@ fun HealthScreen(modifier: Modifier = Modifier, viewModel: HealthViewModel = hil
         HealthRole.BOY -> Sections(
             modifier,
             listOf(
-                Section(R.string.health_tab_her_cycle) { Note(R.string.health_boy_title, R.string.health_boy_body, Modifier) },
+                Section(R.string.health_tab_her_cycle) { CycleCalendarScreen(readOnly = true) },
                 Section(R.string.health_tab_body) { BodyScreen() },
                 Section(R.string.health_tab_meds) { MedsScreen() },
                 Section(R.string.health_tab_insights) { InsightsScreen() },
