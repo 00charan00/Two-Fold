@@ -35,16 +35,32 @@ checks are proven on two emulators.
 | | **Done so far** | **97%** (includes 5% of item 21) | |
 | 21 | **Older live checks** on both emulators: Travel itinerary end time/reorder + template editing; Office filters, casual/custom leave, notifications, partner alerts; Places ratings/favourites/filters; Watchlist sorts, genre/language filters, search; Reminders + Bucket two-phone; Subscriptions sync two-phone; Home + Backup two-phone; reboot / time-zone / offline; **also the new R2 celebration, R3 special days + reminders, R4 love notes (two-phone), install over v15** | 6% | **MOSTLY DONE** (counted as 5% of 6%): DONE = install over the old build, love notes, special days + reminder + approved delete, celebration, Reminders two-phone + Just me, offline/reconnect, Watchlist filters/search/order, Places filters/rating/favourite, Subscriptions two-phone + mark renewed, Backup save + restore preview, Office filter + casual/custom leave + partner alerts, Travel plan reorder, time-zone change, restart (3 small bugs found and fixed). NOT TRIED = packing categories, expense notes, template editing, itinerary end time, Places on two phones, Open in Maps, Office week view (dark theme was checked in item 22). These are re-checked in item 23's final full check |
 | 22 | **Group C final polish:** WorkManager + DataStore, pagination, ViewModel/UI/Room tests, dark theme + accessibility pass, themed icon, README/ARCHITECTURE refresh | 9% | **Done** (build, lint, 678 unit tests, 10 emulator tests pass; seen on both emulators). Done: dark theme and large-text pass (3 layout bugs found and fixed), themed icon, tap-size + label review, WorkManager alarm-repair job, tests for special days and love notes (repository, ViewModel, Compose screen) and a database upgrade test v1 to v17, README and ARCHITECTURE rewritten. **Deliberately not done, with reasons in ARCHITECTURE.md:** pagination (would break delete detection; data is tiny) and DataStore (the few per-phone switches stay in SharedPreferences; the unused DataStore dependency was removed) |
-| 23 | **E5: Sync button** ("Sync now": retry pending writes, refresh listeners), then a last full check of everything | 2% | **Last, do not forget** |
-| | **Still to do** | **3%** | |
+| 23 | **E5: Sync button** and last full check: **moved into item 37** (weight counted there) | 0 | Moved to item 37 |
+| | **Old plan (items 1-23) total** | **98 points** | **97 done, 1 to do** (the 1 is item 21's unchecked leftovers, also re-checked in item 37) |
+| 24 | **Floralis step 0: foundations**, port cycle/BMI/dates/insights/lock-timing logic + tests, check libraries | 8 | **Done** (791 unit + 300 rules tests pass) |
+| 25 | **Step 1: signup profile** (gender locked, birthday, commitment date; "Finish your profile" for existing users) | 8 | To do (you publish rules) |
+| 26 | **Step 2: data and privacy rules**, Room v18, periods + health records, ownership rules, rules tests | 11 | To do (you publish rules) |
+| 27 | **Step 3: Explore hub** (Places + Watchlist) and the new Health tab | 3 | To do |
+| 28 | **Step 4: period area for her** (started/ended, daily flow, editable history) | 9 | To do |
+| 29 | **Step 5: cycle calendar**, predictions, phases, safe days (hers, off by default) | 9 | To do |
+| 30 | **Step 6: weight, BMI, height, medication** for both, reminders, taken log | 10 | To do |
+| 31 | **Step 7: insights and yearly report** (cycle trends, both see) | 5 | To do |
+| 32 | **Step 8: combined calendar** (period drops + office status per person) | 7 | To do |
+| 33 | **Step 9: his view-only view** of her cycle | 4 | To do |
+| 34 | **Step 10: Home redesign and animations** | 9 | To do (a quick look) |
+| 35 | **Step 11: app-wide backup and restore** (automatic + manual, optional encryption) | 10 | To do (pick a folder once) |
+| 36 | **Step 12: PIN and biometric lock** (I ask what to lock first) | 3 | To do |
+| 37 | **Step 13: docs, "Sync now" button, final two-emulator check** (includes old item 21 leftovers and old item 23) | 4 | To do |
+| | **New Floralis plan (items 24-37) total** | **100 points** | **8 done, 92 to do** |
+| | **WHOLE PROJECT** | **198 points** | **105 done (53%), 93 to do (47%)** |
 
-## Next big job: the Floralis period/health integration
+## The Floralis period/health integration is part of this plan
 
-This table is the original plan (97% done; item 23 is folded into step 13 of the new plan). The new work is tracked in **`CYCLE_INTEGRATION_PLAN.md`** (its own table, steps 0-13). **Step 0 (foundations) is done: 8% of that plan.** Steps 1-13 are to do; the next is step 1, the signup profile (gender, birthday, commitment date), which needs the user to publish rules.
+Items 24-37 above are steps 0-13 of **`CYCLE_INTEGRATION_PLAN.md`**, which keeps the details (decisions, privacy table, what each step involves, step 0 notes). The weights are points, not percentages: the old plan is 98 points and the new one 100, so the whole project is 198 points. **Item 24 (step 0) is done; the next is item 25 (step 1), the signup profile, which needs the user to publish rules.** Update both files in the same commit as any change.
 
 ## Order to follow
 
-14 → 15 → 16 → 17 → 18 → 19 → 20 → 21 → 22 → 23.
+Items 1-22 are done (21 mostly). Then 24 → 25 → … → 37 in order (item 23 now lives inside 37).
 
 ## Rules for the work
 
