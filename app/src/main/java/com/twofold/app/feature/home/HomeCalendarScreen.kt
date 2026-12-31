@@ -61,7 +61,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.domain.model.CalendarEvent
 import com.twofold.app.domain.model.CalendarOwner
+import com.twofold.app.domain.model.CalendarMarkers
 import com.twofold.app.domain.model.CalendarSource
+import com.twofold.app.domain.model.MedicationStatus
+import com.twofold.app.domain.model.markerKind
+import com.twofold.app.ui.components.AllMarkerKinds
+import com.twofold.app.ui.components.CalendarKey
+import com.twofold.app.ui.components.MarkerGrid
+import com.twofold.app.ui.components.MarkerIcon
+import com.twofold.app.ui.components.OwnerDot
+import com.twofold.app.ui.components.icon
+import com.twofold.app.ui.components.markerPerson
+import com.twofold.app.ui.components.rememberMeIsGirl
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.remember
 import com.twofold.app.feature.office.labelRes
 import com.twofold.app.feature.office.leaveTitle
 import com.twofold.app.feature.office.mark
@@ -73,17 +86,6 @@ import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 import java.time.temporal.WeekFields
 import java.util.Locale
-
-/** Rose for shared dates, blush for mine, lavender for my partner's; each tuned for light and dark backgrounds. */
-@Composable
-internal fun CalendarOwner.color(): Color {
-    val dark = isSystemInDarkTheme()
-    return when (this) {
-        CalendarOwner.SHARED -> if (dark) Color(0xFFFF7FA6) else Color(0xFFD6446F)
-        CalendarOwner.MINE -> if (dark) Color(0xFFFFC4D0) else Color(0xFFF2A0B4)
-        CalendarOwner.PARTNER -> if (dark) Color(0xFFB9A6FF) else Color(0xFF8E78E0)
-    }
-}
 
 private fun CalendarSource.labelRes(): Int = when (this) {
     CalendarSource.HOLIDAY -> R.string.home_cal_src_holiday
@@ -98,6 +100,7 @@ private fun CalendarSource.labelRes(): Int = when (this) {
     CalendarSource.DATE -> R.string.home_cal_src_dates
     CalendarSource.PERIOD -> R.string.home_cal_src_period
     CalendarSource.OFFICE -> R.string.home_cal_src_office
+    CalendarSource.MEDICATION -> R.string.home_cal_src_medication
 }
 
 @Composable
@@ -140,6 +143,8 @@ fun HomeCalendarScreen(
         ) {
             MonthHeader(state, locale, viewModel::previousMonth, viewModel::nextMonth, viewModel::goToToday)
             MonthGrid(state, locale, viewModel::select)
+            // The key: what each icon is. (Colours need no key: his are blue, hers pink, shared ones half and half.)
+            CalendarKey(AllMarkerKinds, showTick = true)
             Filters(state, viewModel::toggleOwner, viewModel::toggleSource, viewModel::clearFilters)
             DayDetails(state, locale)
         }
@@ -203,6 +208,7 @@ private fun MonthGrid(state: HomeCalendarUiState, locale: Locale, onSelect: (Loc
                         isToday = date == state.today,
                         isSelected = date == state.selected,
                         events = state.byDay[date].orEmpty(),
+                        meIsGirl = state.meIsGirl,
                         onClick = { onSelect(date) },
                         modifier = Modifier.weight(1f),
                     )
@@ -219,20 +225,17 @@ private fun DayCell(
     isToday: Boolean,
     isSelected: Boolean,
     events: List<CalendarEvent>,
+    meIsGirl: Boolean?,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    // Period days get a drop and office status gets a letter chip, so the dots stay for everything else.
-    val owners = CalendarOwner.entries.filter { owner ->
-        events.any { it.owner == owner && it.source != CalendarSource.PERIOD && it.source != CalendarSource.OFFICE }
-    }
-    val hasPeriod = events.any { it.source == CalendarSource.PERIOD }
-    val office = events.filter { it.source == CalendarSource.OFFICE }.sortedBy { it.owner.ordinal }
+    val markers = remember(events) { CalendarMarkers.markersFor(events) }
     val description = pluralStringResource(R.plurals.home_cal_day_desc, events.size, date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)), events.size)
     val primary = MaterialTheme.colorScheme.primary
     Column(
         modifier = modifier
-            .aspectRatio(0.85f)
+            // Tall enough for the number and two lines of icons; it grows with large text.
+            .heightIn(min = 80.dp)
             .padding(1.dp)
             .clip(RoundedCornerShape(10.dp))
             .then(if (isSelected) Modifier.border(BorderStroke(2.dp, primary), RoundedCornerShape(10.dp)) else Modifier)
@@ -262,23 +265,8 @@ private fun DayCell(
                 },
             )
         }
-        Spacer(Modifier.height(3.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.height(8.dp)) {
-            owners.forEach { owner -> Box(Modifier.size(7.dp).background(owner.color(), CircleShape)) }
-        }
-        if (hasPeriod || office.isNotEmpty()) {
-            Spacer(Modifier.height(2.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (hasPeriod) {
-                    Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = Color(0xFFC62828), modifier = Modifier.size(11.dp))
-                }
-                office.forEach { e ->
-                    Box(Modifier.background(e.owner.color(), RoundedCornerShape(3.dp)).padding(horizontal = 2.dp)) {
-                        Text(e.officeKind?.mark().orEmpty(), fontSize = 8.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false, color = Color(0xFF2B1B20))
-                    }
-                }
-            }
-        }
+        Spacer(Modifier.height(2.dp))
+        MarkerGrid(markers, meIsGirl)
     }
 }
 
@@ -310,7 +298,7 @@ private fun Filters(
                         selected = owner in state.filter.owners,
                         onClick = { onOwner(owner) },
                         label = { Text(owner.label(state.partnerName), maxLines = 1) },
-                        leadingIcon = { Box(Modifier.size(10.dp).background(owner.color(), CircleShape)) },
+                        leadingIcon = { OwnerDot(owner, state.meIsGirl) },
                     )
                 }
             }
@@ -355,12 +343,12 @@ private fun DayDetails(state: HomeCalendarUiState, locale: Locale) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        events.forEach { EventRow(it, state.partnerName, locale) }
+        events.forEach { EventRow(it, state.partnerName, state.meIsGirl, locale) }
     }
 }
 
 @Composable
-private fun EventRow(event: CalendarEvent, partnerName: String?, locale: Locale) {
+private fun EventRow(event: CalendarEvent, partnerName: String?, meIsGirl: Boolean?, locale: Locale) {
     val title = when (event.source) {
         CalendarSource.LEAVE -> leaveTitle(event.leaveKind ?: com.twofold.app.domain.model.LeaveKind.OTHER, event.title)
         CalendarSource.PERIOD -> stringResource(R.string.home_cal_period_day)
@@ -373,18 +361,19 @@ private fun EventRow(event: CalendarEvent, partnerName: String?, locale: Locale)
     }
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .width(8.dp)
-                    .height(56.dp)
-                    .background(event.owner.color()),
+            MarkerIcon(
+                icon = event.markerKind().icon(),
+                person = if (event.source == CalendarSource.PERIOD) null else markerPerson(event.owner, meIsGirl),
+                size = 28.dp,
+                modifier = Modifier.padding(start = 14.dp),
             )
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Text(text = title, style = MaterialTheme.typography.bodyLarge)
                 val time = event.time?.let { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(it) }
                 val kind = stringResource(event.source.labelRes())
+                val dose = event.dose?.let { stringResource(if (it == MedicationStatus.TAKEN) R.string.cal_dose_taken else R.string.cal_dose_skipped) }
                 Text(
-                    text = listOfNotNull(kind, time, event.owner.label(partnerName)).joinToString(" · "),
+                    text = listOfNotNull(kind, time, event.owner.label(partnerName), dose).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -396,6 +385,7 @@ private fun EventRow(event: CalendarEvent, partnerName: String?, locale: Locale)
 /** The small card on Home: three colour dots and a hint; tapping it opens the full calendar. */
 @Composable
 internal fun CalendarCard(onOpen: () -> Unit) {
+    val meIsGirl = rememberMeIsGirl()
     Card(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
@@ -419,7 +409,7 @@ internal fun CalendarCard(onOpen: () -> Unit) {
                     CalendarOwner.PARTNER to R.string.home_cal_owner_partner_fallback,
                 ).forEach { (owner, label) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(10.dp).background(owner.color(), CircleShape))
+                        OwnerDot(owner, meIsGirl)
                         Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
                     }
                 }

@@ -1,12 +1,13 @@
 package com.twofold.app.domain.model
 
 import com.twofold.app.domain.cycle.PeriodDays
+import com.twofold.app.domain.health.MedicationSchedule
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
 /** Which part of the app a calendar entry comes from. The order here is the order entries are listed within a day. */
-enum class CalendarSource { HOLIDAY, LEAVE, TRIP, PLAN, REMINDER, BUCKET, PLACE, WATCH, SUBSCRIPTION, DATE, PERIOD, OFFICE }
+enum class CalendarSource { HOLIDAY, LEAVE, TRIP, PLAN, REMINDER, BUCKET, PLACE, WATCH, SUBSCRIPTION, DATE, PERIOD, MEDICATION, OFFICE }
 
 /** Whose entry it is, which decides its colour: shared = rose, mine = blush, partner's = lavender. */
 enum class CalendarOwner { SHARED, MINE, PARTNER }
@@ -23,6 +24,10 @@ data class CalendarEvent(
     val leaveKind: LeaveKind? = null,
     /** Only for [CalendarSource.OFFICE]: Office, Home or Off. [title] is then the person's name. */
     val officeKind: DayKind? = null,
+    /** Only for [CalendarSource.DATE]: a birthday gets a cake, anything else a heart. */
+    val dateKind: ImportantDateKind? = null,
+    /** Only for [CalendarSource.MEDICATION]: what was recorded for that day's dose (null = nothing yet). */
+    val dose: MedicationStatus? = null,
 )
 
 /** Which entries to show. An empty set of sources or owners shows nothing, so the screen always starts with everything on. */
@@ -63,6 +68,9 @@ data class CalendarInputs(
     val today: LocalDate? = null,
     /** Office, Home and one-off Off days of both partners. */
     val board: OfficeBoard? = null,
+    /** Both partners' medications, and what was recorded as taken or skipped. Everyone may read all of it. */
+    val medications: List<Owned<Medication>> = emptyList(),
+    val medicationLogs: List<Owned<MedicationLog>> = emptyList(),
 )
 
 object HomeCalendarLogic {
@@ -119,7 +127,25 @@ object HomeCalendarLogic {
             out += CalendarEvent(h.date, CalendarSource.HOLIDAY, CalendarOwner.SHARED, h.name)
         }
         ImportantDates.occurrencesBetween(inputs.dates, from, to).forEach { (item, day) ->
-            out += CalendarEvent(day, CalendarSource.DATE, CalendarOwner.SHARED, item.title)
+            // A person's own birthday belongs to that person (their colour); every other special day is shared.
+            val birthdayOwner = me?.takeIf { item.kind == ImportantDateKind.BIRTHDAY && item.id.startsWith("birthday_") }?.let {
+                if (item.id == birthdayDateId(it)) CalendarOwner.MINE else CalendarOwner.PARTNER
+            }
+            out += CalendarEvent(day, CalendarSource.DATE, birthdayOwner ?: CalendarOwner.SHARED, item.title, dateKind = item.kind)
+        }
+
+        // Medication: one entry on every day a dose is due, with what was recorded for it. (A daily medication therefore
+        // shows on every day; the screen draws one capsule per person per day.)
+        val doses = inputs.medicationLogs.associate { (it.value.medicationId to it.value.date) to it.value.status }
+        inputs.medications.forEach { owned ->
+            val med = owned.value
+            val owner = if (owned.ownerUid == me) CalendarOwner.MINE else CalendarOwner.PARTNER
+            val time = runCatching { LocalTime.parse(med.time) }.getOrNull()
+            eachDay(from, to) { day ->
+                if (MedicationSchedule.isDueOn(med.startDate, med.endDate, med.repeat, day)) {
+                    out += CalendarEvent(day, CalendarSource.MEDICATION, owner, med.name, time, dose = doses[med.id to day.toString()])
+                }
+            }
         }
         inputs.leaves.forEach { l ->
             val owner = if (l.uid == me) CalendarOwner.MINE else CalendarOwner.PARTNER

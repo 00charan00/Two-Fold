@@ -64,6 +64,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.domain.model.CalendarFilter
+import com.twofold.app.domain.model.CalendarOwner
+import com.twofold.app.ui.components.CalendarKey
+import com.twofold.app.ui.components.MarkerIcon
+import com.twofold.app.ui.components.OfficeMarkerKinds
+import com.twofold.app.ui.components.icon
+import com.twofold.app.ui.components.markerKind
+import com.twofold.app.ui.components.markerPerson
+import com.twofold.app.ui.components.rememberMeIsGirl
 import com.twofold.app.domain.model.CalendarLogic
 import com.twofold.app.domain.model.CalendarView
 import com.twofold.app.domain.model.DayKind
@@ -347,8 +355,8 @@ private fun DayCell(
                 Modifier
             },
         )
-        if (filter.showsMe) Mark(mine.kind)
-        if (filter.showsPartner) Mark(partners.kind)
+        if (filter.showsMe) Mark(mine.kind, isMe = true)
+        if (filter.showsPartner) Mark(partners.kind, isMe = false)
     }
 }
 
@@ -359,17 +367,18 @@ private val MarkTextStyle = ComposeTextStyle(
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
 )
 
-/** A small coloured tag with a letter, one per person per day. */
+/**
+ * A small icon for the day (office building, house, sofa, beach umbrella, party popper), one per person per day, in that
+ * person's colour (his blue, hers pink). A day with nothing set stays empty.
+ */
 @Composable
-internal fun Mark(kind: DayKind, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(16.dp)
-            .background(kind.container(), RoundedCornerShape(4.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = kind.mark(), style = MarkTextStyle, color = kind.onContainer(), maxLines = 1)
+internal fun Mark(kind: DayKind, isMe: Boolean, modifier: Modifier = Modifier) {
+    val meIsGirl = rememberMeIsGirl()
+    val marker = kind.markerKind()
+    Box(modifier = modifier.fillMaxWidth().height(18.dp), contentAlignment = Alignment.Center) {
+        if (marker != null) {
+            MarkerIcon(marker.icon(), markerPerson(if (isMe) CalendarOwner.MINE else CalendarOwner.PARTNER, meIsGirl), 16.dp)
+        }
     }
 }
 
@@ -381,22 +390,7 @@ private fun Legend(board: OfficeBoard) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        val kinds = listOf(DayKind.OFFICE, DayKind.HOME, DayKind.OFF, DayKind.LEAVE, DayKind.HOLIDAY)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            kinds.forEach { kind ->
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .background(kind.container(), RoundedCornerShape(3.dp))
-                            .padding(horizontal = 5.dp, vertical = 2.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(kind.mark(), style = MarkTextStyle, color = kind.onContainer())
-                    }
-                    Text(stringResource(kind.labelRes()), style = MaterialTheme.typography.labelSmall)
-                }
-            }
-        }
+        CalendarKey(OfficeMarkerKinds)
     }
 }
 
@@ -464,8 +458,8 @@ private fun DaySheet(
         title = { Text(date.formatTripDate()) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PersonLine(stringResource(R.string.office_you), mine)
-                PersonLine(board.partnerLabel(), partners)
+                PersonLine(stringResource(R.string.office_you), mine, isMe = true)
+                PersonLine(board.partnerLabel(), partners, isMe = false)
                 Text(stringResource(R.string.office_change_my_day), style = MaterialTheme.typography.labelLarge)
                 val modes = WorkMode.entries
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -504,9 +498,9 @@ private fun DaySheet(
 }
 
 @Composable
-private fun PersonLine(name: String, status: DayStatus) {
+private fun PersonLine(name: String, status: DayStatus, isMe: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Mark(status.kind, Modifier.width(28.dp))
+        Mark(status.kind, isMe, Modifier.width(28.dp))
         Column {
             Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(status.describe(), style = MaterialTheme.typography.bodyLarge)

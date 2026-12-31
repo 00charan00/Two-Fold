@@ -42,7 +42,13 @@ import com.twofold.app.R
 import com.twofold.app.domain.model.CalendarSource
 import com.twofold.app.domain.model.ComingUpItem
 import com.twofold.app.domain.model.ComingUpKind
+import com.twofold.app.domain.model.CalendarMarkers
 import com.twofold.app.feature.health.calendar.labelRes
+import com.twofold.app.ui.components.AllMarkerKinds
+import com.twofold.app.ui.components.CalendarKey
+import com.twofold.app.ui.components.MarkerGrid
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.remember
 import com.twofold.app.feature.office.describe
 import com.twofold.app.feature.office.leaveTitle
 import com.twofold.app.feature.office.mark
@@ -161,7 +167,7 @@ private fun ComingUpLine(item: ComingUpItem, home: HomeUiState, locale: Locale) 
     }
 }
 
-/** This week at a glance: a drop on period days, letter chips for office status, a dot for anything else. */
+/** This week at a glance: the same icons as the calendar, seven days in a row, with the key underneath. */
 @Composable
 internal fun WeekStrip(calendar: HomeCalendarUiState, onOpenCalendar: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
@@ -171,18 +177,23 @@ internal fun WeekStrip(calendar: HomeCalendarUiState, onOpenCalendar: () -> Unit
             (0..6).forEach { offset ->
                 val day = calendar.today.plusDays(offset.toLong())
                 val events = calendar.byDay[day].orEmpty()
-                WeekDay(day, day == calendar.today, events, locale)
+                WeekDay(day, day == calendar.today, events, calendar.meIsGirl, locale)
             }
         }
+        CalendarKey(AllMarkerKinds, showTick = true)
     }
 }
 
 @Composable
-private fun WeekDay(day: LocalDate, isToday: Boolean, events: List<com.twofold.app.domain.model.CalendarEvent>, locale: Locale) {
+private fun WeekDay(
+    day: LocalDate,
+    isToday: Boolean,
+    events: List<com.twofold.app.domain.model.CalendarEvent>,
+    meIsGirl: Boolean?,
+    locale: Locale,
+) {
     val primary = MaterialTheme.colorScheme.primary
-    val office = events.filter { it.source == CalendarSource.OFFICE }.sortedBy { it.owner.ordinal }
-    val hasPeriod = events.any { it.source == CalendarSource.PERIOD }
-    val others = events.count { it.source != CalendarSource.OFFICE && it.source != CalendarSource.PERIOD }
+    val markers = remember(events) { CalendarMarkers.markersFor(events) }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Box(
@@ -195,17 +206,8 @@ private fun WeekDay(day: LocalDate, isToday: Boolean, events: List<com.twofold.a
                 color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             )
         }
-        Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) {
-            if (hasPeriod) Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = Color(0xFFC62828), modifier = Modifier.size(12.dp))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-            office.forEach { e ->
-                Box(Modifier.background(e.owner.color(), RoundedCornerShape(3.dp)).padding(horizontal = 2.dp)) {
-                    Text(e.officeKind?.mark().orEmpty(), fontSize = 8.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false, color = Color(0xFF2B1B20))
-                }
-            }
-        }
-        Box(Modifier.size(6.dp).then(if (others > 0) Modifier.background(MaterialTheme.colorScheme.tertiary, CircleShape) else Modifier))
+        // Same icons as the month calendar; a narrow day column fits two icons side by side.
+        MarkerGrid(markers, meIsGirl, iconSize = 13.dp, perRow = 2, maxRows = 3, modifier = Modifier.width(34.dp))
     }
 }
 

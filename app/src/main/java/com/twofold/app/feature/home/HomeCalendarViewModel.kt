@@ -46,6 +46,8 @@ data class HomeCalendarUiState(
     /** Entries per day that pass the filter; covers the shown month and a week either side of it. */
     val byDay: Map<LocalDate, List<CalendarEvent>> = emptyMap(),
     val partnerName: String? = null,
+    /** Whether the person holding this phone is the Girl (pink) or the Boy (blue); null until they have chosen. */
+    val meIsGirl: Boolean? = null,
     val isLoading: Boolean = true,
 )
 
@@ -68,6 +70,8 @@ private data class CalendarPart3(
     val periods: List<com.twofold.app.domain.model.PeriodRecord>,
     val settings: com.twofold.app.domain.model.CycleSettings?,
     val iAmGirl: Boolean?,
+    val medications: List<com.twofold.app.domain.model.Owned<com.twofold.app.domain.model.Medication>> = emptyList(),
+    val medicationLogs: List<com.twofold.app.domain.model.Owned<com.twofold.app.domain.model.MedicationLog>> = emptyList(),
 )
 
 /** The full-screen calendar behind the Home card: every module's dates on one month grid. */
@@ -84,6 +88,7 @@ class HomeCalendarViewModel @Inject constructor(
     importantDateRepository: com.twofold.app.domain.repository.ImportantDateRepository,
     officeRepository: OfficeRepository,
     periodRepository: com.twofold.app.domain.repository.PeriodRepository,
+    healthRepository: com.twofold.app.domain.repository.HealthRepository,
     sessionRepository: com.twofold.app.domain.repository.SessionRepository,
     directory: MemberDirectory,
     holder: ActiveSpaceHolder,
@@ -114,14 +119,15 @@ class HomeCalendarViewModel @Inject constructor(
 
     private val part3 = combine(
         periodRepository.observePeriods(), periodRepository.observeSettings(), sessionRepository.session,
-    ) { periods, settings, session ->
+        healthRepository.observeMedications(), healthRepository.observeMedicationLogs(),
+    ) { periods, settings, session, meds, medLogs ->
         val gender = when (session) {
             is com.twofold.app.domain.model.SessionState.Paired -> session.me.gender
             is com.twofold.app.domain.model.SessionState.AwaitingPartner -> session.me.gender
             else -> null
         }
         // The Girl's own phone: the period days are mine. The Boy's phone: they are my partner's.
-        CalendarPart3(periods, settings, gender?.let { it == com.twofold.app.domain.model.Gender.GIRL })
+        CalendarPart3(periods, settings, gender?.let { it == com.twofold.app.domain.model.Gender.GIRL }, meds, medLogs)
     }
 
     /** Re-checked once a minute, so "today" (and the Home week strip that starts at it) moves on at midnight. */
@@ -155,6 +161,8 @@ class HomeCalendarViewModel @Inject constructor(
             usualPeriodDays = p3.settings?.avgPeriodLength ?: 5,
             today = LocalDate.now(clock),
             board = p2.board,
+            medications = p3.medications,
+            medicationLogs = p3.medicationLogs,
         )
         val events = HomeCalendarLogic.events(inputs, from, to, clock.zone)
         HomeCalendarUiState(
@@ -164,6 +172,7 @@ class HomeCalendarViewModel @Inject constructor(
             filter = activeFilter,
             byDay = HomeCalendarLogic.byDay(events, activeFilter),
             partnerName = p2.board.partnerName,
+            meIsGirl = p3.iAmGirl,
             isLoading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeCalendarUiState())

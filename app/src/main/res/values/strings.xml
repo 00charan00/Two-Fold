@@ -1163,6 +1163,27 @@
     <string name="home_together_anniversary">Happy anniversary! %1$d years of us.</string>
     <string name="home_together_set">Add the day you got together</string>
     <string name="home_cal_src_dates">Special days</string>
+    <!-- The key (legend) under every calendar: one icon, one word -->
+    <string name="cal_key_period">Period</string>
+    <string name="cal_key_office">Office</string>
+    <string name="cal_key_home">Work from home</string>
+    <string name="cal_key_day_off">Day off</string>
+    <string name="cal_key_medication">Medication</string>
+    <string name="cal_key_leave">Leave</string>
+    <string name="cal_key_holiday">Holiday</string>
+    <string name="cal_key_trip">Trip</string>
+    <string name="cal_key_plan">Trip plan</string>
+    <string name="cal_key_reminder">Reminder</string>
+    <string name="cal_key_bucket">Bucket list</string>
+    <string name="cal_key_place">Place</string>
+    <string name="cal_key_watch">Watched</string>
+    <string name="cal_key_renewal">Renewal</string>
+    <string name="cal_key_birthday">Birthday</string>
+    <string name="cal_key_special">Special day</string>
+    <string name="cal_key_tick">Dose taken</string>
+    <string name="cal_dose_taken">Taken</string>
+    <string name="cal_dose_skipped">Skipped</string>
+    <string name="home_cal_src_medication">Medication</string>
     <string name="home_cal_src_period">Period</string>
     <string name="home_cal_src_office">Office status</string>
     <string name="home_cal_period_day">Period day</string>

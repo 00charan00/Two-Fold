@@ -255,16 +255,16 @@ private fun DayRow(
             modifier = Modifier.width(92.dp),
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (filter.showsMe) PersonStatus(stringResource(R.string.office_you), mine)
-            if (filter.showsPartner) PersonStatus(board.partnerLabel(), partners)
+            if (filter.showsMe) PersonStatus(stringResource(R.string.office_you), mine, isMe = true)
+            if (filter.showsPartner) PersonStatus(board.partnerLabel(), partners, isMe = false)
         }
     }
 }
 
 @Composable
-private fun PersonStatus(name: String, status: DayStatus) {
+private fun PersonStatus(name: String, status: DayStatus, isMe: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Mark(status.kind, Modifier.width(24.dp))
+        Mark(status.kind, isMe, Modifier.width(24.dp))
         Text(
             text = stringResource(R.string.office_person_status, name, status.describe()),
             style = MaterialTheme.typography.bodyMedium,
