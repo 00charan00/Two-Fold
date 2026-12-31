@@ -3,7 +3,7 @@
 Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
 Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
 
-**Progress: 8% (step 0 done; next is step 1).** Update the Status column below in every commit, and report with the usual table.
+**Progress: 16% (steps 0 and 1 done in code; next is step 2; step 1 still needs its rules published).** Update the Status column below in every commit, and report with the usual table.
 
 ## Ground rules
 
@@ -61,7 +61,7 @@ encrypted; anything derived from shared data can be recomputed by whoever can re
 | # | Step | Weight | Status | User does |
 |---|---|---|---|---|
 | 0 | Foundations: port Floralis logic and tests (no moods/symptoms); test that any new libraries fit | 8% | **Done** (build, lint, 791 unit tests pass; no screens, nothing to see on a phone) | Nothing |
-| 1 | Profile at signup: gender (locked), birthday, commitment date; "Finish your profile" for existing users; rules + tests | 8% | To do | Publish rules |
+| 1 | Profile at signup: gender (locked), birthday, commitment date; "Finish your profile" for existing users; rules + tests | 8% | **Done in code** (808 unit, 316 rules tests; saving not yet seen on a phone until rules are published) | Publish rules |
 | 2 | Data and privacy rules, Room v18: periods, health records, ownership rules, rules tests | 11% | To do | Publish rules |
 | 3 | Explore hub (Places + Watchlist cards) and the new Health tab slot | 3% | To do | Nothing |
 | 4 | Period area, girl: Period started/ended, daily flow (none, spotting, light, medium, heavy), editable history | 9% | To do | Nothing |
@@ -115,13 +115,23 @@ encrypted; anything derived from shared data can be recomputed by whoever can re
 
 To add them in the step that needs them: `biometric = "1.4.0"`, `documentfile = "1.1.0"` in `gradle/libs.versions.toml` and `implementation(...)` in `app/build.gradle.kts`.
 
+## Step 1 notes (profile: gender, birthday, commitment date)
+
+**Stored (all optional, so old accounts keep working):** `users/{uid}.gender` (`GIRL`/`BOY`, write-once), `.birthday`, `.commitmentDate` (`YYYY-MM-DD`); `members/{uid}.gender` (write-once, must equal the profile's). The partner can read only the member copy. See `FIRESTORE_SCHEMA.md` and `SECURITY.md`. 16 new rules tests in `rules-tests/tests/profile.test.js` (lock, invalid values, mismatch between profile and member, partner cannot write, joiner and creator paths).
+
+**Code:** `domain/model/AboutYou.kt` (`Gender`, `AboutYou`, `AboutYouValidation`: gender and birthday required at signup, birthday 13-120 years ago, commitment date not in the future or before the birthday, a saved gender never changes), `AboutYouSharing.kt` (pure plan of what to publish), `UserProfile.about`, `Member.gender`; `FirestoreCoupleRepository` (`createProfile(.., about)`, `saveAbout`, member document gets the gender at create/join); `data/couple/AboutYouApplier.kt` (once paired: publishes the birthday as `importantDates/birthday_<uid>` and the commitment date as `together_since` only if there is none, checking the server first so a partner's record is never overwritten; retried while offline); `ImportantDateRepository.setBirthday`; UI `feature/profile/` (`AboutYouFields`, sign-up screen, `FinishProfileCard` + dialog on Home for anyone without gender and birthday; the dialog pre-fills the couple's existing "Together since" so the person confirms it).
+
+**Decisions I made (change if you disagree):** gender and birthday are required at sign-up, the commitment date is optional; the Home card disappears once gender and birthday are saved; nobody can change their gender afterwards (the server refuses it); the minimum age is 13; the birthday record title is "<name>'s birthday"; anyone paired can already edit the shared birthday record from Special days, but changing it there does not change the private profile birthday.
+
+**Not done / for later:** a place to correct the profile birthday or commitment date after the card is gone (the Special days screen edits the shared records instead); a ViewModel test for `FinishProfileViewModel` (it needs a large fake of the couple repository). Live check still to do after publishing the rules: sign up a new account with gender, birthday and date; join and see the partner's gender arrive; finish the profile of testc1 and Sharu and see the birthdays on both Homes.
+
 ## What each step involves
 
 0. (DONE, see the notes above.) Copy `CycleEngine`, `PeriodDays`, `CycleHistory`, `FertilityEstimator`, `Bmi`, `Dates`, `Insights`, `YearlyReport` (mood/symptom parts removed),
    `LockPolicy` and their tests (`CycleEngineTest`, `DailyFlowTest`, `PeriodDayEditTest`, `FertilityEstimatorTest`, `SafeDayTest`,
    `PhaseCoverageTest`, `BmiTest`, `DatesTest`, `LockPolicyTest`, adjusted `ExportAndInsightsTest`/`YearlyReportTieTest`, backup tests) into
    Two Fold, renamed. Needs only these models: PeriodRecord, DailyFlow, Phase, WeightEntry, HeightEntry, Medication, MedicationLog.
-1. Users record gets gender/birthday/commitment date; the members record gets gender (so the partner's phone knows which tab to show);
+1. (DONE in code, see the notes above.) Users record gets gender/birthday/commitment date; the members record gets gender (so the partner's phone knows which tab to show);
    gender settable once. Signup "About you" step after the name; existing-user card; commitment date written to `together_since` and birthday to a
    shared special day once paired.
 2. New synced collections with an `ownerUid`; rules per the table above (periods: owner AND gender Girl; health: owner); Room v18 with a real

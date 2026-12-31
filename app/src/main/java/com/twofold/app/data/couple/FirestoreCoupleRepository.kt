@@ -8,6 +8,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.twofold.app.core.firestore.FirestorePaths
 import com.twofold.app.domain.InviteCode
+import com.twofold.app.domain.model.AboutYou
+import com.twofold.app.domain.model.Gender
 import com.twofold.app.domain.model.Couple
 import com.twofold.app.domain.model.CoupleException
 import com.twofold.app.domain.model.CoupleSnapshot
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.tasks.await
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -54,6 +57,11 @@ class FirestoreCoupleRepository @Inject constructor(
                         uid = uid,
                         displayName = snap.getString(F_DISPLAY_NAME).orEmpty(),
                         coupleId = snap.getString(F_COUPLE_ID),
+                        about = AboutYou(
+                            gender = Gender.fromKey(snap.getString(F_GENDER)),
+                            birthday = snap.getString(F_BIRTHDAY)?.toLocalDateOrNull(),
+                            commitmentDate = snap.getString(F_COMMITMENT_DATE)?.toLocalDateOrNull(),
+                        ),
                     ),
                 )
             }
@@ -87,7 +95,7 @@ class FirestoreCoupleRepository @Inject constructor(
 
     // ---------------------------------------------------------------- writes
 
-    override suspend fun createProfile(uid: String, displayName: String): Result<Unit> = coupleCall {
+    override suspend fun createProfile(uid: String, displayName: String, about: AboutYou): Result<Unit> = coupleCall {
         val ref = paths.user(uid)
         db.runTransaction { tx ->
             val existing = tx.get(ref)
@@ -101,8 +109,31 @@ class FirestoreCoupleRepository @Inject constructor(
                         F_DISPLAY_NAME to displayName,
                         F_COUPLE_ID to null,
                         F_CREATED_AT to FieldValue.serverTimestamp(),
-                    ),
+                    ) + about.toFields(),
                 )
+            }
+            null
+        }.await()
+    }.map { }
+
+    override suspend fun saveAbout(uid: String, coupleId: String?, about: AboutYou): Result<Unit> = coupleCall {
+        val userRef = paths.user(uid)
+        db.runTransaction { tx ->
+            val user = tx.get(userRef)
+            if (!user.exists()) throw CoupleException.Unknown(IllegalStateException("No profile for $uid"))
+            val savedGender = Gender.fromKey(user.getString(F_GENDER))
+            if (savedGender != null && about.gender != null && about.gender != savedGender) {
+                throw CoupleException.Rejected(IllegalStateException("Gender is locked"))
+            }
+            // The gender that ends up on the profile: the saved one is never replaced.
+            val gender = savedGender ?: about.gender
+            // All reads first: a transaction may not read after it has written.
+            val memberRef = coupleId?.let { paths.member(it, uid) }
+            val member = if (memberRef != null && gender != null) tx.get(memberRef) else null
+            val changes = about.copy(gender = if (savedGender == null) about.gender else null).toFields()
+            if (changes.isNotEmpty()) tx.update(userRef, changes)
+            if (member != null && memberRef != null && member.exists() && member.getString(F_GENDER) == null) {
+                tx.update(memberRef, F_GENDER, gender!!.key)
             }
             null
         }.await()
@@ -126,7 +157,8 @@ class FirestoreCoupleRepository @Inject constructor(
             )
             tx.set(
                 memberRef,
-                mapOf(F_DISPLAY_NAME to displayName, F_JOINED_AT to FieldValue.serverTimestamp()),
+                mapOf(F_DISPLAY_NAME to displayName, F_JOINED_AT to FieldValue.serverTimestamp()) +
+                    genderField(user.getString(F_GENDER)),
             )
             tx.update(userRef, F_COUPLE_ID, coupleRef.id)
             null
@@ -184,7 +216,8 @@ class FirestoreCoupleRepository @Inject constructor(
             val expiresAt = invite.getTimestamp(F_EXPIRES_AT)?.toDate()?.toInstant()
             if (expiresAt == null || !expiresAt.isAfter(Instant.now())) throw CoupleException.CodeExpired()
             if (invite.getString(F_CREATED_BY) == uid) throw CoupleException.OwnInvite()
-            if (tx.get(userRef).getString(F_COUPLE_ID) != null) throw CoupleException.AlreadyInCouple()
+            val joiner = tx.get(userRef)
+            if (joiner.getString(F_COUPLE_ID) != null) throw CoupleException.AlreadyInCouple()
 
             // The joiner cannot read the couple document yet; the rules verify it still has one member.
             tx.update(inviteRef, mapOf(F_USED to true, F_USED_BY to uid))
@@ -201,7 +234,7 @@ class FirestoreCoupleRepository @Inject constructor(
                     F_DISPLAY_NAME to displayName,
                     F_JOINED_AT to FieldValue.serverTimestamp(),
                     F_INVITE_CODE to code,
-                ),
+                ) + genderField(joiner.getString(F_GENDER)),
             )
             tx.update(userRef, F_COUPLE_ID, coupleId)
             null
@@ -226,13 +259,30 @@ class FirestoreCoupleRepository @Inject constructor(
         return Couple(id = id, createdBy = getString(F_CREATED_BY).orEmpty(), memberIds = ids)
     }
 
-    private fun DocumentSnapshot.toMember() = Member(uid = id, displayName = getString(F_DISPLAY_NAME).orEmpty())
+    private fun DocumentSnapshot.toMember() =
+        Member(uid = id, displayName = getString(F_DISPLAY_NAME).orEmpty(), gender = Gender.fromKey(getString(F_GENDER)))
+
+    private fun String.toLocalDateOrNull(): LocalDate? = runCatching { LocalDate.parse(this) }.getOrNull()
+
+    /** Only the answers that are set, as Firestore fields (dates as YYYY-MM-DD text). */
+    private fun AboutYou.toFields(): Map<String, Any> = buildMap {
+        gender?.let { put(F_GENDER, it.key) }
+        birthday?.let { put(F_BIRTHDAY, it.toString()) }
+        commitmentDate?.let { put(F_COMMITMENT_DATE, it.toString()) }
+    }
+
+    /** The member record only carries a gender that is a valid key (the rules check it matches the profile). */
+    private fun genderField(key: String?): Map<String, Any> =
+        Gender.fromKey(key)?.let { mapOf(F_GENDER to it.key) } ?: emptyMap()
 
     companion object {
         /** Invites are valid for 24 hours; the rules accept up to 25 h to tolerate clock skew. */
         val INVITE_VALIDITY: Duration = Duration.ofHours(24)
 
         const val F_DISPLAY_NAME = "displayName"
+        const val F_GENDER = "gender"
+        const val F_BIRTHDAY = "birthday"
+        const val F_COMMITMENT_DATE = "commitmentDate"
         const val F_COUPLE_ID = "coupleId"
         const val F_CREATED_AT = "createdAt"
         const val F_CREATED_BY = "createdBy"

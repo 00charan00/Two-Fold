@@ -51,7 +51,11 @@ class ImportantDatesViewModelTest {
             calls += "update:$id:${edit.title}"
             return failWith?.let { Result.failure(it) } ?: Result.success(Unit)
         }
-        override suspend fun setTogetherSince(date: LocalDate): Result<Unit> {
+        override suspend fun setBirthday(name: String, date: LocalDate): Result<Unit> {
+        calls += "birthday:$date"
+        return failWith?.let { Result.failure(it) } ?: Result.success(Unit)
+    }
+    override suspend fun setTogetherSince(date: LocalDate): Result<Unit> {
             calls += "together:$date"
             return failWith?.let { Result.failure(it) } ?: Result.success(Unit)
         }

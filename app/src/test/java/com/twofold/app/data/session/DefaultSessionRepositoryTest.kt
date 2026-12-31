@@ -41,7 +41,8 @@ class DefaultSessionRepositoryTest {
     ) : CoupleRepository {
         override fun observeProfile(uid: String): Flow<UserProfile?> = flow { emit(profile) }
         override fun observeCouple(coupleId: String): Flow<CoupleSnapshot?> = flow { emit(snapshot) }
-        override suspend fun createProfile(uid: String, displayName: String) = Result.success(Unit)
+        override suspend fun createProfile(uid: String, displayName: String, about: com.twofold.app.domain.model.AboutYou) = Result.success(Unit)
+        override suspend fun saveAbout(uid: String, coupleId: String?, about: com.twofold.app.domain.model.AboutYou) = Result.success(Unit)
         override suspend fun createCouple(uid: String, displayName: String) = Result.success("c1")
         override suspend fun createInvite(uid: String, coupleId: String): Result<Invite> = error("unused")
         override suspend fun findActiveInvite(uid: String): Result<Invite?> = Result.success(null)

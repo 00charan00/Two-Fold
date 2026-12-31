@@ -15,9 +15,9 @@ The rules are tested against the Firebase Emulator in [`rules-tests/`](rules-tes
 
 | Path | Purpose |
 |---|---|
-| `users/{uid}` | Own profile. `coupleId` is `null` until the user belongs to a space. |
+| `users/{uid}` | Own profile, readable only by its owner. `coupleId` is `null` until the user belongs to a space. Also holds the optional "About you" answers: `gender` (GIRL or BOY, **write-once**, locked by the rules), `birthday` and `commitmentDate` (valid `YYYY-MM-DD` text). |
 | `couples/{coupleId}` | `memberIds` (array) and `memberCount` (1 or 2). |
-| `couples/{coupleId}/members/{uid}` | One document per member (display name, join time). |
+| `couples/{coupleId}/members/{uid}` | One document per member (display name, join time, optional `gender`). The gender here can only be written once and must equal the one on the member's own profile, so nobody can claim a different gender to the partner than they saved, and the partner cannot write it at all. The couple's Health screens will trust this field. |
 | `invites/{code}` | The document ID **is** the secret code. |
 
 See [FIRESTORE_SCHEMA.md](FIRESTORE_SCHEMA.md) for fields.

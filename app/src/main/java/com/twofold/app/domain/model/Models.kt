@@ -5,11 +5,19 @@ import java.time.Instant
 /** The signed-in Firebase Authentication identity. */
 data class AuthUser(val uid: String, val email: String?)
 
-/** `users/{uid}` — one per account. [coupleId] is null until the user creates or joins a couple space. */
-data class UserProfile(val uid: String, val displayName: String, val coupleId: String?)
+/**
+ * `users/{uid}` — one per account, private to that person. [coupleId] is null until the user creates or joins a
+ * couple space. [about] holds gender, birthday and commitment date (all empty for people who signed up earlier).
+ */
+data class UserProfile(
+    val uid: String,
+    val displayName: String,
+    val coupleId: String?,
+    val about: AboutYou = AboutYou(),
+)
 
-/** `couples/{coupleId}/members/{uid}` */
-data class Member(val uid: String, val displayName: String)
+/** `couples/{coupleId}/members/{uid}` — what the partner may see. [gender] is null until the person has chosen one. */
+data class Member(val uid: String, val displayName: String, val gender: Gender? = null)
 
 /** `couples/{coupleId}` */
 data class Couple(val id: String, val createdBy: String, val memberIds: List<String>)

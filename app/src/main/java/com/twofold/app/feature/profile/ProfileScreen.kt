@@ -47,6 +47,15 @@ fun ProfileScreen(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { viewModel.save(user.uid) }),
         )
+        AboutYouFields(
+            value = state.about,
+            lockedGender = null,
+            existingTogether = null,
+            enabled = !state.isSaving,
+            onGender = viewModel::onGender,
+            onBirthday = viewModel::onBirthday,
+            onCommitment = viewModel::onCommitment,
+        )
         state.errorRes?.let {
             Text(text = stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }

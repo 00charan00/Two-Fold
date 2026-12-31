@@ -24,6 +24,12 @@ interface ImportantDateRepository {
     /** Sets (or changes) the one "Together since" date. */
     suspend fun setTogetherSince(date: LocalDate): Result<Unit>
 
+    /**
+     * Sets this person's own birthday record (fixed id `birthday_<uid>`, yearly): creates it, or changes its day and
+     * title when they differ. A no-op when nothing changed.
+     */
+    suspend fun setBirthday(name: String, date: LocalDate): Result<Unit>
+
     /** Deleting needs the other partner's approval (see the delete gate). */
     suspend fun delete(id: String): Result<Unit>
 }

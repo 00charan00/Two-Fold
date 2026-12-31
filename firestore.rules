@@ -46,6 +46,32 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
 
+    // ---- "About you" profile fields (gender, birthday, commitment date) ----
+    // Gender is GIRL or BOY and can be set exactly once (it is locked afterwards). Dates are YYYY-MM-DD text.
+    function validGender(value) {
+      return value in ['GIRL', 'BOY'];
+    }
+
+    function validDay(value) {
+      return value is string
+        && value.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])');
+    }
+
+    // Optional fields on a NEW users document.
+    function validAboutOnCreate(d) {
+      return (!('gender' in d.keys()) || validGender(d.gender))
+        && (!('birthday' in d.keys()) || validDay(d.birthday))
+        && (!('commitmentDate' in d.keys()) || validDay(d.commitmentDate));
+    }
+
+    // On update: gender may only go from "absent" to a valid value, never change again; dates stay valid.
+    function validAboutOnUpdate() {
+      return (!('gender' in changedKeys())
+          || (!('gender' in resource.data.keys()) && validGender(request.resource.data.gender)))
+        && (!('birthday' in changedKeys()) || validDay(request.resource.data.birthday))
+        && (!('commitmentDate' in changedKeys()) || validDay(request.resource.data.commitmentDate));
+    }
+
     // The joiner's member document is only valid together with a consistent invite + couple change.
     function joinAllowed(coupleId, code) {
       let invite = get(invitePath(code)).data;
@@ -66,16 +92,18 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == userId;
 
       allow create: if signedIn() && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['displayName', 'coupleId', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['displayName', 'coupleId', 'createdAt', 'gender', 'birthday', 'commitmentDate'])
         && request.resource.data.keys().hasAll(['displayName', 'coupleId', 'createdAt'])
         && validName(request.resource.data.displayName)
+        && validAboutOnCreate(request.resource.data)
         && request.resource.data.coupleId == null
         && request.resource.data.createdAt == request.time;
 
       // coupleId may only change once, from null to a couple the user is actually a member of afterwards.
       allow update: if signedIn() && request.auth.uid == userId
-        && changedKeys().hasOnly(['displayName', 'coupleId'])
+        && changedKeys().hasOnly(['displayName', 'coupleId', 'gender', 'birthday', 'commitmentDate'])
         && validName(request.resource.data.displayName)
+        && validAboutOnUpdate()
         && (
           request.resource.data.coupleId == resource.data.coupleId
           || (
@@ -122,9 +150,13 @@ service cloud.firestore {
         allow read: if isMember(coupleId);
 
         allow create: if signedIn() && request.auth.uid == memberId
-          && request.resource.data.keys().hasOnly(['displayName', 'joinedAt', 'inviteCode'])
+          && request.resource.data.keys().hasOnly(['displayName', 'joinedAt', 'inviteCode', 'gender'])
           && request.resource.data.keys().hasAll(['displayName', 'joinedAt'])
           && validName(request.resource.data.displayName)
+          // The shared record may only carry the gender the person's own (private) profile has.
+          && (!('gender' in request.resource.data.keys())
+            || (validGender(request.resource.data.gender)
+              && getAfter(userPath(memberId)).data.get('gender', null) == request.resource.data.gender))
           && request.resource.data.joinedAt == request.time
           && (
             // Creator: the couple document does not exist yet and is created in the same write set.
@@ -141,11 +173,16 @@ service cloud.firestore {
             )
           );
 
-        // A member may rename themselves; nothing else about a member can change.
+        // A member may rename themselves and publish their gender ONCE (it must equal the gender on their own
+        // profile, which is itself write-once). Nothing else about a member can change.
         allow update: if signedIn() && request.auth.uid == memberId
           && isMember(coupleId)
-          && changedKeys().hasOnly(['displayName'])
-          && validName(request.resource.data.displayName);
+          && changedKeys().hasOnly(['displayName', 'gender'])
+          && validName(request.resource.data.displayName)
+          && (!('gender' in changedKeys())
+            || (!('gender' in resource.data.keys())
+              && validGender(request.resource.data.gender)
+              && getAfter(userPath(memberId)).data.get('gender', null) == request.resource.data.gender));
 
         allow delete: if false;
       }

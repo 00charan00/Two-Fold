@@ -1152,4 +1152,32 @@
         <item quantity="one">%1$d year</item>
         <item quantity="other">%1$d years</item>
     </plurals>
+
+    <!-- About you: gender (locked once set), birthday, the day you got together -->
+    <string name="about_section_title">A little about you</string>
+    <string name="about_gender_label">You are</string>
+    <string name="about_gender_girl">Girl</string>
+    <string name="about_gender_boy">Boy</string>
+    <string name="about_gender_warning">Choose carefully: you can’t change this later.</string>
+    <string name="about_gender_locked">Saved. It can’t be changed.</string>
+    <string name="about_birthday_label">Your birthday</string>
+    <string name="about_birthday_choose">Choose a date</string>
+    <string name="about_commitment_label">The day you got together (optional)</string>
+    <string name="about_commitment_choose">Choose a date</string>
+    <string name="about_commitment_hint">It starts your “together” counter on Home.</string>
+    <string name="about_commitment_existing">Already set to %1$s. Change it only if it is wrong.</string>
+    <string name="about_commitment_clear">Clear the date</string>
+    <string name="err_about_gender_missing">Choose Girl or Boy.</string>
+    <string name="err_about_birthday_missing">Choose your birthday.</string>
+    <string name="err_about_birthday_future">Your birthday can’t be in the future.</string>
+    <string name="err_about_birthday_old">Please check your birthday: it is more than 120 years ago.</string>
+    <string name="err_about_birthday_young">You need to be at least 13 to use Two Fold.</string>
+    <string name="err_about_commitment_future">The day you got together can’t be in the future.</string>
+    <string name="err_about_commitment_birthday">That day is before your birthday.</string>
+    <string name="err_about_gender_locked">Your answer is already saved and can’t be changed.</string>
+
+    <string name="finish_profile_title">Finish your profile</string>
+    <string name="finish_profile_body">Add your birthday and whether you are a girl or a boy. It takes a minute and sets up what comes next.</string>
+    <string name="finish_profile_action">Finish</string>
+    <string name="finish_profile_dialog_title">Finish your profile</string>
 </resources>

@@ -118,6 +118,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Welcome(state, navigation.onOpenDates)
+            com.twofold.app.feature.profile.FinishProfileCard()
             LoveNotesCard(
                 state = state,
                 onSave = viewModel::saveLoveNote,

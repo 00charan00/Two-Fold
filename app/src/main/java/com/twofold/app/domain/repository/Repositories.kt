@@ -1,5 +1,6 @@
 package com.twofold.app.domain.repository
 
+import com.twofold.app.domain.model.AboutYou
 import com.twofold.app.domain.model.AuthUser
 import com.twofold.app.domain.model.CoupleSnapshot
 import com.twofold.app.domain.model.Invite
@@ -34,7 +35,15 @@ interface CoupleRepository {
     /** Emits null if the couple document is missing or unreadable. */
     fun observeCouple(coupleId: String): Flow<CoupleSnapshot?>
 
-    suspend fun createProfile(uid: String, displayName: String): Result<Unit>
+    /** Creates the profile (or renames an existing one). [about] is stored too when it has anything in it. */
+    suspend fun createProfile(uid: String, displayName: String, about: AboutYou = AboutYou()): Result<Unit>
+
+    /**
+     * Saves "About you" answers on the private profile and, when [coupleId] is known, publishes the gender on the shared
+     * member record. A gender that is already saved is never changed (the call fails with
+     * [com.twofold.app.domain.model.CoupleException.Rejected] if it differs).
+     */
+    suspend fun saveAbout(uid: String, coupleId: String?, about: AboutYou): Result<Unit>
 
     /** Creates a new couple space with [uid] as its first member. Returns the couple ID. */
     suspend fun createCouple(uid: String, displayName: String): Result<String>

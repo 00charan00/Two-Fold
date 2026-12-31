@@ -10,6 +10,9 @@ Paths are defined once in `core/firestore/FirestorePaths.kt`. All timestamps are
 | `displayName` | string | 1–40 characters |
 | `coupleId` | string \| null | `null` until the user creates/joins a space; set once |
 | `createdAt` | timestamp | server time |
+| `gender` | string, optional | `GIRL` or `BOY`. Written once (at sign-up, or later by "Finish your profile") and then **locked** by the rules. Private to the user; the partner sees it only through `members/{uid}.gender` |
+| `birthday` | string, optional | `YYYY-MM-DD`; can be corrected. Private; published to the couple as the yearly birthday record `importantDates/birthday_<uid>` |
+| `commitmentDate` | string, optional | `YYYY-MM-DD`, the day the couple got together. Private; becomes `importantDates/together_since` when the couple has none yet |
 
 Readable/writable only by `uid`. Never deletable.
 
@@ -21,6 +24,9 @@ Readable/writable only by `uid`. Never deletable.
 | `memberIds` | array<string> | 1 or 2 uids; creator first |
 | `memberCount` | number | 1 or 2; equals `memberIds.size()` |
 | `createdAt` | timestamp | server time |
+| `gender` | string, optional | `GIRL` or `BOY`. Written once (at sign-up, or later by "Finish your profile") and then **locked** by the rules. Private to the user; the partner sees it only through `members/{uid}.gender` |
+| `birthday` | string, optional | `YYYY-MM-DD`; can be corrected. Private; published to the couple as the yearly birthday record `importantDates/birthday_<uid>` |
+| `commitmentDate` | string, optional | `YYYY-MM-DD`, the day the couple got together. Private; becomes `importantDates/together_since` when the couple has none yet |
 
 Readable by members. After creation the only allowed change is the join (`memberIds` + `memberCount` 1 → 2).
 
@@ -31,6 +37,7 @@ Readable by members. After creation the only allowed change is the join (`member
 | `displayName` | string | 1–40 characters; the member may rename themselves |
 | `joinedAt` | timestamp | server time |
 | `inviteCode` | string | only on the joiner's document; the code consumed to join |
+| `gender` | string, optional | `GIRL` or `BOY`, copied from the member's own `users/{uid}.gender` so the partner's phone knows which Health screens to show. Must equal the profile's value and can be written once; absent for people who have not finished their profile |
 
 ## `couples/{coupleId}/reminders/{reminderId}`
 
@@ -134,6 +141,9 @@ Document ID: 10 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`.
 | `coupleId` | string | target space |
 | `createdBy` | string | uid |
 | `createdAt` | timestamp | server time |
+| `gender` | string, optional | `GIRL` or `BOY`. Written once (at sign-up, or later by "Finish your profile") and then **locked** by the rules. Private to the user; the partner sees it only through `members/{uid}.gender` |
+| `birthday` | string, optional | `YYYY-MM-DD`; can be corrected. Private; published to the couple as the yearly birthday record `importantDates/birthday_<uid>` |
+| `commitmentDate` | string, optional | `YYYY-MM-DD`, the day the couple got together. Private; becomes `importantDates/together_since` when the couple has none yet |
 | `expiresAt` | timestamp | ≤ 25 h after creation (client uses 24 h) |
 | `used` | boolean | flips `false → true` once |
 | `usedBy` | string \| null | uid of the joiner |

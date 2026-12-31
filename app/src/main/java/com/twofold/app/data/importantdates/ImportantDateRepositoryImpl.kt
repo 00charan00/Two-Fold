@@ -6,7 +6,9 @@ import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.approvals.DeleteGate
 import com.twofold.app.data.local.ImportantDateDao
 import com.twofold.app.data.local.ImportantDateEntity
+import com.twofold.app.domain.model.AboutYouSharing
 import com.twofold.app.domain.model.DeletableKind
+import com.twofold.app.domain.model.birthdayDateId
 import com.twofold.app.domain.model.ImportantDate
 import com.twofold.app.domain.model.ImportantDateEdit
 import com.twofold.app.domain.model.ImportantDateException
@@ -96,6 +98,32 @@ class ImportantDateRepositoryImpl @Inject constructor(
             title = TOGETHER_TITLE,
             date = date.toString(),
             yearly = false,
+            createdBy = space.uid,
+            createdAtMs = now,
+            updatedAtMs = now,
+            pendingSync = true,
+        )
+        dao.upsert(entity)
+        tracker.track(remote.create(space, entity))
+        return Result.success(Unit)
+    }
+
+    override suspend fun setBirthday(name: String, date: LocalDate): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(ImportantDateException.NoActiveSpace())
+        val title = AboutYouSharing.birthdayTitle(name)
+        val edit = ImportantDateEdit(ImportantDateKind.BIRTHDAY, title, date, yearly = true)
+        ImportantDates.validate(edit, today())?.let { return Result.failure(ImportantDateException.Invalid(it)) }
+        val id = birthdayDateId(space.uid)
+        val existing = dao.get(id)
+        if (existing != null) return save(space, existing, existing.copy(title = title, date = date.toString(), updatedAtMs = clock.millis()))
+        val now = clock.millis()
+        val entity = ImportantDateEntity(
+            id = id,
+            coupleId = space.coupleId,
+            kind = ImportantDateKind.BIRTHDAY.key,
+            title = title,
+            date = date.toString(),
+            yearly = true,
             createdBy = space.uid,
             createdAtMs = now,
             updatedAtMs = now,
