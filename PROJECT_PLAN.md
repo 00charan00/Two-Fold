@@ -38,6 +38,10 @@ checks are proven on two emulators.
 | 23 | **E5: Sync button** ("Sync now": retry pending writes, refresh listeners), then a last full check of everything | 2% | **Last, do not forget** |
 | | **Still to do** | **3%** | |
 
+## Next big job: the Floralis period/health integration
+
+This table is the original plan (97% done; item 23 is folded into step 13 of the new plan). The new work is tracked in **`CYCLE_INTEGRATION_PLAN.md`** (its own table, steps 0-13). **Step 0 (foundations) is done: 8% of that plan.** Steps 1-13 are to do; the next is step 1, the signup profile (gender, birthday, commitment date), which needs the user to publish rules.
+
 ## Order to follow
 
 14 → 15 → 16 → 17 → 18 → 19 → 20 → 21 → 22 → 23.

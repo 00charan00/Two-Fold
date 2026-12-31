@@ -1,9 +1,9 @@
-# Floralis integration plan (approved 2026-12-31, nothing built yet)
+# Floralis integration plan (approved 2026-12-31, step 0 done)
 
 Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
 Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
 
-**Progress: 0% (nothing started).** Update the Status column below in every commit, and report with the usual table.
+**Progress: 8% (step 0 done; next is step 1).** Update the Status column below in every commit, and report with the usual table.
 
 ## Ground rules
 
@@ -60,7 +60,7 @@ encrypted; anything derived from shared data can be recomputed by whoever can re
 
 | # | Step | Weight | Status | User does |
 |---|---|---|---|---|
-| 0 | Foundations: port Floralis logic and tests (no moods/symptoms); test that any new libraries fit | 8% | To do | Nothing |
+| 0 | Foundations: port Floralis logic and tests (no moods/symptoms); test that any new libraries fit | 8% | **Done** (build, lint, 791 unit tests pass; no screens, nothing to see on a phone) | Nothing |
 | 1 | Profile at signup: gender (locked), birthday, commitment date; "Finish your profile" for existing users; rules + tests | 8% | To do | Publish rules |
 | 2 | Data and privacy rules, Room v18: periods, health records, ownership rules, rules tests | 11% | To do | Publish rules |
 | 3 | Explore hub (Places + Watchlist cards) and the new Health tab slot | 3% | To do | Nothing |
@@ -75,9 +75,49 @@ encrypted; anything derived from shared data can be recomputed by whoever can re
 | 12 | PIN and biometric lock: ASK the user what to lock, then build exactly that | 3% | To do | Say what to lock |
 | 13 | Docs, final full check on both emulators (also the old item-21 leftovers: packing categories, expense notes, template editing, itinerary end time, Places two-phone, Open in Maps, Office week view, dark theme on dialogs/Places/Watchlist/Subscriptions, themed icon on a phone), and the leftover "Sync now" button (old plan item 23) | 4% | To do | Nothing |
 
+## Step 0 notes (what was actually ported, and what later steps must know)
+
+**Where it lives (all pure Kotlin, no Android types, package `com.twofold.app`):**
+
+| Floralis | Two Fold |
+|---|---|
+| `data/models/Models.kt` (PeriodRecord, DailyFlow, Phase, HeightEntry, WeightEntry, Medication, MedicationLog) | `domain/model/Cycle.kt`: plain data classes, no `@Serializable` (Room/Firestore mapping comes in step 2) |
+| `domain/cycle/CycleEngine`, `PeriodDays`, `CycleHistory`, `FertilityEstimator` | `domain/cycle/` (same names) |
+| `FloralisRepository.validatePeriod` | `domain/cycle/PeriodValidation.kt` (pure, returns a `PeriodProblem`) |
+| `domain/health/Bmi` | `domain/health/Bmi.kt` |
+| `Notifier.nextMedicationTime` | `domain/health/MedicationSchedule.kt` |
+| `domain/Dates` | `domain/Dates.kt` |
+| `domain/insights/Insights`, `YearlyReport` | `domain/insights/` (cycle/period trends only) |
+| `security/LockPolicy` | `security/LockPolicy.kt` (nothing uses it yet) |
+
+**Deliberate differences from Floralis (so nobody "fixes" them back):**
+
+- **Moods and symptoms are gone**, including `moodByPhase`, mood/symptom insights and the mood parts of the yearly report. `Insights` and `YearlyReport` now take a plain `List<PeriodRecord>` instead of Floralis's `AppData`, so both partners can run them on the same shared periods.
+- **No user-facing English text in the domain.** Floralis put sentences in the logic (enum `label`s, `HistoryIssue.message`, `FertilityAssessment.explanation`, insight summaries, `DayEdit.error`). Two Fold keeps them as data: `HistoryIssue(type, date, otherDate, days)`, `PeriodProblem`, `PeriodDays.DayEditError`, `InsightNote`, `YearlyHighlight`, and enums without labels. **Steps 4, 5 and 7 must write each sentence in `strings.xml`** (with plurals) from those values. The safe-day wording rules in Floralis `CLAUDE.md` still apply: always the disclaimer "estimate only, not contraception, no STI protection", never worded as a diagnosis, and the "period is late" text may mention a pregnancy test but never says "you are pregnant". Floralis tested this on the English text; the step-5 string-resource test must check it again.
+- `Bmi` takes a small `BmiProfile(dateOfBirth, heightCm, heightHistory)` instead of Floralis's whole `Profile` (each partner has their own height; the date of birth will come from the step-1 profile).
+- `Medication.repeat` and `MedicationLog.status` are enums (`MedicationRepeat`, `MedicationStatus`) instead of strings.
+- `Dates` lost `greeting` (Home has its own, and it had a hard-coded emoji); its formatters are functions taking a `Locale`, not fields frozen at start-up.
+- `Range` was renamed `InsightRange`.
+- Weight, height and medication rules were ported with the same logic; the weekly weight reminder is `Bmi.nextReminder` and the medication one is `MedicationSchedule.next`. Step 6 only has to schedule the alarms.
+
+**Tests:** 113 new JVM tests in `app/src/test/java/com/twofold/app/{domain,security}` (CycleEngine 11, DailyFlow 11, PeriodDayEdit 17 incl. validation, PhaseCoverage 3, SafeDay 3, FertilityEstimator 20, Bmi 20, MedicationSchedule 7, Dates 3, Insights 6, YearlyReport 6, LockPolicy 6). Not ported on purpose: Floralis's repository/file-storage tests (`DailyFlowTest` repository parts, `StorageTest`), the PNG export tests, the Notifier/Settings tests and the widget tests, because those parts are dropped or rebuilt on Room/Firestore. **Backup tests (`BackupTest`, `BackupCompatTest`) are NOT ported yet: they belong to step 11** together with `BackupManager`.
+
+**Libraries checked (2026-12-31) with a throwaway file that used them under Kotlin 2.4.0, then removed so the app does not ship unused code:**
+
+| Library | Needed for | Result |
+|---|---|---|
+| `androidx.biometric:biometric:1.4.0` | step 12 lock | Compiles, dexes and passes lint. It pulls `androidx.fragment` 1.6.2 and `appcompat`. **`BiometricPrompt` needs a `FragmentActivity`, and Two Fold's `MainActivity` is a `ComponentActivity`: step 12 must change that (Floralis did the same) and re-run the instrumented tests.** |
+| `androidx.documentfile:documentfile:1.1.0` | step 11 backup folder (SAF) | Compiles, dexes and passes lint. |
+| `kotlinx-serialization` | not needed (the cycle code uses no JSON) | Stays at **1.7.3** with both libraries added (checked with `:app:dependencies`). Do not raise it. |
+| Glance, DataStore | Floralis widgets / settings | **Not brought over** (widgets dropped; Two Fold already decided against DataStore). |
+| WorkManager 2.12.0 | step 11 automatic backup | Already in Two Fold (same version). |
+| AES-256-GCM / PBKDF2 / SHA-256 | step 11 backup encryption | Plain `javax.crypto` and `java.security`, no library. |
+
+To add them in the step that needs them: `biometric = "1.4.0"`, `documentfile = "1.1.0"` in `gradle/libs.versions.toml` and `implementation(...)` in `app/build.gradle.kts`.
+
 ## What each step involves
 
-0. Copy `CycleEngine`, `PeriodDays`, `CycleHistory`, `FertilityEstimator`, `Bmi`, `Dates`, `Insights`, `YearlyReport` (mood/symptom parts removed),
+0. (DONE, see the notes above.) Copy `CycleEngine`, `PeriodDays`, `CycleHistory`, `FertilityEstimator`, `Bmi`, `Dates`, `Insights`, `YearlyReport` (mood/symptom parts removed),
    `LockPolicy` and their tests (`CycleEngineTest`, `DailyFlowTest`, `PeriodDayEditTest`, `FertilityEstimatorTest`, `SafeDayTest`,
    `PhaseCoverageTest`, `BmiTest`, `DatesTest`, `LockPolicyTest`, adjusted `ExportAndInsightsTest`/`YearlyReportTieTest`, backup tests) into
    Two Fold, renamed. Needs only these models: PeriodRecord, DailyFlow, Phase, WeightEntry, HeightEntry, Medication, MedicationLog.
