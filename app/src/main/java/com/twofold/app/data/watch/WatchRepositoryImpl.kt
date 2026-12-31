@@ -3,6 +3,9 @@ package com.twofold.app.data.watch
 import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.core.sync.WriteTracker
+import com.twofold.app.data.approvals.DeleteGate
+import com.twofold.app.domain.model.DeletableKind
+import com.twofold.app.domain.model.ItemScope
 import com.twofold.app.data.local.WatchItemDao
 import com.twofold.app.data.local.WatchItemEntity
 import com.twofold.app.data.local.isPartnersPrivate
@@ -35,6 +38,7 @@ class WatchRepositoryImpl @Inject constructor(
     private val dao: WatchItemDao,
     private val remote: WatchRemote,
     private val holder: ActiveSpaceHolder,
+    private val gate: DeleteGate,
     private val tracker: WriteTracker,
     private val clock: Clock,
 ) : WatchRepository {
@@ -124,8 +128,10 @@ class WatchRepositoryImpl @Inject constructor(
         val space = holder.space.value ?: return Result.failure(WatchException.NoActiveSpace())
         val target = dao.get(id) ?: return Result.failure(WatchException.NotFound())
         if (isPartnersPrivate(target.scope, target.ownerUid, space.uid)) return Result.failure(WatchException.NotYours())
-        dao.delete(id)
-        tracker.track(remote.delete(space, id))
+        gate.guard(DeletableKind.WATCH, id, target.title, target.scope == ItemScope.SHARED.key) {
+            dao.delete(id)
+            tracker.track(remote.delete(space, id))
+        }
         return Result.success(Unit)
     }
 

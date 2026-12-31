@@ -5,7 +5,7 @@ rough estimate of effort that add up to 100%, not exact measurements. **Update t
 Details of each requirement live in `SPEC_CHECKLIST.md` (what was asked), `TEST_STATUS.md` (what is proven on a phone),
 `CLAUDE.md` (where we stopped and how to work).
 
-**Rules status (2026-12-31): the user has published the latest `firestore.rules`, which covers everything up to and including item 13. Nothing is waiting to be published.** The next publishes are needed after items 15, 19 and 20.
+**Rules status (2026-12-31): the user has published the latest `firestore.rules`, which covers everything up to and including item 15 (approved deletes). Nothing is waiting to be published.** The next publishes are needed after items 19 and 20.
 
 "Done" means built, covered by the automatic tests and mostly seen working on an emulator. Item 21 is where the remaining older
 checks are proven on two emulators.
@@ -26,9 +26,9 @@ checks are proven on two emulators.
 | 12 | E3: INR (₹) everywhere, Indian digit grouping, no currency picker | 1% | Done |
 | 13 | E1: "Just me" visible to both, only the owner can change it | 3% | Done |
 | 14 | **E4: Home calendar**, colour coded, every feature, legend + filters, card on Home opens full screen; shared dates rose, mine blush, partner's lavender | 5% | Done (seen on 5554; two-phone not yet) |
-| | **Done so far** | **66%** | |
-| 15 | **E2: deleting a shared item needs both partners' approval** (Room v15, rules in ~12 collections, "Ask to delete" + Approve/Decline, pending card on Home) | 8% | **NEXT**, **user publishes rules** |
-| 16 | **B2b: subscription renewal reminders** (local, configurable days before, per-phone setting) | 1% | To do |
+| 15 | **E2: deleting a shared item needs both partners' approval** (Room v15, rules in 11 collections, ask + Approve/Keep it, pending card on Home) | 8% | Done (rules published; seen on both emulators for the watchlist; other kinds covered by rules + unit tests) |
+| | **Done so far** | **74%** | |
+| 16 | **B2b: subscription renewal reminders** (local, configurable days before, per-phone setting) | 1% | **NEXT** |
 | 17 | **R1 romantic look:** rose / blush / gold on warm cream, plum dark mode, rounder cards, gentle heading font, heart icons, splash screen, time-of-day colour wash on the Home header | 2% | To do |
 | 18 | **R2 warm words and delight:** loving wording and empty states, celebration moments (confetti, "Well done, together!"), soft animations, gentle haptic taps | 2% | To do |
 | 19 | **R3 Together since + Important dates:** anniversary counter on Home; anniversaries, birthdays, custom dates with countdowns on Home and calendar, local reminder | 3% | To do, **user publishes rules** |
@@ -36,7 +36,7 @@ checks are proven on two emulators.
 | 21 | **Older live checks** on both emulators: Travel itinerary end time/reorder + template editing; Office filters, casual/custom leave, notifications, partner alerts; Places ratings/favourites/filters; Watchlist sorts, genre/language filters, search; Reminders + Bucket two-phone; Subscriptions sync two-phone; Home + Backup two-phone; reboot / time-zone / offline | 6% | To do |
 | 22 | **Group C final polish:** WorkManager + DataStore, pagination, ViewModel/UI/Room tests, dark theme + accessibility pass, themed icon, README/ARCHITECTURE refresh | 9% | To do |
 | 23 | **E5: Sync button** ("Sync now": retry pending writes, refresh listeners), then a last full check of everything | 2% | **Last, do not forget** |
-| | **Still to do** | **34%** | |
+| | **Still to do** | **26%** | |
 
 ## Order to follow
 
@@ -50,7 +50,7 @@ checks are proven on two emulators.
 - Test on emulators 5554 (Sharu) and 5556 (testc1) without asking; one command at a time per emulator.
 - Commit and push after each step with no co-author lines; record results in `TEST_STATUS.md` in the same commit.
 - Hard constraints never change: Firebase Spark only, no images stored, no paid services, no calendar integration, no analytics.
-- After items 15, 19 and 20 tell the user to republish `firestore.rules` (Firebase console, Firestore, Rules, Publish).
+- After items 19 and 20 tell the user to republish `firestore.rules` (Firebase console, Firestore, Rules, Publish).
 
 ## Assumptions the user may still change
 

@@ -85,7 +85,7 @@ class BucketRepositoryImplTest {
     private val holder = ActiveSpaceHolder().also { it.set(ActiveSpace("couple1", "alice")) }
 
     private fun TestScope.repo(zone: ZoneId = ZoneId.of("UTC")) = BucketRepositoryImpl(
-        dao, remote, holder, WriteTracker(reporter, backgroundScope), Clock.fixed(now, zone),
+        dao, remote, holder, com.twofold.app.data.approvals.PassThroughGate, WriteTracker(reporter, backgroundScope), Clock.fixed(now, zone),
     )
 
     private fun edit(title: String = "See the northern lights") = BucketEdit(

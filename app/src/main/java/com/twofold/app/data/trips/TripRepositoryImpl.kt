@@ -2,6 +2,8 @@ package com.twofold.app.data.trips
 
 import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.ActiveSpaceHolder
+import com.twofold.app.data.approvals.DeleteGate
+import com.twofold.app.domain.model.DeletableKind
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.TripDao
 import com.twofold.app.data.local.TripEntity
@@ -32,6 +34,7 @@ class TripRepositoryImpl @Inject constructor(
     private val dao: TripDao,
     private val remote: TripRemote,
     private val holder: ActiveSpaceHolder,
+    private val gate: DeleteGate,
     private val tracker: WriteTracker,
     private val clock: Clock,
     private val cascades: Set<@JvmSuppressWildcards TripCascade>,
@@ -92,10 +95,12 @@ class TripRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(TripException.NoActiveSpace())
-        dao.get(id) ?: return Result.failure(TripException.NotFound())
-        cascades.forEach { it.deleteForTrip(space, id) }
-        dao.delete(id)
-        tracker.track(remote.delete(space, id))
+        val target = dao.get(id) ?: return Result.failure(TripException.NotFound())
+        gate.guard(DeletableKind.TRIP, id, target.name, shared = true) {
+            cascades.forEach { it.deleteForTrip(space, id) }
+            dao.delete(id)
+            tracker.track(remote.delete(space, id))
+        }
         return Result.success(Unit)
     }
 

@@ -84,7 +84,7 @@ class WatchRepositoryImplTest {
     private val holder = ActiveSpaceHolder().also { it.set(ActiveSpace("couple1", "alice")) }
 
     private fun TestScope.repo() = WatchRepositoryImpl(
-        dao, remote, holder, WriteTracker(reporter, backgroundScope), Clock.fixed(now, ZoneId.of("UTC")),
+        dao, remote, holder, com.twofold.app.data.approvals.PassThroughGate, WriteTracker(reporter, backgroundScope), Clock.fixed(now, ZoneId.of("UTC")),
     )
 
     private suspend fun WatchRepositoryImpl.create(edit: WatchEdit): Result<String> = create(WatchDraft(ItemScope.SHARED, edit))

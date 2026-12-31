@@ -150,7 +150,7 @@
     <string name="reminder_field_unit">Unit</string>
     <string name="reminder_field_remind">Remind me</string>
     <string name="reminder_delete_title">Delete this reminder?</string>
-    <string name="reminder_delete_body">This can\'t be undone. If it is shared, it is deleted for both of you.</string>
+    <string name="reminder_delete_body">If it is shared, your partner has to agree first: they get a request on their Home screen. A Just me reminder is deleted at once. This can\'t be undone.</string>
     <string name="repeat_none">Does not repeat</string>
     <string name="repeat_daily">Every day</string>
     <string name="repeat_weekly">Every week</string>
@@ -223,7 +223,7 @@
     <string name="bucket_scope_shared_hint">A goal for both of you. You can both see and edit it.</string>
     <string name="bucket_scope_mine_hint">Your partner can see this one, but only you can change it.</string>
     <string name="bucket_delete_title">Delete this item?</string>
-    <string name="bucket_delete_body">This can\'t be undone. If it is shared, it is deleted for both of you.</string>
+    <string name="bucket_delete_body">If it is shared, your partner has to agree first: they get a request on their Home screen. A Just me item is deleted at once. This can\'t be undone.</string>
     <string name="bucket_err_title_empty">Give the item a title.</string>
     <string name="bucket_err_title_long">The title can be at most 120 characters.</string>
     <string name="bucket_err_description_long">The description can be at most 1000 characters.</string>
@@ -320,7 +320,7 @@
     <string name="trip_field_notes">Notes (optional)</string>
     <string name="trip_hint_shared">Trips are shared: you can both see and edit them.</string>
     <string name="trip_delete_title">Delete this trip?</string>
-    <string name="trip_delete_body">This can\'t be undone. The trip is deleted for both of you.</string>
+    <string name="trip_delete_body">Your partner has to agree first: they get a request on their Home screen. Once they approve, the trip and everything in it is deleted for both of you. This can\'t be undone.</string>
     <string name="trip_err_name_empty">Give the trip a name.</string>
     <string name="trip_err_name_long">The name can be at most 80 characters.</string>
     <string name="trip_err_destination_empty">Enter a destination.</string>
@@ -350,7 +350,7 @@
     <string name="itinerary_clear_time">Remove time</string>
     <string name="itinerary_field_notes">Notes (optional)</string>
     <string name="itinerary_delete_title">Delete this plan?</string>
-    <string name="itinerary_delete_body">This can\'t be undone. It is deleted for both of you.</string>
+    <string name="itinerary_delete_body">Your partner has to agree first: they get a request on their Home screen. Once they approve, it is deleted for both of you.</string>
     <string name="itinerary_err_title_empty">Say what you are doing.</string>
     <string name="itinerary_err_title_long">The title can be at most 120 characters.</string>
     <string name="itinerary_err_place_long">The place can be at most 120 characters.</string>
@@ -379,7 +379,7 @@
     </plurals>
     <string name="packing_template_delete_cd">Delete template %1$s</string>
     <string name="packing_template_delete_title">Delete this template?</string>
-    <string name="packing_template_delete_body">Trips that already used it keep their items. The template is deleted for both of you.</string>
+    <string name="packing_template_delete_body">Trips that already used it keep their items. Your partner has to agree first: they get a request on their Home screen.</string>
     <string name="packing_save_template_title">Save as a template</string>
     <string name="packing_save_template_name">Template name</string>
     <string name="packing_save_template_hint">You can both add this list to any trip. It is saved with the %1$d items on the list now.</string>
@@ -444,7 +444,7 @@
     <string name="expense_split_hint_equal">Each of you pays half. The one who didn&#8217;t pay owes the other half.</string>
     <string name="expense_split_hint_none">Counts towards the trip total only. Nobody owes anything for it.</string>
     <string name="expense_delete_title">Delete this expense?</string>
-    <string name="expense_delete_body">This can&#8217;t be undone. It is deleted for both of you.</string>
+    <string name="expense_delete_body">Your partner has to agree first: they get a request on their Home screen. Once they approve, it is deleted for both of you.</string>
     <string name="expense_err_title_empty">Say what the money was for.</string>
     <string name="expense_err_title_long">The description can be at most 80 characters.</string>
     <string name="expense_err_amount">Enter an amount like 12.50.</string>
@@ -676,7 +676,7 @@
     <string name="place_scope_shared_label">Shared place</string>
     <string name="place_scope_mine_label">Just me place: only you can change it</string>
     <string name="place_delete_title">Delete this place?</string>
-    <string name="place_delete_body">It is removed for both of you and cannot be undone.</string>
+    <string name="place_delete_body">If it is shared, your partner has to agree first: they get a request on their Home screen. A Just me place is deleted at once. This cannot be undone.</string>
     <string name="place_err_name_empty">Give the place a name.</string>
     <string name="place_err_name_long">The name can be at most 80 characters.</string>
     <string name="place_err_area_long">The area can be at most 80 characters.</string>
@@ -739,7 +739,7 @@
     <string name="watch_scope_mine_hint">Your partner can see this one, but only you can change it.</string>
     <string name="watch_hint_privacy">Everything is typed in by you. Nothing is looked up online and there are no posters.</string>
     <string name="watch_delete_title">Delete this title?</string>
-    <string name="watch_delete_body">It is removed for both of you and cannot be undone.</string>
+    <string name="watch_delete_body">If it is shared, your partner has to agree first: they get a request on their Home screen. A Just me title is deleted at once. This cannot be undone.</string>
     <string name="watch_picker_open">Pick something to watch</string>
     <string name="watch_picker_title">What shall we watch?</string>
     <string name="watch_picker_intro">Picks one title at random from your &#8220;Want to watch&#8221; list. Narrow it down if you like.</string>
@@ -871,6 +871,28 @@
     <string name="home_kind_subscription">a subscription</string>
     <string name="home_open">Open</string>
 
+    <!-- Approved deletes (both partners must agree) -->
+    <string name="delete_notice_asked">Asked your partner to approve deleting &#8220;%1$s&#8221;. It stays until they agree.</string>
+    <string name="delete_notice_already">You already asked to delete &#8220;%1$s&#8221;. Waiting for your partner.</string>
+    <string name="delete_pending_title">Waiting for a yes</string>
+    <string name="delete_pending_partner">%1$s wants to delete %2$s &#8220;%3$s&#8221;.</string>
+    <string name="delete_pending_partner_fallback">Your partner</string>
+    <string name="delete_pending_mine">You asked to delete %1$s &#8220;%2$s&#8221;. Waiting for %3$s.</string>
+    <string name="delete_approve">Delete it</string>
+    <string name="delete_decline">Keep it</string>
+    <string name="delete_cancel">Cancel my request</string>
+    <string name="delete_kind_reminder">reminder</string>
+    <string name="delete_kind_bucket">bucket list item</string>
+    <string name="delete_kind_place">place</string>
+    <string name="delete_kind_watch">title</string>
+    <string name="delete_kind_trip">trip</string>
+    <string name="delete_kind_subscription">subscription</string>
+    <string name="delete_kind_itinerary">trip plan</string>
+    <string name="delete_kind_packing_item">packing item</string>
+    <string name="delete_kind_packing_template">packing template</string>
+    <string name="delete_kind_expense">expense</string>
+    <string name="delete_kind_holiday">holiday</string>
+
     <!-- Home calendar -->
     <string name="home_cal_title">Our calendar</string>
     <string name="home_cal_card_hint">Every date from every part of the app, in one place and colour coded. Tap to open.</string>
@@ -1001,7 +1023,7 @@
     <string name="subs_field_notes">Notes (optional)</string>
     <string name="subs_calculated_hint">Calculated: about %1$s a month and about %2$s a year. What you actually pay is the amount above.</string>
     <string name="subs_delete_title">Delete this subscription?</string>
-    <string name="subs_delete_body">It is removed for both of you. To keep a record instead, set its status to Cancelled.</string>
+    <string name="subs_delete_body">Your partner has to agree first: they get a request on their Home screen. To keep a record instead, set its status to Cancelled.</string>
     <string name="subs_err_name_empty">Give the subscription a name.</string>
     <string name="subs_err_name_long">The name can be at most 80 characters.</string>
     <string name="subs_err_amount">Enter the amount as a number, for example 9.99.</string>

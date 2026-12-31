@@ -3,6 +3,9 @@ package com.twofold.app.data.reminders
 import com.twofold.app.core.di.ApplicationScope
 import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.ActiveSpaceHolder
+import com.twofold.app.data.approvals.DeleteGate
+import com.twofold.app.domain.model.DeletableKind
+import com.twofold.app.domain.model.ReminderScope
 import com.twofold.app.core.sync.RemoteWrite
 import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.data.local.ReminderDao
@@ -49,6 +52,7 @@ class ReminderRepositoryImpl @Inject constructor(
     private val dao: ReminderDao,
     private val remote: ReminderRemote,
     private val holder: ActiveSpaceHolder,
+    private val gate: DeleteGate,
     private val status: SyncReporter,
     private val clock: Clock,
     @ApplicationScope private val appScope: CoroutineScope,
@@ -173,8 +177,10 @@ class ReminderRepositoryImpl @Inject constructor(
         val space = holder.space.value ?: return Result.failure(ReminderException.NoActiveSpace())
         val target = dao.get(id) ?: return Result.failure(ReminderException.NotFound())
         if (isPartnersPrivate(target.scope, target.ownerUid, space.uid)) return Result.failure(ReminderException.NotYours())
-        dao.delete(id)
-        track(remote.delete(space, id))
+        gate.guard(DeletableKind.REMINDER, id, target.title, target.scope == ReminderScope.SHARED.key) {
+            dao.delete(id)
+            track(remote.delete(space, id))
+        }
         return Result.success(Unit)
     }
 

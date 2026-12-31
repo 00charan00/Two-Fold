@@ -34,6 +34,9 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 ## Status
 
 ### Where we stopped (read this first)
+- **PROGRESS (2026-12-31): plan item 15, approved deletes (E2), is DONE (74% done, 26% to do). NEXT = item 16, subscription renewal reminders.** All rules are published (up to item 15).
+  Design: shared items are deleted only through `data/approvals/DeleteApprovals.guard` (interface `DeleteGate`, called by the 11 repositories' `delete`); the first partner creates `couples/{id}/deleteRequests/{collection}_{itemId}`, the other approves by deleting the item (rules allow it only while the other person's request exists), then the request is removed. Room v15 table `delete_requests`. Home shows the "Waiting for a yes" card (`DeleteRequestsCard`); `DeleteNotices` drives the "Asked your partner..." snackbar in `TwoFoldApp`. Tests: `DeleteApprovalsTest`, `rules-tests/tests/deleteRequests.test.js`, helpers `deleteHelpers.js` / `PassThroughGate`. Repository tests pass a `PassThroughGate`.
+  Lessons: the session flow starts as `Loading` (never treat it as "no partner"); the emulator network is slow and lossy, so wait a minute before calling a cross-phone sync broken; the image reader caches by path, so save each screenshot under a new file name.
 - **PROGRESS (2026-12-31, after `533eb5e`): plan item 14, the Home calendar, is DONE (66% done, 34% to do). NEXT = item 15, approved deletes (E2, Room v15, needs a rules publish).**
   Code: `domain/model/HomeCalendar.kt` (pure logic, 6 tests), `feature/home/HomeCalendarViewModel.kt` + `HomeCalendarScreen.kt` (card + full screen), route `home/calendar` in `TwoFoldApp.kt`.
   Colours: shared rose, mine blush, partner lavender. Seen on 5554 only (see `TEST_STATUS.md`).

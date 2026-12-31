@@ -2,6 +2,8 @@ package com.twofold.app.data.itinerary
 
 import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.ActiveSpaceHolder
+import com.twofold.app.data.approvals.DeleteGate
+import com.twofold.app.domain.model.DeletableKind
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.ItineraryItemDao
 import com.twofold.app.data.local.ItineraryItemEntity
@@ -33,6 +35,7 @@ class ItineraryRepositoryImpl @Inject constructor(
     private val tripDao: TripDao,
     private val remote: ItineraryRemote,
     private val holder: ActiveSpaceHolder,
+    private val gate: DeleteGate,
     private val tracker: WriteTracker,
     private val clock: Clock,
 ) : ItineraryRepository, TripCascade {
@@ -114,9 +117,11 @@ class ItineraryRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(ItineraryException.NoActiveSpace())
-        dao.get(id) ?: return Result.failure(ItineraryException.NotFound())
-        dao.delete(id)
-        tracker.track(remote.delete(space, id))
+        val target = dao.get(id) ?: return Result.failure(ItineraryException.NotFound())
+        gate.guard(DeletableKind.ITINERARY, id, target.title, shared = true) {
+            dao.delete(id)
+            tracker.track(remote.delete(space, id))
+        }
         return Result.success(Unit)
     }
 

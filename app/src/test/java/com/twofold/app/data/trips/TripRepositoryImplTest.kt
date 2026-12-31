@@ -82,7 +82,7 @@ class TripRepositoryImplTest {
     private val cascade = TripCascade { _, tripId -> cascadeCalls += tripId to (dao.get(tripId) != null) }
 
     private fun TestScope.repo(zone: ZoneId = ZoneId.of("UTC")) = TripRepositoryImpl(
-        dao, remote, holder, WriteTracker(reporter, backgroundScope), Clock.fixed(now, zone), setOf(cascade),
+        dao, remote, holder, com.twofold.app.data.approvals.PassThroughGate, WriteTracker(reporter, backgroundScope), Clock.fixed(now, zone), setOf(cascade),
     )
 
     private fun edit(

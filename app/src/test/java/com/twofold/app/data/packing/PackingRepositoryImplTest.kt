@@ -109,7 +109,7 @@ class PackingRepositoryImplTest {
     private val holder = ActiveSpaceHolder().also { it.set(space) }
 
     private fun TestScope.repo() = PackingRepositoryImpl(
-        dao, tripDao, remote, holder, WriteTracker(reporter, backgroundScope), Clock.fixed(now, ZoneId.of("UTC")),
+        dao, tripDao, remote, holder, com.twofold.app.data.approvals.PassThroughGate, WriteTracker(reporter, backgroundScope), Clock.fixed(now, ZoneId.of("UTC")),
     )
 
     @Test

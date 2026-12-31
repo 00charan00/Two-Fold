@@ -11,7 +11,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import com.twofold.app.domain.model.DeletableKind
+import com.twofold.app.domain.model.DeleteRequest
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -102,6 +107,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Welcome(state)
+            DeleteRequestsCard(state, viewModel::approveDelete, viewModel::removeDeleteRequest)
             CalendarCard(navigation.onOpenCalendar)
             RemindersCard(state, navigation.onOpenReminders, viewModel::completeReminder)
             TripsCard(state, navigation.onOpenTrips)
@@ -169,6 +175,52 @@ private fun Muted(text: String) = Text(
     style = MaterialTheme.typography.bodyMedium,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
+
+private fun DeletableKind.labelRes(): Int = when (this) {
+    DeletableKind.REMINDER -> R.string.delete_kind_reminder
+    DeletableKind.BUCKET -> R.string.delete_kind_bucket
+    DeletableKind.PLACE -> R.string.delete_kind_place
+    DeletableKind.WATCH -> R.string.delete_kind_watch
+    DeletableKind.TRIP -> R.string.delete_kind_trip
+    DeletableKind.SUBSCRIPTION -> R.string.delete_kind_subscription
+    DeletableKind.ITINERARY -> R.string.delete_kind_itinerary
+    DeletableKind.PACKING_ITEM -> R.string.delete_kind_packing_item
+    DeletableKind.PACKING_TEMPLATE -> R.string.delete_kind_packing_template
+    DeletableKind.EXPENSE -> R.string.delete_kind_expense
+    DeletableKind.HOLIDAY -> R.string.delete_kind_holiday
+}
+
+/** Requests to delete shared items: the partner's ask for a yes or no, and your own that are still waiting. */
+@Composable
+private fun DeleteRequestsCard(
+    state: HomeUiState,
+    onApprove: (DeleteRequest) -> Unit,
+    onRemove: (DeleteRequest) -> Unit,
+) {
+    if (state.deleteRequests.isEmpty()) return
+    val partner = state.partnerName ?: stringResource(R.string.delete_pending_partner_fallback)
+    SectionCard(stringResource(R.string.delete_pending_title), null) {
+        state.deleteRequests.forEach { request ->
+            val kind = stringResource(request.kind.labelRes())
+            if (request.requestedBy == state.myUid) {
+                Text(
+                    text = stringResource(R.string.delete_pending_mine, kind, request.title, partner),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                TextButton(onClick = { onRemove(request) }) { Text(stringResource(R.string.delete_cancel)) }
+            } else {
+                Text(
+                    text = stringResource(R.string.delete_pending_partner, partner, kind, request.title),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { onApprove(request) }) { Text(stringResource(R.string.delete_approve)) }
+                    OutlinedButton(onClick = { onRemove(request) }) { Text(stringResource(R.string.delete_decline)) }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun RemindersCard(state: HomeUiState, onOpen: () -> Unit, onComplete: (Reminder) -> Unit) {

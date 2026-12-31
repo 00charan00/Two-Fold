@@ -106,7 +106,7 @@ class ItineraryRepositoryImplTest {
     private val holder = ActiveSpaceHolder().also { it.set(space) }
 
     private fun TestScope.repo(zone: ZoneId = ZoneId.of("UTC")) = ItineraryRepositoryImpl(
-        dao, tripDao, remote, holder, WriteTracker(reporter, backgroundScope), Clock.fixed(now, zone),
+        dao, tripDao, remote, holder, com.twofold.app.data.approvals.PassThroughGate, WriteTracker(reporter, backgroundScope), Clock.fixed(now, zone),
     )
 
     private fun edit(

@@ -141,7 +141,7 @@ class ExpenseRepositoryImplTest {
     private val holder = ActiveSpaceHolder().also { it.set(space) }
 
     private fun TestScope.expenses() = ExpenseRepositoryImpl(
-        expenseDao, tripDao, expenseRemote, holder, WriteTracker(reporter, backgroundScope),
+        expenseDao, tripDao, expenseRemote, holder, com.twofold.app.data.approvals.PassThroughGate, WriteTracker(reporter, backgroundScope),
         Clock.fixed(now, ZoneId.of("UTC")),
     )
 

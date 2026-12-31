@@ -3,6 +3,13 @@ package com.twofold.app.core.di
 import com.twofold.app.data.auth.FirebaseAuthRepository
 import com.twofold.app.data.couple.FirestoreCoupleRepository
 import com.twofold.app.core.sync.SyncModule
+import com.twofold.app.data.approvals.DeleteApprovals
+import com.twofold.app.data.approvals.DeleteGate
+import com.twofold.app.data.approvals.DeleteRequestRemote
+import com.twofold.app.data.approvals.DeleteRequestRepositoryImpl
+import com.twofold.app.data.approvals.FirestoreDeleteRequestRemote
+import com.twofold.app.data.approvals.FirestoreDeleteRequestSync
+import com.twofold.app.domain.repository.DeleteRequestRepository
 import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.core.sync.SyncStatusRepository
 import com.twofold.app.data.bucket.BucketRemote
@@ -105,6 +112,22 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindSyncReporter(impl: SyncStatusRepository): SyncReporter
+
+    @Binds
+    @Singleton
+    abstract fun bindDeleteGate(impl: DeleteApprovals): DeleteGate
+
+    @Binds
+    @Singleton
+    abstract fun bindDeleteRequestRepository(impl: DeleteRequestRepositoryImpl): DeleteRequestRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDeleteRequestRemote(impl: FirestoreDeleteRequestRemote): DeleteRequestRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindDeleteRequestSync(impl: FirestoreDeleteRequestSync): SyncModule
 
     @Binds
     @Singleton

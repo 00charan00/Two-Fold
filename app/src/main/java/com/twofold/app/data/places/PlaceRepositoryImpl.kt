@@ -3,6 +3,9 @@ package com.twofold.app.data.places
 import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.core.sync.WriteTracker
+import com.twofold.app.data.approvals.DeleteGate
+import com.twofold.app.domain.model.DeletableKind
+import com.twofold.app.domain.model.ItemScope
 import com.twofold.app.data.local.PlaceDao
 import com.twofold.app.data.local.PlaceEntity
 import com.twofold.app.data.local.isPartnersPrivate
@@ -35,6 +38,7 @@ class PlaceRepositoryImpl @Inject constructor(
     private val dao: PlaceDao,
     private val remote: PlaceRemote,
     private val holder: ActiveSpaceHolder,
+    private val gate: DeleteGate,
     private val tracker: WriteTracker,
     private val clock: Clock,
 ) : PlaceRepository {
@@ -147,8 +151,10 @@ class PlaceRepositoryImpl @Inject constructor(
         val space = holder.space.value ?: return Result.failure(PlaceException.NoActiveSpace())
         val target = dao.get(id) ?: return Result.failure(PlaceException.NotFound())
         if (isPartnersPrivate(target.scope, target.ownerUid, space.uid)) return Result.failure(PlaceException.NotYours())
-        dao.delete(id)
-        tracker.track(remote.delete(space, id))
+        gate.guard(DeletableKind.PLACE, id, target.name, target.scope == ItemScope.SHARED.key) {
+            dao.delete(id)
+            tracker.track(remote.delete(space, id))
+        }
         return Result.success(Unit)
     }
 

@@ -7,6 +7,7 @@ import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.ALL_MIGRATIONS
 import com.twofold.app.data.local.BucketItemDao
+import com.twofold.app.data.local.DeleteRequestDao
 import com.twofold.app.data.local.ExpenseDao
 import com.twofold.app.data.local.HolidayDao
 import com.twofold.app.data.local.LeaveDao
@@ -104,6 +105,14 @@ object AppModule {
 
     @Provides
     fun provideSubscriptionDao(db: TwoFoldDatabase): SubscriptionDao = db.subscriptionDao()
+
+    @Provides
+    fun provideDeleteRequestDao(db: TwoFoldDatabase): DeleteRequestDao = db.deleteRequestDao()
+
+    @Provides
+    @IntoSet
+    fun provideDeleteRequestPendingSource(dao: DeleteRequestDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
 
     @Provides
     @Singleton

@@ -1,6 +1,8 @@
 package com.twofold.app.data.office
 
 import com.twofold.app.core.sync.ActiveSpaceHolder
+import com.twofold.app.data.approvals.DeleteGate
+import com.twofold.app.domain.model.DeletableKind
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.HolidayDao
 import com.twofold.app.data.local.HolidayEntity
@@ -43,6 +45,7 @@ class OfficeRepositoryImpl @Inject constructor(
     private val leaveDao: LeaveDao,
     private val remote: OfficeRemote,
     private val holder: ActiveSpaceHolder,
+    private val gate: DeleteGate,
     private val tracker: WriteTracker,
     private val clock: Clock,
 ) : OfficeRepository {
@@ -142,9 +145,11 @@ class OfficeRepositoryImpl @Inject constructor(
 
     override suspend fun deleteHoliday(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
-        holidayDao.get(id) ?: return Result.failure(OfficeException.NotFound())
-        holidayDao.delete(id)
-        tracker.track(remote.deleteHoliday(space, id))
+        val target = holidayDao.get(id) ?: return Result.failure(OfficeException.NotFound())
+        gate.guard(DeletableKind.HOLIDAY, id, target.name, shared = true) {
+            holidayDao.delete(id)
+            tracker.track(remote.deleteHoliday(space, id))
+        }
         return Result.success(Unit)
     }
 

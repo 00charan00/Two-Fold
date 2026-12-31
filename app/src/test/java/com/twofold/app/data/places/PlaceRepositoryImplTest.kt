@@ -84,7 +84,7 @@ class PlaceRepositoryImplTest {
     private val holder = ActiveSpaceHolder().also { it.set(ActiveSpace("couple1", "alice")) }
 
     private fun TestScope.repo() = PlaceRepositoryImpl(
-        dao, remote, holder, WriteTracker(reporter, backgroundScope), Clock.fixed(now, ZoneId.of("UTC")),
+        dao, remote, holder, com.twofold.app.data.approvals.PassThroughGate, WriteTracker(reporter, backgroundScope), Clock.fixed(now, ZoneId.of("UTC")),
     )
 
     /** Most tests only care about the content, so they add shared places. */

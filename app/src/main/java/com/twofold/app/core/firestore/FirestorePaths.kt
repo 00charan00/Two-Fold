@@ -68,6 +68,11 @@ class FirestorePaths(private val db: FirebaseFirestore) {
     fun subscriptions(coupleId: String): CollectionReference = couple(coupleId).collection(SUBSCRIPTIONS)
     fun subscription(coupleId: String, id: String): DocumentReference = subscriptions(coupleId).document(id)
 
+    fun deleteRequests(coupleId: String): CollectionReference = couple(coupleId).collection(DELETE_REQUESTS)
+
+    /** A request's document id is `<collection>_<itemId>`. */
+    fun deleteRequest(coupleId: String, id: String): DocumentReference = deleteRequests(coupleId).document(id)
+
     fun invites(): CollectionReference = db.collection(INVITES)
     fun invite(code: String): DocumentReference = invites().document(code)
 
@@ -90,6 +95,7 @@ class FirestorePaths(private val db: FirebaseFirestore) {
         const val PLACES = "places"
         const val WATCH_ITEMS = "watchItems"
         const val SUBSCRIPTIONS = "subscriptions"
+        const val DELETE_REQUESTS = "deleteRequests"
         const val INVITES = "invites"
     }
 }

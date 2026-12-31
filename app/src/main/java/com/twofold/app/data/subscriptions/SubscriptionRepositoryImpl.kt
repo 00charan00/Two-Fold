@@ -2,6 +2,8 @@ package com.twofold.app.data.subscriptions
 
 import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.ActiveSpaceHolder
+import com.twofold.app.data.approvals.DeleteGate
+import com.twofold.app.domain.model.DeletableKind
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.SubscriptionDao
 import com.twofold.app.data.local.SubscriptionEntity
@@ -34,6 +36,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
     private val dao: SubscriptionDao,
     private val remote: SubscriptionRemote,
     private val holder: ActiveSpaceHolder,
+    private val gate: DeleteGate,
     private val tracker: WriteTracker,
     private val clock: Clock,
 ) : SubscriptionRepository {
@@ -150,9 +153,11 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(SubscriptionException.NoActiveSpace())
-        dao.get(id) ?: return Result.failure(SubscriptionException.NotFound())
-        dao.delete(id)
-        tracker.track(remote.delete(space, id))
+        val target = dao.get(id) ?: return Result.failure(SubscriptionException.NotFound())
+        gate.guard(DeletableKind.SUBSCRIPTION, id, target.name, shared = true) {
+            dao.delete(id)
+            tracker.track(remote.delete(space, id))
+        }
         return Result.success(Unit)
     }
 

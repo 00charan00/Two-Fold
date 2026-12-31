@@ -2,6 +2,8 @@ package com.twofold.app.data.packing
 
 import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.ActiveSpaceHolder
+import com.twofold.app.data.approvals.DeleteGate
+import com.twofold.app.domain.model.DeletableKind
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.PackingItemDao
 import com.twofold.app.data.local.PackingItemEntity
@@ -33,6 +35,7 @@ class PackingRepositoryImpl @Inject constructor(
     private val tripDao: TripDao,
     private val remote: PackingRemote,
     private val holder: ActiveSpaceHolder,
+    private val gate: DeleteGate,
     private val tracker: WriteTracker,
     private val clock: Clock,
 ) : PackingRepository, TripCascade {
@@ -96,9 +99,11 @@ class PackingRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(PackingException.NoActiveSpace())
-        dao.get(id) ?: return Result.failure(PackingException.NotFound())
-        dao.delete(id)
-        tracker.track(remote.delete(space, id))
+        val target = dao.get(id) ?: return Result.failure(PackingException.NotFound())
+        gate.guard(DeletableKind.PACKING_ITEM, id, target.name, shared = true) {
+            dao.delete(id)
+            tracker.track(remote.delete(space, id))
+        }
         return Result.success(Unit)
     }
 

@@ -155,7 +155,7 @@ class OfficeRepositoryImplTest {
     private val holder = ActiveSpaceHolder().also { it.set(space) }
 
     private fun TestScope.repo() = OfficeRepositoryImpl(
-        patterns, exceptions, holidays, leaves, remote, holder, WriteTracker(FakeReporter(), backgroundScope),
+        patterns, exceptions, holidays, leaves, remote, holder, com.twofold.app.data.approvals.PassThroughGate, WriteTracker(FakeReporter(), backgroundScope),
         Clock.fixed(now, ZoneId.of("UTC")),
     )
 

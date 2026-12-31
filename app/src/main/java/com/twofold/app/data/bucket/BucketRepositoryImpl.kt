@@ -3,6 +3,9 @@ package com.twofold.app.data.bucket
 import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.core.sync.WriteTracker
+import com.twofold.app.data.approvals.DeleteGate
+import com.twofold.app.domain.model.DeletableKind
+import com.twofold.app.domain.model.ItemScope
 import com.twofold.app.data.local.BucketItemDao
 import com.twofold.app.data.local.BucketItemEntity
 import com.twofold.app.data.local.isPartnersPrivate
@@ -33,6 +36,7 @@ class BucketRepositoryImpl @Inject constructor(
     private val dao: BucketItemDao,
     private val remote: BucketRemote,
     private val holder: ActiveSpaceHolder,
+    private val gate: DeleteGate,
     private val tracker: WriteTracker,
     private val clock: Clock,
 ) : BucketRepository {
@@ -107,8 +111,10 @@ class BucketRepositoryImpl @Inject constructor(
         val space = holder.space.value ?: return Result.failure(BucketException.NoActiveSpace())
         val target = dao.get(id) ?: return Result.failure(BucketException.NotFound())
         if (isPartnersPrivate(target.scope, target.ownerUid, space.uid)) return Result.failure(BucketException.NotYours())
-        dao.delete(id)
-        tracker.track(remote.delete(space, id))
+        gate.guard(DeletableKind.BUCKET, id, target.title, target.scope == ItemScope.SHARED.key) {
+            dao.delete(id)
+            tracker.track(remote.delete(space, id))
+        }
         return Result.success(Unit)
     }
 

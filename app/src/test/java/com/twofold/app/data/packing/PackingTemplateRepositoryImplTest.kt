@@ -76,7 +76,7 @@ class PackingTemplateRepositoryImplTest {
     private val holder = ActiveSpaceHolder().also { it.set(ActiveSpace("couple1", "alice")) }
 
     private fun TestScope.repo() = PackingTemplateRepositoryImpl(
-        dao, remote, holder, WriteTracker(reporter, backgroundScope), Clock.fixed(now, ZoneId.of("UTC")),
+        dao, remote, holder, com.twofold.app.data.approvals.PassThroughGate, WriteTracker(reporter, backgroundScope), Clock.fixed(now, ZoneId.of("UTC")),
     )
 
     private fun names(vararg names: String) = names.map { PackingEntry(it) }

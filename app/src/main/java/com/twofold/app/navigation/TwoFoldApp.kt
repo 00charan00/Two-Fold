@@ -7,6 +7,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalResources
+import com.twofold.app.R
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -162,8 +168,22 @@ fun TwoFoldApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
 
+    val snackbarHost = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    LaunchedEffect(shellViewModel) {
+        shellViewModel.deleteNotices.collect { notice ->
+            snackbarHost.showSnackbar(
+                resources.getString(
+                    if (notice.alreadyAsked) R.string.delete_notice_already else R.string.delete_notice_asked,
+                    notice.title,
+                ),
+            )
+        }
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
             NavigationBar {
                 TopLevelDestination.entries.forEach { destination ->

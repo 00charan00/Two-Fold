@@ -6,6 +6,8 @@ import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.data.session.MemberDirectory
 import com.twofold.app.domain.ReminderQueries
 import com.twofold.app.domain.model.BucketProgress
+import com.twofold.app.domain.model.DeleteRequest
+import com.twofold.app.domain.repository.DeleteRequestRepository
 import com.twofold.app.domain.model.DayStatus
 import com.twofold.app.domain.model.Greeting
 import com.twofold.app.domain.model.HomeLogic
@@ -85,6 +87,8 @@ data class HomeUiState(
     val names: Map<String, String> = emptyMap(),
     val myUid: String? = null,
     val notice: ReminderDoneNotice? = null,
+    /** Requests to delete shared items, from either partner, waiting for an answer. */
+    val deleteRequests: List<DeleteRequest> = emptyList(),
     val isLoading: Boolean = true,
 )
 
@@ -114,6 +118,7 @@ class HomeViewModel @Inject constructor(
     subscriptionRepository: SubscriptionRepository,
     directory: MemberDirectory,
     holder: ActiveSpaceHolder,
+    private val deleteRequestRepository: DeleteRequestRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -139,11 +144,19 @@ class HomeViewModel @Inject constructor(
         holder.space,
     ) { board, watch, subs, names, space -> Part2(board, watch, subs, names, space?.uid) }
 
-    val state: StateFlow<HomeUiState> = combine(part1, part2, minuteTicker, notice) { p1, p2, now, pendingNotice ->
-        build(p1, p2, now, pendingNotice)
+    val state: StateFlow<HomeUiState> = combine(
+        part1, part2, minuteTicker, notice, deleteRequestRepository.observeAll(),
+    ) { p1, p2, now, pendingNotice, requests ->
+        build(p1, p2, now, pendingNotice, requests)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-    private fun build(p1: Part1, p2: Part2, now: Instant, pendingNotice: ReminderDoneNotice?): HomeUiState {
+    private fun build(
+        p1: Part1,
+        p2: Part2,
+        now: Instant,
+        pendingNotice: ReminderDoneNotice?,
+        requests: List<DeleteRequest>,
+    ): HomeUiState {
         val zone = clock.zone
         val today = now.atZone(zone).toLocalDate()
         val hour = ZonedDateTime.ofInstant(now, zone).hour
@@ -201,6 +214,7 @@ class HomeViewModel @Inject constructor(
             names = p2.names,
             myUid = p2.myUid,
             notice = pendingNotice,
+            deleteRequests = requests,
             isLoading = false,
         )
     }
@@ -233,6 +247,16 @@ class HomeViewModel @Inject constructor(
     }
 
     fun dismissNotice() = notice.update { null }
+
+    /** The partner asked to delete something and this person agrees: the item (and, for a trip, all it owns) is deleted. */
+    fun approveDelete(request: DeleteRequest) {
+        viewModelScope.launch { deleteRequestRepository.approve(request) }
+    }
+
+    /** Decline the partner's request, or cancel your own: the item stays. */
+    fun removeDeleteRequest(request: DeleteRequest) {
+        viewModelScope.launch { deleteRequestRepository.remove(request) }
+    }
 
     companion object {
         const val MAX_REMINDERS = 4

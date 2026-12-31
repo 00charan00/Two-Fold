@@ -86,7 +86,7 @@ class ReminderRepositoryImplTest {
     private val holder = ActiveSpaceHolder().also { it.set(ActiveSpace("couple1", "alice")) }
 
     private fun TestScope.repo() = ReminderRepositoryImpl(
-        dao, remote, holder, reporter, Clock.fixed(now, ZoneOffset.UTC), backgroundScope,
+        dao, remote, holder, com.twofold.app.data.approvals.PassThroughGate, reporter, Clock.fixed(now, ZoneOffset.UTC), backgroundScope,
     )
 
     private fun edit(title: String = "Pay rent") = ReminderEdit(title, "", due, Recurrence.NONE, 0)
