@@ -871,6 +871,29 @@
     <string name="home_kind_subscription">a subscription</string>
     <string name="home_open">Open</string>
 
+    <!-- Subscription renewal reminders -->
+    <string name="notif_channel_renewals">Subscription renewals</string>
+    <string name="notif_channel_renewals_description">Reminders before a subscription is charged</string>
+    <string name="subs_notif_title">%1$s renews %2$s</string>
+    <string name="subs_notif_body">%1$s will be charged on %2$s.</string>
+    <string name="subs_notif_when_today">today</string>
+    <string name="subs_notif_when_tomorrow">tomorrow</string>
+    <plurals name="subs_notif_when_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
+    <string name="subs_reminders_button">Renewal reminders</string>
+    <string name="subs_reminders_title">Renewal reminders</string>
+    <string name="subs_reminders_hint">A reminder at 9:00 before an active subscription is charged. This is a setting for this phone only; your partner chooses their own.</string>
+    <string name="subs_reminders_switch">Remind me before a renewal</string>
+    <string name="subs_reminders_when">How early?</string>
+    <string name="subs_reminders_on_the_day">On the day</string>
+    <plurals name="subs_reminders_days_before">
+        <item quantity="one">%d day before</item>
+        <item quantity="other">%d days before</item>
+    </plurals>
+    <string name="subs_reminders_done">Done</string>
+
     <!-- Approved deletes (both partners must agree) -->
     <string name="delete_notice_asked">Asked your partner to approve deleting &#8220;%1$s&#8221;. It stays until they agree.</string>
     <string name="delete_notice_already">You already asked to delete &#8220;%1$s&#8221;. Waiting for your partner.</string>

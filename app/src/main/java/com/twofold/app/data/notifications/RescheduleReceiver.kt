@@ -26,6 +26,7 @@ class RescheduleReceiver : BroadcastReceiver() {
     @Inject lateinit var dao: ReminderDao
     @Inject lateinit var scheduler: AlarmReminderScheduler
     @Inject lateinit var officeScheduler: OfficeAlarmScheduler
+    @Inject lateinit var renewalScheduler: RenewalAlarmScheduler
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in HANDLED_ACTIONS) return
@@ -40,6 +41,11 @@ class RescheduleReceiver : BroadcastReceiver() {
                 officeScheduler.sync()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to reschedule office notifications", e)
+            }
+            try {
+                renewalScheduler.sync()
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to reschedule renewal reminders", e)
             } finally {
                 pending.finish()
             }

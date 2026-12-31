@@ -9,6 +9,7 @@ import com.twofold.app.R
 object NotificationChannels {
     const val REMINDERS = "reminders"
     const val OFFICE = "office_schedule"
+    const val RENEWALS = "subscription_renewals"
 
     /** Safe to call repeatedly; the system ignores an existing channel. */
     fun create(context: Context) {
@@ -29,6 +30,15 @@ object NotificationChannels {
                 NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
                 description = context.getString(R.string.notif_channel_office_description)
+            },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                RENEWALS,
+                context.getString(R.string.notif_channel_renewals),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.notif_channel_renewals_description)
             },
         )
     }

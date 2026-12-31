@@ -68,4 +68,11 @@ interface SubscriptionDao {
 
     @Query("SELECT COUNT(*) FROM subscriptions WHERE pendingSync = 1")
     fun observePendingCount(): Flow<Int>
+
+    /** Everything held locally (one couple space at a time); used by the renewal-reminder scheduler. */
+    @Query("SELECT * FROM subscriptions")
+    fun observeEverything(): Flow<List<SubscriptionEntity>>
+
+    @Query("SELECT * FROM subscriptions")
+    suspend fun getEverything(): List<SubscriptionEntity>
 }

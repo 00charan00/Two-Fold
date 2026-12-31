@@ -15,6 +15,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +68,8 @@ fun SubscriptionsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
+    var showReminders by rememberSaveable { mutableStateOf(false) }
+    if (showReminders) RenewalRemindersDialog(onDismiss = { showReminders = false })
 
     val notice = state.renewal
     val renewedText = notice?.let {
@@ -87,6 +93,11 @@ fun SubscriptionsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showReminders = true }) {
+                        Icon(Icons.Rounded.Notifications, contentDescription = stringResource(R.string.subs_reminders_button))
                     }
                 },
             )
