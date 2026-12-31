@@ -12,7 +12,7 @@ import androidx.room.RoomDatabase
  * 5 = + packing_items, packing_templates; 6 = + expenses, trip_budgets;
  * 7 = + office_patterns, office_exceptions, holidays, leaves; 8 = + places; 9 = places gain scope, ownerUid, plannedOn;
  * 10 = trips.status, itinerary_items.endTime/position, packing_items.category, expenses.notes;
- * 11 = leaves.typeName; 12 = places.mapLink; 13 = + watch_items; 14 = + subscriptions; 15 = + delete_requests.
+ * 11 = leaves.typeName; 12 = places.mapLink; 13 = + watch_items; 14 = + subscriptions; 15 = + delete_requests; 16 = + important_dates.
  */
 @Database(
     entities = [
@@ -32,8 +32,9 @@ import androidx.room.RoomDatabase
         WatchItemEntity::class,
         SubscriptionEntity::class,
         DeleteRequestEntity::class,
+        ImportantDateEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = true,
 )
 abstract class TwoFoldDatabase : RoomDatabase() {
@@ -53,4 +54,5 @@ abstract class TwoFoldDatabase : RoomDatabase() {
     abstract fun watchItemDao(): WatchItemDao
     abstract fun subscriptionDao(): SubscriptionDao
     abstract fun deleteRequestDao(): DeleteRequestDao
+    abstract fun importantDateDao(): ImportantDateDao
 }

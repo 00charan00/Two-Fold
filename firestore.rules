@@ -187,7 +187,7 @@ service cloud.firestore {
             && d.keys().hasAll(['kind', 'itemId', 'title', 'requestedBy', 'createdAt'])
             && d.kind in [
               'reminders', 'bucketItems', 'places', 'watchItems', 'trips', 'subscriptions', 'itineraryItems',
-              'packingItems', 'packingTemplates', 'expenses', 'holidays'
+              'packingItems', 'packingTemplates', 'expenses', 'holidays', 'importantDates'
             ]
             && d.itemId is string && d.itemId.size() >= 1 && d.itemId.size() <= 100
             && requestId == d.kind + '_' + d.itemId
@@ -884,6 +884,40 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
 
         allow delete: if isMember(coupleId) && mayDeleteShared('holidays', holidayId);
+      }
+
+      // Important dates ("Together since", anniversaries, birthdays, custom days) belong to both partners, so either
+      // may add or change one; deleting needs the other partner's approval. The one "Together since" date has the
+      // fixed id `together_since` and no other date may use that id. `kind` and the creator never change.
+      match /importantDates/{dateId} {
+        function validImportantDate(d) {
+          return d.keys().hasOnly(['kind', 'title', 'date', 'yearly', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['kind', 'title', 'date', 'yearly', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.kind in ['together', 'anniversary', 'birthday', 'custom']
+            && ((d.kind == 'together') == (dateId == 'together_since'))
+            && d.title is string && d.title.size() >= 1 && d.title.size() <= 60
+            && d.date is string
+            && d.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && d.yearly is bool
+            && d.createdBy is string;
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validImportantDate(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId)
+          && validImportantDate(request.resource.data)
+          && request.resource.data.kind == resource.data.kind
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId) && mayDeleteShared('importantDates', dateId);
       }
 
       // A block of leave for one person, start and end dates inclusive. Only the owner can write it.

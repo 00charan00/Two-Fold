@@ -351,6 +351,22 @@ listener is one whole-collection query. Document ID: a client-generated UUID.
 Every field is required (`cancelledOn` and `lastRenewedOn` are written as explicit nulls). Monthly and yearly equivalents are
 calculated in the app and never stored.
 
+## `couples/{coupleId}/importantDates/{dateId}` (special days, plan item 19)
+
+Shared by both partners. Either may create or edit; deleting needs the other partner's approval (`importantDates` is a
+delete-request kind).
+
+| Field | Type | Notes |
+|---|---|---|
+| `kind` | string | `together`, `anniversary`, `birthday`, `custom`. Never changes. `together` only with id `together_since` (and that id only for `together`). |
+| `title` | string | 1-60 characters. |
+| `date` | string | `YYYY-MM-DD`, the original day (never a timestamp). |
+| `yearly` | bool | Anniversaries and birthdays are always `true`, `together` is `false`, custom is the person's choice. |
+| `createdBy` | string | The creator's uid; never changes. |
+| `createdAt`, `updatedAt` | timestamp | Server time. |
+
+Countdowns, "together for" and the yearly occurrences are calculated in the app and never stored. Room table `important_dates` (v16).
+
 ## `couples/{coupleId}/deleteRequests/{kind}_{itemId}` (approved deletes)
 
 A shared item is deleted only when both partners agree. `kind` is the collection name (`reminders`, `bucketItems`, `places`,

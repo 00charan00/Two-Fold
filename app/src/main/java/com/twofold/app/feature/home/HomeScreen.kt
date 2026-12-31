@@ -3,6 +3,8 @@ package com.twofold.app.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.twofold.app.ui.theme.timeOfDayBrush
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,6 +72,7 @@ data class HomeNavigation(
     val onOpenWatchlist: () -> Unit,
     val onOpenSubscriptions: () -> Unit,
     val onOpenCalendar: () -> Unit,
+    val onOpenDates: () -> Unit,
 )
 
 @Composable
@@ -109,9 +112,10 @@ fun HomeScreen(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Welcome(state)
+            Welcome(state, navigation.onOpenDates)
             DeleteRequestsCard(state, viewModel::approveDelete, viewModel::removeDeleteRequest)
             CalendarCard(navigation.onOpenCalendar)
+            DatesCard(state, navigation.onOpenDates)
             RemindersCard(state, navigation.onOpenReminders, viewModel::completeReminder)
             TripsCard(state, navigation.onOpenTrips)
             BucketCard(state, navigation.onOpenBucket)
@@ -127,7 +131,7 @@ private fun Instant.formatDue(zone: ZoneId, locale: Locale): String =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).format(atZone(zone))
 
 @Composable
-private fun Welcome(state: HomeUiState) {
+private fun Welcome(state: HomeUiState, onOpenDates: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     Column(
         modifier = Modifier
@@ -158,6 +162,49 @@ private fun Welcome(state: HomeUiState) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val years = state.togetherAnniversaryYears
+        val together = state.togetherFor
+        val line = when {
+            years != null -> stringResource(R.string.home_together_anniversary, years)
+            together != null -> stringResource(R.string.dates_kind_together) + ": " + com.twofold.app.feature.dates.togetherText(together)
+            else -> null
+        }
+        if (line != null) {
+            Text(
+                text = line,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 4.dp).clickable(onClick = onOpenDates),
+            )
+        } else if (!state.isLoading && state.togetherSince == null) {
+            TextButton(onClick = onOpenDates, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(R.string.home_together_set))
+            }
+        }
+    }
+}
+
+/** The next few special days with a countdown; tapping opens the full list. */
+@Composable
+private fun DatesCard(state: HomeUiState, onOpen: () -> Unit) {
+    SectionCard(stringResource(R.string.home_dates_title), onOpen) {
+        if (state.upcomingDates.isEmpty()) {
+            Muted(stringResource(R.string.home_dates_empty).takeUnless { state.hasSpecialDays } ?: stringResource(R.string.dates_empty_soon))
+        }
+        state.upcomingDates.forEach { entry ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = entry.item.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = com.twofold.app.feature.dates.countdownText(entry.daysAway),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
     }
 }
 
@@ -197,6 +244,7 @@ private fun DeletableKind.labelRes(): Int = when (this) {
     DeletableKind.PACKING_TEMPLATE -> R.string.delete_kind_packing_template
     DeletableKind.EXPENSE -> R.string.delete_kind_expense
     DeletableKind.HOLIDAY -> R.string.delete_kind_holiday
+    DeletableKind.IMPORTANT_DATE -> R.string.delete_kind_important_date
 }
 
 /** Requests to delete shared items: the partner's ask for a yes or no, and your own that are still waiting. */

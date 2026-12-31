@@ -167,6 +167,22 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindImportantDateRepository(
+        impl: com.twofold.app.data.importantdates.ImportantDateRepositoryImpl,
+    ): com.twofold.app.domain.repository.ImportantDateRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindImportantDateRemote(
+        impl: com.twofold.app.data.importantdates.FirestoreImportantDateRemote,
+    ): com.twofold.app.data.importantdates.ImportantDateRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindImportantDateSync(impl: com.twofold.app.data.importantdates.FirestoreImportantDateSync): SyncModule
+
+    @Binds
+    @Singleton
     abstract fun bindSubscriptionRepository(impl: SubscriptionRepositoryImpl): SubscriptionRepository
 
     @Binds

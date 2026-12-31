@@ -5,7 +5,7 @@ rough estimate of effort that add up to 100%, not exact measurements. **Update t
 Details of each requirement live in `SPEC_CHECKLIST.md` (what was asked), `TEST_STATUS.md` (what is proven on a phone),
 `CLAUDE.md` (where we stopped and how to work).
 
-**Rules status (2026-12-31): the user has published the latest `firestore.rules`, which covers everything up to and including item 15 (approved deletes). Nothing is waiting to be published.** The next publishes are needed after items 19 and 20.
+**Rules status (2026-12-31): `firestore.rules` CHANGED in item 19 (new `importantDates` collection, `importantDates` added to delete requests). The user must publish it before special days can sync.** The next publish after that is needed after item 20.
 
 "Done" means built, covered by the automatic tests and mostly seen working on an emulator. Item 21 is where the remaining older
 checks are proven on two emulators.
@@ -30,13 +30,13 @@ checks are proven on two emulators.
 | 16 | **B2b: subscription renewal reminders** (local, configurable days before, per-phone setting) | 1% | Done (real notification seen on 5554) |
 | 17 | **R1 romantic look:** rose / blush / gold on warm cream, plum dark mode, rounder cards, gentle heading font, heart icons, splash screen, time-of-day colour wash on the Home header | 2% | Done (seen light + dark on 5554) |
 | 18 | **R2 warm words and delight:** loving wording and empty states, celebration moments (confetti, "Well done, together!"), soft animations, gentle haptic taps | 2% | Done (build, lint, unit tests pass; NOT yet seen on a device) |
-| | **Done so far** | **79%** | |
-| 19 | **R3 Together since + Important dates:** anniversary counter on Home; anniversaries, birthdays, custom dates with countdowns on Home and calendar, local reminder | 3% | **NEXT**, then **user publishes rules** |
-| 20 | **R4 love notes:** a short private note to the partner shown as a card on their Home | 1% | To do, **user publishes rules** |
+| 19 | **R3 Together since + Important dates:** anniversary counter on Home; anniversaries, birthdays, custom dates with countdowns on Home and calendar, local reminder | 3% | Done (build, lint, 651 unit tests, 291 rules tests pass; Room v16; NOT yet seen on a device; **user must publish rules**) |
+| | **Done so far** | **82%** | |
+| 20 | **R4 love notes:** a short private note to the partner shown as a card on their Home | 1% | **NEXT**, then **user publishes rules** |
 | 21 | **Older live checks** on both emulators: Travel itinerary end time/reorder + template editing; Office filters, casual/custom leave, notifications, partner alerts; Places ratings/favourites/filters; Watchlist sorts, genre/language filters, search; Reminders + Bucket two-phone; Subscriptions sync two-phone; Home + Backup two-phone; reboot / time-zone / offline | 6% | To do |
 | 22 | **Group C final polish:** WorkManager + DataStore, pagination, ViewModel/UI/Room tests, dark theme + accessibility pass, themed icon, README/ARCHITECTURE refresh | 9% | To do |
 | 23 | **E5: Sync button** ("Sync now": retry pending writes, refresh listeners), then a last full check of everything | 2% | **Last, do not forget** |
-| | **Still to do** | **21%** | |
+| | **Still to do** | **18%** | |
 
 ## Order to follow
 

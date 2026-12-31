@@ -1059,4 +1059,78 @@
     <string name="subs_err_payer">Choose who pays.</string>
     <string name="subs_err_not_found">This subscription no longer exists.</string>
     <string name="subs_err_not_active">Only an active subscription can be marked as renewed.</string>
+
+    <!-- Important dates and Together since (plan item 19) -->
+    <string name="dates_title">Our special days</string>
+    <string name="dates_add">Add a special day</string>
+    <string name="dates_edit">Edit special day</string>
+    <string name="dates_set_together">When did you get together?</string>
+    <string name="dates_kind_together">Together since</string>
+    <string name="dates_kind_anniversary">Anniversary</string>
+    <string name="dates_kind_birthday">Birthday</string>
+    <string name="dates_kind_custom">Other</string>
+    <string name="dates_name">What is it?</string>
+    <string name="dates_date">Date</string>
+    <string name="dates_every_year">Comes round every year</string>
+    <string name="dates_empty">No special days yet. Tap + to add an anniversary, a birthday or a day that matters to you both.</string>
+    <string name="dates_past">Gone by</string>
+    <string name="dates_today">Today</string>
+    <string name="dates_tomorrow">Tomorrow</string>
+    <string name="dates_together_unset">Tap to set the day you got together, and watch the days add up.</string>
+    <string name="dates_together_years">%1$d years, %2$d months, %3$d days</string>
+    <string name="dates_together_months">%1$d months, %2$d days</string>
+    <string name="dates_err_title_empty">Say what the day is.</string>
+    <string name="dates_err_title_long">That name is too long (60 letters at most).</string>
+    <string name="dates_err_together_future">The day you got together cannot be in the future.</string>
+    <string name="dates_err_gone">That day was removed.</string>
+    <string name="dates_err_generic">Could not save. Please try again.</string>
+    <string name="delete_kind_important_date">special day</string>
+    <string name="home_dates_title">Special days</string>
+    <string name="home_dates_empty">Add your anniversary and birthdays so they never sneak up on you.</string>
+    <string name="dates_empty_soon">Nothing in the next two months. Lovely, quiet days ahead.</string>
+    <string name="home_dates_item">%1$s · %2$s</string>
+    <string name="home_together_anniversary">Happy anniversary! %1$d years of us.</string>
+    <string name="home_together_set">Add the day you got together</string>
+    <string name="home_cal_src_dates">Special days</string>
+    <string name="notif_channel_dates">Special days</string>
+    <string name="notif_channel_dates_description">Reminders before an anniversary, birthday or other special day</string>
+    <string name="dates_notif_title">%1$s is %2$s</string>
+    <string name="dates_notif_body">Make it a lovely one, together.</string>
+    <string name="dates_notif_when_today">today</string>
+    <string name="dates_notif_when_tomorrow">tomorrow</string>
+    <string name="dates_reminders_title">Special-day reminders</string>
+    <string name="dates_reminders_hint">Choose whether this phone reminds you, and how early. Your partner chooses for their own phone.</string>
+    <string name="dates_reminders_switch">Remind me about special days</string>
+    <string name="dates_reminders_when">Remind me</string>
+    <string name="dates_reminders_on_the_day">On the day</string>
+    <string name="dates_reminders_done">Done</string>
+    <string name="dates_reminders_open">Reminders</string>
+    <plurals name="dates_reminders_days_before">
+        <item quantity="one">%1$d day before</item>
+        <item quantity="other">%1$d days before</item>
+    </plurals>
+    <plurals name="dates_notif_when_days">
+        <item quantity="one">in %1$d day</item>
+        <item quantity="other">in %1$d days</item>
+    </plurals>
+    <plurals name="dates_notif_body_years">
+        <item quantity="one">That is %1$d year. Make it a lovely one, together.</item>
+        <item quantity="other">That is %1$d years. Make it a lovely one, together.</item>
+    </plurals>
+    <plurals name="dates_in_days">
+        <item quantity="one">In %1$d day</item>
+        <item quantity="other">In %1$d days</item>
+    </plurals>
+    <plurals name="dates_together_days_only">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="dates_together_total_days">
+        <item quantity="one">%1$d day together</item>
+        <item quantity="other">%1$d days together</item>
+    </plurals>
+    <plurals name="dates_years_marked">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
 </resources>

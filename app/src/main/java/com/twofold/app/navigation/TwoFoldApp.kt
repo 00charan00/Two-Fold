@@ -137,6 +137,7 @@ private object PlannerRoutes {
 
 /** The full-screen Home calendar; a plain route of the top-level graph, opened from the card on Home. */
 private const val CALENDAR_ROUTE = "home/calendar"
+private const val DATES_ROUTE = "home/dates"
 
 /** Routes inside the Explore tab (a nested graph whose route is [TopLevelDestination.Explore]). */
 private object ExploreRoutes {
@@ -221,8 +222,12 @@ fun TwoFoldApp(
                             onOpenWatchlist = { navController.navigate(TopLevelDestination.Watchlist.route) },
                             onOpenSubscriptions = { navController.navigate(PlannerRoutes.SUBSCRIPTIONS) },
                             onOpenCalendar = { navController.navigate(CALENDAR_ROUTE) },
+                            onOpenDates = { navController.navigate(DATES_ROUTE) },
                         ),
                     )
+                }
+                composable(DATES_ROUTE) {
+                    com.twofold.app.feature.dates.ImportantDatesScreen(onBack = { navController.popBackStack() })
                 }
                 composable(CALENDAR_ROUTE) {
                     HomeCalendarScreen(onBack = { navController.popBackStack() })

@@ -10,6 +10,12 @@ import com.twofold.app.domain.model.DeleteRequest
 import com.twofold.app.domain.repository.DeleteRequestRepository
 import com.twofold.app.domain.model.DayStatus
 import com.twofold.app.domain.model.Greeting
+import com.twofold.app.domain.model.ImportantDate
+import com.twofold.app.domain.model.ImportantDateKind
+import com.twofold.app.domain.model.ImportantDates
+import com.twofold.app.domain.model.TogetherFor
+import com.twofold.app.domain.model.UpcomingDate
+import com.twofold.app.domain.repository.ImportantDateRepository
 import com.twofold.app.domain.model.HomeLogic
 import com.twofold.app.domain.model.Leave
 import com.twofold.app.domain.model.OfficeBoard
@@ -89,6 +95,13 @@ data class HomeUiState(
     val notice: ReminderDoneNotice? = null,
     /** Requests to delete shared items, from either partner, waiting for an answer. */
     val deleteRequests: List<DeleteRequest> = emptyList(),
+    /** The "Together since" day, how long that is, and the number of years when today is their anniversary. */
+    val togetherSince: LocalDate? = null,
+    val togetherFor: TogetherFor? = null,
+    val togetherAnniversaryYears: Int? = null,
+    /** Special days coming up soon (anniversaries, birthdays, custom), soonest first. */
+    val upcomingDates: List<UpcomingDate> = emptyList(),
+    val hasSpecialDays: Boolean = false,
     val isLoading: Boolean = true,
 )
 
@@ -97,6 +110,7 @@ private data class Part1(
     val trips: List<Trip>,
     val bucket: List<com.twofold.app.domain.model.BucketItem>,
     val places: List<com.twofold.app.domain.model.Place>,
+    val dates: List<ImportantDate>,
 )
 
 private data class Part2(
@@ -113,6 +127,7 @@ class HomeViewModel @Inject constructor(
     tripRepository: TripRepository,
     bucketRepository: BucketRepository,
     placeRepository: PlaceRepository,
+    importantDateRepository: ImportantDateRepository,
     officeRepository: OfficeRepository,
     watchRepository: WatchRepository,
     subscriptionRepository: SubscriptionRepository,
@@ -134,7 +149,8 @@ class HomeViewModel @Inject constructor(
 
     private val part1 = combine(
         reminderRepository.observeAll(), tripRepository.observeAll(), bucketRepository.observeAll(), placeRepository.observeAll(),
-    ) { reminders, trips, bucket, places -> Part1(reminders, trips, bucket, places) }
+        importantDateRepository.observeAll(),
+    ) { reminders, trips, bucket, places, dates -> Part1(reminders, trips, bucket, places, dates) }
 
     private val part2 = combine(
         officeBoardFlow(officeRepository, directory, holder),
@@ -195,7 +211,15 @@ class HomeViewModel @Inject constructor(
             MAX_RECENT,
         )
 
+        val together = p1.dates.firstOrNull { it.kind == ImportantDateKind.TOGETHER }
+
         return HomeUiState(
+            togetherSince = together?.date,
+            togetherFor = together?.let { ImportantDates.togetherFor(it.date, today) },
+            togetherAnniversaryYears = together?.takeIf { ImportantDates.isTogetherAnniversary(it.date, today) }
+                ?.let { today.year - it.date.year },
+            upcomingDates = ImportantDates.upcoming(p1.dates, today, DATES_DAYS).take(MAX_DATES),
+            hasSpecialDays = p1.dates.any { it.kind != ImportantDateKind.TOGETHER },
             greeting = HomeLogic.greetingFor(hour),
             today = today,
             myName = p2.myUid?.let { p2.names[it] },
@@ -263,6 +287,8 @@ class HomeViewModel @Inject constructor(
         const val MAX_TRIPS = 2
         const val MAX_WATCHING = 2
         const val MAX_RENEWALS = 3
+        const val MAX_DATES = 3
+        const val DATES_DAYS = 60
         const val MAX_RECENT = 6
         const val RENEWAL_DAYS = 30
         const val FREE_DAY_LOOKAHEAD_DAYS = 60

@@ -60,6 +60,7 @@ private data class CalendarPart2(
     val watch: List<com.twofold.app.domain.model.WatchItem>,
     val subs: List<com.twofold.app.domain.model.Subscription>,
     val board: OfficeBoard,
+    val dates: List<com.twofold.app.domain.model.ImportantDate>,
 )
 
 /** The full-screen calendar behind the Home card: every module's dates on one month grid. */
@@ -73,6 +74,7 @@ class HomeCalendarViewModel @Inject constructor(
     placeRepository: PlaceRepository,
     watchRepository: WatchRepository,
     subscriptionRepository: SubscriptionRepository,
+    importantDateRepository: com.twofold.app.domain.repository.ImportantDateRepository,
     officeRepository: OfficeRepository,
     directory: MemberDirectory,
     holder: ActiveSpaceHolder,
@@ -98,7 +100,8 @@ class HomeCalendarViewModel @Inject constructor(
 
     private val part2 = combine(
         watchRepository.observeAll(), subscriptionRepository.observeAll(), officeBoardFlow(officeRepository, directory, holder),
-    ) { watch, subs, board -> CalendarPart2(watch, subs, board) }
+        importantDateRepository.observeAll(),
+    ) { watch, subs, board, dates -> CalendarPart2(watch, subs, board, dates) }
 
     private val selection = combine(month, selected, filter) { m, s, f -> Triple(m, s, f) }
 
@@ -117,6 +120,7 @@ class HomeCalendarViewModel @Inject constructor(
             subscriptions = p2.subs,
             holidays = p2.board.holidays,
             leaves = p2.board.leaves,
+            dates = p2.dates,
         )
         val events = HomeCalendarLogic.events(inputs, from, to, clock.zone)
         HomeCalendarUiState(

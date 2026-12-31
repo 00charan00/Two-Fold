@@ -90,6 +90,7 @@ private fun CalendarSource.labelRes(): Int = when (this) {
     CalendarSource.PLACE -> R.string.home_cal_src_place
     CalendarSource.WATCH -> R.string.home_cal_src_watch
     CalendarSource.SUBSCRIPTION -> R.string.home_cal_src_subscription
+    CalendarSource.DATE -> R.string.home_cal_src_dates
 }
 
 @Composable

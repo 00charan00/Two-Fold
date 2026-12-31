@@ -18,6 +18,7 @@ enum class DeletableKind(val collection: String) {
     PACKING_TEMPLATE("packingTemplates"),
     EXPENSE("expenses"),
     HOLIDAY("holidays"),
+    IMPORTANT_DATE("importantDates"),
     ;
 
     companion object {

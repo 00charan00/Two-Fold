@@ -12,7 +12,9 @@ import com.twofold.app.data.expenses.toFirestoreCreate
 import com.twofold.app.data.itinerary.toFirestoreCreate
 import com.twofold.app.data.local.BucketItemEntity
 import com.twofold.app.data.local.ExpenseEntity
+import com.twofold.app.data.importantdates.toFirestoreCreate
 import com.twofold.app.data.local.HolidayEntity
+import com.twofold.app.data.local.ImportantDateEntity
 import com.twofold.app.data.local.ItineraryItemEntity
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionEntity
@@ -52,6 +54,7 @@ private fun FirestorePaths.target(coupleId: String, entity: Any): Pair<DocumentR
     is WatchItemEntity -> watchItem(coupleId, entity.id) to entity.toFirestoreCreate()
     is SubscriptionEntity -> subscription(coupleId, entity.id) to entity.toFirestoreCreate()
     is HolidayEntity -> holiday(coupleId, entity.id) to entity.toFirestoreCreate()
+    is ImportantDateEntity -> importantDate(coupleId, entity.id) to entity.toFirestoreCreate()
     is PackingTemplateEntity -> packingTemplate(coupleId, entity.id) to entity.toFirestoreCreate()
     is ItineraryItemEntity -> itineraryItem(coupleId, entity.id) to entity.toFirestoreCreate()
     is PackingItemEntity -> packingItem(coupleId, entity.id) to entity.toFirestoreCreate()

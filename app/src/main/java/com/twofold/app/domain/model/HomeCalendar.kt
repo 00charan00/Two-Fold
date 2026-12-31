@@ -5,7 +5,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /** Which part of the app a calendar entry comes from. The order here is the order entries are listed within a day. */
-enum class CalendarSource { HOLIDAY, LEAVE, TRIP, PLAN, REMINDER, BUCKET, PLACE, WATCH, SUBSCRIPTION }
+enum class CalendarSource { HOLIDAY, LEAVE, TRIP, PLAN, REMINDER, BUCKET, PLACE, WATCH, SUBSCRIPTION, DATE }
 
 /** Whose entry it is, which decides its colour: shared = rose, mine = blush, partner's = lavender. */
 enum class CalendarOwner { SHARED, MINE, PARTNER }
@@ -50,6 +50,7 @@ data class CalendarInputs(
     val subscriptions: List<Subscription> = emptyList(),
     val holidays: List<Holiday> = emptyList(),
     val leaves: List<Leave> = emptyList(),
+    val dates: List<ImportantDate> = emptyList(),
 )
 
 object HomeCalendarLogic {
@@ -104,6 +105,9 @@ object HomeCalendarLogic {
         }
         inputs.holidays.filter { inRange(it.date) }.forEach { h ->
             out += CalendarEvent(h.date, CalendarSource.HOLIDAY, CalendarOwner.SHARED, h.name)
+        }
+        ImportantDates.occurrencesBetween(inputs.dates, from, to).forEach { (item, day) ->
+            out += CalendarEvent(day, CalendarSource.DATE, CalendarOwner.SHARED, item.title)
         }
         inputs.leaves.forEach { l ->
             val owner = if (l.uid == me) CalendarOwner.MINE else CalendarOwner.PARTNER

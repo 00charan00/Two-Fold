@@ -3,6 +3,7 @@ package com.twofold.app.data.backup
 import com.twofold.app.data.local.BucketItemEntity
 import com.twofold.app.data.local.ExpenseEntity
 import com.twofold.app.data.local.HolidayEntity
+import com.twofold.app.data.local.ImportantDateEntity
 import com.twofold.app.data.local.ItineraryItemEntity
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionEntity
@@ -120,6 +121,16 @@ object BackupTables {
                     category = r.str("category"), paymentMethod = r.str("paymentMethod"), paidBy = r.str("paidBy"),
                     notes = r.str("notes"), status = r.str("status"), cancelledOn = r.strOrNull("cancelledOn"),
                     lastRenewedOn = r.strOrNull("lastRenewedOn"), createdBy = r.str("createdBy"),
+                    createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
+        BackupTable(
+            "important_dates", "id", reassign = shared,
+            build = { r ->
+                ImportantDateEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), kind = r.str("kind"), title = r.str("title"),
+                    date = r.str("date"), yearly = r.bool("yearly"), createdBy = r.str("createdBy"),
                     createdAtMs = r.long("createdAtMs"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
                 )
             },

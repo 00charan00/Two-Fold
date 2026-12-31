@@ -24,6 +24,9 @@ class TwoFoldApplication : Application() {
     @Inject
     lateinit var renewalNotifications: RenewalNotificationCoordinator
 
+    @Inject
+    lateinit var dateNotifications: com.twofold.app.data.notifications.DateNotificationCoordinator
+
     override fun onCreate() {
         super.onCreate()
         NotificationChannels.create(this)
@@ -31,5 +34,6 @@ class TwoFoldApplication : Application() {
         reminderNotifications.start()
         officeNotifications.start()
         renewalNotifications.start()
+        dateNotifications.start()
     }
 }
