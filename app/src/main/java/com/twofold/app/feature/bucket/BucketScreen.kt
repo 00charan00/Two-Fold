@@ -152,6 +152,8 @@ fun BucketScreen(
 private fun emptyMessage(state: BucketUiState): Int = when {
     state.showCompleted -> R.string.bucket_empty_done
     state.stats.total == 0 -> R.string.bucket_empty_none
+    // Everything is done (and no filter is hiding anything): say so, instead of blaming the filters.
+    state.stats.completed == state.stats.total && state.completed.isNotEmpty() -> R.string.bucket_empty_all_done
     else -> R.string.bucket_empty_filtered
 }
 

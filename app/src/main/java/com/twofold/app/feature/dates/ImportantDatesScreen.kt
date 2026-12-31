@@ -28,9 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -304,6 +301,7 @@ private fun PastRow(item: ImportantDate, onClick: () -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun DateDialog(
     kind: ImportantDateKind?,
@@ -340,13 +338,16 @@ private fun DateDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!together && initial == null) {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        newOnes.forEachIndexed { index, k ->
-                            SegmentedButton(
+                    // Chips that wrap onto a second line when needed: a segmented row is too narrow for "Anniversary" in a dialog.
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        newOnes.forEach { k ->
+                            androidx.compose.material3.FilterChip(
                                 selected = activeKind == k,
                                 onClick = { chosenKind = k.key },
-                                shape = SegmentedButtonDefaults.itemShape(index, newOnes.size),
-                            ) { Text(kindLabel(k), maxLines = 1) }
+                                label = { Text(kindLabel(k), maxLines = 1) },
+                            )
                         }
                     }
                 }

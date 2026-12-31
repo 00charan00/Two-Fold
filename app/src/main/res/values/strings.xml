@@ -210,6 +210,7 @@
     <string name="bucket_snack_done">A dream ticked off! \"%1$s\" is done.</string>
     <string name="bucket_empty_none">Nothing here yet. Tap + to add your first bucket-list item or wish.</string>
     <string name="bucket_empty_filtered">Nothing matches these filters.</string>
+    <string name="bucket_empty_all_done">Everything is done! Tap + to dream up the next one together.</string>
     <string name="bucket_empty_done">No dreams ticked off yet. They are waiting for you both.</string>
     <string name="bucket_field_description">Description (optional)</string>
     <string name="bucket_field_notes">Notes (optional)</string>
