@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Clock
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -54,6 +55,7 @@ class PeriodRepositoryImpl @Inject constructor(
         val space = writer() ?: return notAllowedOrNoSpace()
         val clean = normalize(period)
         checkNotes(clean)?.let { return Result.failure(HealthException.Invalid(it)) }
+        checkDates(clean)?.let { return Result.failure(HealthException.Invalid(it)) }
         val others = dao.getAll().filter { it.id != clean.id }.map { it.toDomain() }
         PeriodValidation.validate(clean, others)?.let { return Result.failure(HealthException.InvalidPeriod(it)) }
         return write(space, clean)
@@ -62,7 +64,9 @@ class PeriodRepositoryImpl @Inject constructor(
     override suspend fun replaceWith(periods: List<PeriodRecord>): Result<Unit> {
         val space = writer() ?: return notAllowedOrNoSpace()
         val clean = periods.map(::normalize)
-        clean.forEach { p -> checkNotes(p)?.let { return Result.failure(HealthException.Invalid(it)) } }
+        clean.forEach { p ->
+            (checkNotes(p) ?: checkDates(p))?.let { return Result.failure(HealthException.Invalid(it)) }
+        }
         clean.forEach { p ->
             PeriodValidation.validate(p, clean)?.let { return Result.failure(HealthException.InvalidPeriod(it)) }
         }
@@ -135,6 +139,14 @@ class PeriodRepositoryImpl @Inject constructor(
 
     private fun checkNotes(p: PeriodRecord): HealthProblem? =
         if (p.notes.length > HealthValidation.MAX_NOTES) HealthProblem.NotesTooLong else null
+
+    /** A period cannot start or end on a day that has not arrived yet (the server rules cannot check this). */
+    private fun checkDates(p: PeriodRecord): HealthProblem? {
+        val today = LocalDate.now(clock)
+        val start = HealthValidation.date(p.start)
+        val end = HealthValidation.date(p.end)
+        return if ((start != null && start.isAfter(today)) || (end != null && end.isAfter(today))) HealthProblem.FutureDate else null
+    }
 
     /** The active space, but only when the signed-in person is a Girl. */
     private suspend fun writer(): ActiveSpace? {

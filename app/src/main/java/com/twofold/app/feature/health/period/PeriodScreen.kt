@@ -1,0 +1,228 @@
+package com.twofold.app.feature.health.period
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.twofold.app.R
+import com.twofold.app.domain.Dates
+import com.twofold.app.domain.model.DailyFlow
+import com.twofold.app.domain.model.PeriodRecord
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+/**
+ * The girl's Health tab: say when a period starts and ends, record each day's flow, and fix the history. Only the
+ * person whose profile says Girl sees this (the server rules enforce it too). Predictions and the calendar come in the
+ * next step, so nothing here is an estimate.
+ */
+@Composable
+fun PeriodScreen(viewModel: PeriodViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val dialogError by viewModel.dialogError.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
+    val format = Dates.medium(locale)
+
+    LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) } }
+
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0), // the app shell already applies the system-bar insets
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "title") {
+                Text(
+                    text = stringResource(R.string.period_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            item(key = "status") { StatusCard(state, format) }
+            item(key = "actions") {
+                if (state.inProgress != null) {
+                    Button(onClick = viewModel::endToday, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.period_btn_ended))
+                    }
+                } else if (state.coveringToday == null) {
+                    Button(onClick = viewModel::startToday, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.period_btn_started))
+                    }
+                }
+            }
+            if (state.coveringToday != null) {
+                item(key = "flow") { TodayFlowCard(state.todayFlow, onPick = { viewModel.setFlow(state.today, it) }) }
+            }
+            state.staleOpen?.let { stale ->
+                item(key = "stale") {
+                    val since = LocalDate.parse(stale.start).format(format)
+                    Text(
+                        stringResource(R.string.period_stale_open, since),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            item(key = "historyTitle") {
+                Text(stringResource(R.string.period_history), style = MaterialTheme.typography.titleMedium)
+            }
+            if (state.periods.isEmpty() && !state.isLoading) {
+                item(key = "empty") {
+                    Text(
+                        stringResource(R.string.period_history_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(state.periods, key = { it.id }) { period ->
+                HistoryItem(period, format, onClick = { editingId = period.id })
+            }
+            item(key = "add") {
+                OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.period_add_past))
+                }
+            }
+        }
+    }
+
+    val editing = state.periods.firstOrNull { it.id == editingId }
+    if (editing != null || adding) {
+        val close = {
+            editingId = null
+            adding = false
+            viewModel.clearDialogError()
+        }
+        PeriodEditDialog(
+            initial = editing,
+            today = state.today,
+            errorRes = dialogError,
+            onSave = { viewModel.save(it, onSaved = close) },
+            onDelete = editing?.let { { viewModel.delete(it.id, onDeleted = close) } },
+            onDismiss = close,
+        )
+    }
+}
+
+@Composable
+private fun StatusCard(state: PeriodUiState, format: java.time.format.DateTimeFormatter) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val running = state.inProgress
+            if (running != null && state.dayNumber != null) {
+                Text(stringResource(R.string.period_status_in_progress, state.dayNumber), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    stringResource(R.string.period_status_started, LocalDate.parse(running.start).format(format)),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            } else {
+                Text(
+                    stringResource(if (state.lastStart == null) R.string.period_status_never else R.string.period_status_none),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                state.lastStart?.let {
+                    Text(stringResource(R.string.period_status_last, it.format(format)), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TodayFlowCard(selected: DailyFlow?, onPick: (DailyFlow) -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.period_today_flow), style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                DailyFlow.entries.forEach { flow ->
+                    FilterChip(
+                        selected = selected == flow,
+                        onClick = { onPick(flow) },
+                        label = { Text(stringResource(flow.labelRes())) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryItem(period: PeriodRecord, format: java.time.format.DateTimeFormatter, onClick: () -> Unit) {
+    val start = LocalDate.parse(period.start)
+    val end = period.end?.let { LocalDate.parse(it) }
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = if (end == null) {
+                    stringResource(R.string.period_item_open, start.format(format))
+                } else {
+                    stringResource(R.string.period_item_range, start.format(format), end.format(format))
+                },
+                style = MaterialTheme.typography.titleSmall,
+            )
+            // The headline flow is only meaningful once some flow has been recorded for the period.
+            val flow = flowOfName(period.flow)?.takeIf { period.dailyFlow.isNotEmpty() }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (end != null) {
+                    val days = (ChronoUnit.DAYS.between(start, end) + 1).toInt()
+                    Text(pluralStringResource(R.plurals.period_days_count, days, days), style = MaterialTheme.typography.bodySmall)
+                }
+                if (flow != null) {
+                    Text(stringResource(flow.labelRes()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}

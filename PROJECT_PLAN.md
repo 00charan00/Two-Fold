@@ -41,7 +41,7 @@ checks are proven on two emulators.
 | 25 | **Step 1: signup profile** (gender locked, birthday, commitment date; "Finish your profile" for existing users) | 8 | **Done** (808 unit + 316 rules tests, lint clean; card, dialog and a shared birthday seen on 5556; a brand-new sign-up not yet tried) |
 | 26 | **Step 2: data and privacy rules**, Room v18, periods + health records, ownership rules, rules tests | 11 | **Done in code** (845 unit, 342 rules, 11 phone tests pass, lint clean; v17 to v18 upgrade seen on 5556; **syncing not seen: you must publish rules**) |
 | 27 | **Step 3: Explore hub** (Places + Watchlist) and the new Health tab | 3 | **Done** (seen on 5556: hub, Places, Watchlist, add form, Home card, Health tab, 200% text; no rules change) |
-| 28 | **Step 4: period area for her** (started/ended, daily flow, editable history) | 9 | To do |
+| 28 | **Step 4: period area for her** (started/ended, daily flow, editable history) | 9 | **Done** (867 unit tests; seen on both emulators: start, flow, end, add past, overlap refused, delete, restart, 200% text; her period reached his phone and the server accepted it; no rules change) |
 | 29 | **Step 5: cycle calendar**, predictions, phases, safe days (hers, off by default) | 9 | To do |
 | 30 | **Step 6: weight, BMI, height, medication** for both, reminders, taken log | 10 | To do |
 | 31 | **Step 7: insights and yearly report** (cycle trends, both see) | 5 | To do |
@@ -51,12 +51,12 @@ checks are proven on two emulators.
 | 35 | **Step 11: app-wide backup and restore** (automatic + manual, optional encryption) | 10 | To do (pick a folder once) |
 | 36 | **Step 12: PIN and biometric lock** (I ask what to lock first) | 3 | To do |
 | 37 | **Step 13: docs, "Sync now" button, final two-emulator check** (includes old item 21 leftovers and old item 23) | 4 | To do |
-| | **New Floralis plan (items 24-37) total** | **100 points** | **30 done, 70 to do** |
-| | **WHOLE PROJECT** | **198 points** | **127 done (64%), 71 to do (36%)** |
+| | **New Floralis plan (items 24-37) total** | **100 points** | **39 done, 61 to do** |
+| | **WHOLE PROJECT** | **198 points** | **136 done (69%), 62 to do (31%)** |
 
 ## The Floralis period/health integration is part of this plan
 
-Items 24-37 above are steps 0-13 of **`CYCLE_INTEGRATION_PLAN.md`**, which keeps the details (decisions, privacy table, what each step involves, step 0 notes). The weights are points, not percentages: the old plan is 98 points and the new one 100, so the whole project is 198 points. **Items 24 to 27 (steps 0-3) are done; the next is item 28 (step 4), the period area for her (the first screens that use the period data, so the first real two-phone check of the health rules). The item 26 rules ARE published.** Update both files in the same commit as any change.
+Items 24-37 above are steps 0-13 of **`CYCLE_INTEGRATION_PLAN.md`**, which keeps the details (decisions, privacy table, what each step involves, step 0 notes). The weights are points, not percentages: the old plan is 98 points and the new one 100, so the whole project is 198 points. **Items 24 to 28 (steps 0-4) are done; the next is item 29 (step 5), the cycle calendar, predictions and safe days. All rules so far are published.** Update both files in the same commit as any change.
 
 ## Order to follow
 

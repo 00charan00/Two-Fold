@@ -9,8 +9,6 @@
     <string name="nav_health">Health</string>
     <string name="explore_places_subtitle">Places to go to and places you have been</string>
     <string name="explore_watchlist_subtitle">Movies and shows to watch together, and a random pick</string>
-    <string name="health_coming_title">Health is being built</string>
-    <string name="health_coming_body">Soon this tab will hold the period calendar, weight and medication. Nothing is here yet, and nothing is being recorded.</string>
     <string name="nav_more">More</string>
 
     <string name="under_construction">This section is not built yet.</string>
@@ -1191,4 +1189,71 @@
     <string name="finish_profile_body">Add your birthday and whether you are a girl or a boy. It takes a minute and sets up what comes next.</string>
     <string name="finish_profile_action">Finish</string>
     <string name="finish_profile_dialog_title">Finish your profile</string>
+
+    <!-- Health: messages shared by the period and health screens -->
+    <string name="health_err_no_space">There is no couple space to save this in.</string>
+    <string name="health_err_not_found">That record was not found. It may have been removed.</string>
+    <string name="health_err_not_allowed">Only the person this belongs to can change it.</string>
+    <string name="health_err_bad_date">That date is not valid.</string>
+    <string name="health_err_end_before_start">The last day can’t be before the first day.</string>
+    <string name="health_err_in_progress">A period is already in progress. Mark it ended first.</string>
+    <string name="health_err_overlap">This overlaps with a period you have already logged.</string>
+    <string name="health_err_future">That day hasn’t arrived yet.</string>
+    <string name="health_err_notes_long">Notes can be up to 200 characters.</string>
+    <string name="health_err_weight">Enter a weight between 20 and 400 kg.</string>
+    <string name="health_err_height">Enter a height between 100 and 230 cm.</string>
+    <string name="health_err_name_empty">Enter a name.</string>
+    <string name="health_err_name_long">The name can be up to 60 characters.</string>
+    <string name="health_err_dosage_long">The dosage can be up to 60 characters.</string>
+    <string name="health_err_bad_time">Enter a time like 08:00.</string>
+    <string name="health_err_cycle_length">A cycle is between 15 and 60 days.</string>
+    <string name="health_err_period_length">A period is between 1 and 14 days.</string>
+    <string name="health_err_day_not_editable">That day can’t be changed yet.</string>
+    <string name="health_err_unreadable_period">That period has dates the app can’t read.</string>
+    <string name="health_err_needs_flow">Choose how heavy the flow was to mark this as a period day.</string>
+    <string name="health_err_unknown">Something went wrong. Please try again.</string>
+    <string name="health_unknown_title">Finish your profile first</string>
+    <string name="health_unknown_body">Choose Girl or Boy in the “Finish your profile” card on Home. Then this tab shows the right things for you.</string>
+    <string name="health_boy_title">Her cycle is coming here</string>
+    <string name="health_boy_body">Soon you will be able to see her cycle here, view only. Nothing is here yet.</string>
+
+    <!-- Period area (the girl's Health tab) -->
+    <string name="period_title">Period</string>
+    <string name="period_status_in_progress">Period in progress, day %1$d</string>
+    <string name="period_status_started">Started %1$s</string>
+    <string name="period_status_none">No period in progress</string>
+    <string name="period_status_last">Last period started %1$s</string>
+    <string name="period_status_never">No periods logged yet</string>
+    <string name="period_btn_started">Period started today</string>
+    <string name="period_btn_ended">Period ended today</string>
+    <string name="period_today_flow">How is today’s flow?</string>
+    <string name="period_flow_none">None</string>
+    <string name="period_flow_spotting">Spotting</string>
+    <string name="period_flow_light">Light</string>
+    <string name="period_flow_medium">Medium</string>
+    <string name="period_flow_heavy">Heavy</string>
+    <string name="period_flow_not_recorded">Not recorded</string>
+    <string name="period_stale_open">A period that started on %1$s is still open. Open it in History to set its last day.</string>
+    <string name="period_history">History</string>
+    <string name="period_history_empty">Nothing logged yet. Tap “Period started today” when it begins, or add a past period.</string>
+    <string name="period_add_past">Add a past period</string>
+    <string name="period_item_range">%1$s to %2$s</string>
+    <string name="period_item_open">%1$s, in progress</string>
+    <plurals name="period_days_count">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="period_edit_title">Edit period</string>
+    <string name="period_add_title">Add a past period</string>
+    <string name="period_start_label">First day</string>
+    <string name="period_end_label">Last day</string>
+    <string name="period_still_going">Still in progress</string>
+    <string name="period_notes_label">Notes (optional)</string>
+    <string name="period_flow_by_day">Flow by day</string>
+    <string name="period_delete">Delete</string>
+    <string name="period_delete_title">Delete this period?</string>
+    <string name="period_delete_body">It will be removed for both of you. This can’t be undone.</string>
+    <string name="period_snack_started">Period started. Take care of yourself.</string>
+    <string name="period_snack_ended">Period ended.</string>
+    <string name="period_snack_saved">Saved.</string>
 </resources>

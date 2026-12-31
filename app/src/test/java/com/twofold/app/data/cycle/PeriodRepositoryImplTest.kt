@@ -87,8 +87,8 @@ class PeriodRepositoryImplTest {
         r.save(p("p1", "2027-03-01", "2027-03-05")).getOrThrow()
         val overlap = r.save(p("p2", "2027-03-04", "2027-03-08")).exceptionOrNull() as HealthException.InvalidPeriod
         assertTrue(overlap.problem is PeriodProblem.Overlaps)
-        r.save(p("open", "2027-03-20")).getOrThrow()
-        val inProgress = r.save(p("p3", "2027-03-24")).exceptionOrNull() as HealthException.InvalidPeriod
+        r.save(p("open", "2027-02-10")).getOrThrow()
+        val inProgress = r.save(p("p3", "2027-02-14")).exceptionOrNull() as HealthException.InvalidPeriod
         assertTrue(inProgress.problem is PeriodProblem.AlreadyInProgress)
         assertEquals(setOf("p1", "open"), periods.rows.value.keys)
     }
@@ -116,6 +116,17 @@ class PeriodRepositoryImplTest {
         val saved = periods.rows.value.getValue("p1")
         assertEquals("MEDIUM", saved.flow)
         assertEquals(mapOf("2027-03-02" to "HEAVY"), saved.toDomain().dailyFlow)
+    }
+
+    @Test fun aPeriodCannotStartOrEndInTheFuture() = runTest {
+        val r = repo()   // today is 2027-03-10
+        val start = r.save(p("p1", "2027-03-11")).exceptionOrNull() as HealthException.Invalid
+        assertEquals(HealthProblem.FutureDate, start.problem)
+        val end = r.save(p("p2", "2027-03-08", "2027-03-12")).exceptionOrNull() as HealthException.Invalid
+        assertEquals(HealthProblem.FutureDate, end.problem)
+        assertTrue(r.replaceWith(listOf(p("p3", "2027-03-20"))).exceptionOrNull() is HealthException.Invalid)
+        r.save(p("ok", "2027-03-10")).getOrThrow()   // today itself is fine
+        assertEquals(setOf("ok"), periods.rows.value.keys)
     }
 
     @Test fun tooLongNotesAreRefused() = runTest {
