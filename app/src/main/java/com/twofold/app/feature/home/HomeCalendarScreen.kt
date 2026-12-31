@@ -54,13 +54,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.domain.model.CalendarEvent
 import com.twofold.app.domain.model.CalendarOwner
 import com.twofold.app.domain.model.CalendarSource
+import com.twofold.app.feature.office.labelRes
 import com.twofold.app.feature.office.leaveTitle
+import com.twofold.app.feature.office.mark
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -92,6 +96,8 @@ private fun CalendarSource.labelRes(): Int = when (this) {
     CalendarSource.WATCH -> R.string.home_cal_src_watch
     CalendarSource.SUBSCRIPTION -> R.string.home_cal_src_subscription
     CalendarSource.DATE -> R.string.home_cal_src_dates
+    CalendarSource.PERIOD -> R.string.home_cal_src_period
+    CalendarSource.OFFICE -> R.string.home_cal_src_office
 }
 
 @Composable
@@ -216,7 +222,12 @@ private fun DayCell(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    val owners = CalendarOwner.entries.filter { owner -> events.any { it.owner == owner } }
+    // Period days get a drop and office status gets a letter chip, so the dots stay for everything else.
+    val owners = CalendarOwner.entries.filter { owner ->
+        events.any { it.owner == owner && it.source != CalendarSource.PERIOD && it.source != CalendarSource.OFFICE }
+    }
+    val hasPeriod = events.any { it.source == CalendarSource.PERIOD }
+    val office = events.filter { it.source == CalendarSource.OFFICE }.sortedBy { it.owner.ordinal }
     val description = pluralStringResource(R.plurals.home_cal_day_desc, events.size, date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)), events.size)
     val primary = MaterialTheme.colorScheme.primary
     Column(
@@ -226,9 +237,10 @@ private fun DayCell(
             .clip(RoundedCornerShape(10.dp))
             .then(if (isSelected) Modifier.border(BorderStroke(2.dp, primary), RoundedCornerShape(10.dp)) else Modifier)
             .clickable(onClick = onClick)
-            .semantics { contentDescription = description },
+            .semantics { contentDescription = description }
+            .padding(top = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Top,
     ) {
         Box(
             modifier = Modifier
@@ -253,6 +265,19 @@ private fun DayCell(
         Spacer(Modifier.height(3.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.height(8.dp)) {
             owners.forEach { owner -> Box(Modifier.size(7.dp).background(owner.color(), CircleShape)) }
+        }
+        if (hasPeriod || office.isNotEmpty()) {
+            Spacer(Modifier.height(2.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (hasPeriod) {
+                    Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = Color(0xFFC62828), modifier = Modifier.size(11.dp))
+                }
+                office.forEach { e ->
+                    Box(Modifier.background(e.owner.color(), RoundedCornerShape(3.dp)).padding(horizontal = 2.dp)) {
+                        Text(e.officeKind?.mark().orEmpty(), fontSize = 8.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false, color = Color(0xFF2B1B20))
+                    }
+                }
+            }
         }
     }
 }
@@ -336,7 +361,16 @@ private fun DayDetails(state: HomeCalendarUiState, locale: Locale) {
 
 @Composable
 private fun EventRow(event: CalendarEvent, partnerName: String?, locale: Locale) {
-    val title = if (event.source == CalendarSource.LEAVE) leaveTitle(event.leaveKind ?: com.twofold.app.domain.model.LeaveKind.OTHER, event.title) else event.title
+    val title = when (event.source) {
+        CalendarSource.LEAVE -> leaveTitle(event.leaveKind ?: com.twofold.app.domain.model.LeaveKind.OTHER, event.title)
+        CalendarSource.PERIOD -> stringResource(R.string.home_cal_period_day)
+        CalendarSource.OFFICE -> stringResource(
+            R.string.home_cal_office_line,
+            event.title.ifBlank { event.owner.label(partnerName) },
+            stringResource(event.officeKind?.labelRes() ?: R.string.office_kind_unset),
+        )
+        else -> event.title
+    }
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(

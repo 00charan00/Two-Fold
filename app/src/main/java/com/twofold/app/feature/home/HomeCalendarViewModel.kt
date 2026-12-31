@@ -63,6 +63,12 @@ private data class CalendarPart2(
     val dates: List<com.twofold.app.domain.model.ImportantDate>,
 )
 
+private data class CalendarPart3(
+    val periods: List<com.twofold.app.domain.model.PeriodRecord>,
+    val settings: com.twofold.app.domain.model.CycleSettings?,
+    val iAmGirl: Boolean?,
+)
+
 /** The full-screen calendar behind the Home card: every module's dates on one month grid. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -76,6 +82,8 @@ class HomeCalendarViewModel @Inject constructor(
     subscriptionRepository: SubscriptionRepository,
     importantDateRepository: com.twofold.app.domain.repository.ImportantDateRepository,
     officeRepository: OfficeRepository,
+    periodRepository: com.twofold.app.domain.repository.PeriodRepository,
+    sessionRepository: com.twofold.app.domain.repository.SessionRepository,
     directory: MemberDirectory,
     holder: ActiveSpaceHolder,
     private val clock: Clock,
@@ -103,9 +111,21 @@ class HomeCalendarViewModel @Inject constructor(
         importantDateRepository.observeAll(),
     ) { watch, subs, board, dates -> CalendarPart2(watch, subs, board, dates) }
 
+    private val part3 = combine(
+        periodRepository.observePeriods(), periodRepository.observeSettings(), sessionRepository.session,
+    ) { periods, settings, session ->
+        val gender = when (session) {
+            is com.twofold.app.domain.model.SessionState.Paired -> session.me.gender
+            is com.twofold.app.domain.model.SessionState.AwaitingPartner -> session.me.gender
+            else -> null
+        }
+        // The Girl's own phone: the period days are mine. The Boy's phone: they are my partner's.
+        CalendarPart3(periods, settings, gender?.let { it == com.twofold.app.domain.model.Gender.GIRL })
+    }
+
     private val selection = combine(month, selected, filter) { m, s, f -> Triple(m, s, f) }
 
-    val state: StateFlow<HomeCalendarUiState> = combine(part1, part2, holder.space, selection) { p1, p2, space, sel ->
+    val state: StateFlow<HomeCalendarUiState> = combine(part1, part2, part3, holder.space, selection) { p1, p2, p3, space, sel ->
         val (shownMonth, day, activeFilter) = sel
         val from = shownMonth.atDay(1).minusDays(7)
         val to = shownMonth.atEndOfMonth().plusDays(7)
@@ -121,6 +141,11 @@ class HomeCalendarViewModel @Inject constructor(
             holidays = p2.board.holidays,
             leaves = p2.board.leaves,
             dates = p2.dates,
+            periods = p3.periods,
+            periodOwnerIsMe = p3.iAmGirl,
+            usualPeriodDays = p3.settings?.avgPeriodLength ?: 5,
+            today = LocalDate.now(clock),
+            board = p2.board,
         )
         val events = HomeCalendarLogic.events(inputs, from, to, clock.zone)
         HomeCalendarUiState(

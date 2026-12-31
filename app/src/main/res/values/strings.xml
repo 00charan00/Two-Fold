@@ -1096,6 +1096,10 @@
     <string name="home_together_anniversary">Happy anniversary! %1$d years of us.</string>
     <string name="home_together_set">Add the day you got together</string>
     <string name="home_cal_src_dates">Special days</string>
+    <string name="home_cal_src_period">Period</string>
+    <string name="home_cal_src_office">Office status</string>
+    <string name="home_cal_period_day">Period day</string>
+    <string name="home_cal_office_line">%1$s: %2$s</string>
     <string name="notif_channel_dates">Special days</string>
     <string name="notif_channel_dates_description">Reminders before an anniversary, birthday or other special day</string>
     <string name="dates_notif_title">%1$s is %2$s</string>

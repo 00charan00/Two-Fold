@@ -44,6 +44,10 @@ working on a phone".
 | Backup / Restore (B4) | n/a | yes (17 tests: file format, every entity round trip, restore planner rules) | yes | n/a | **partly (2026-12-31, 5554)**: Save a backup opened the system file picker and wrote a valid 4.8 KB JSON file with real data and no secrets. Restore **seen working**: a test file with 1 new and 1 existing trip showed "add 1, already here 1, skipped 0", confirming added it as "Added by you", it appeared on Home and in the trip list with no refused write, and it was deleted again. A bug found only on the phone (Android lists a class's fields in a different order from the JVM, which broke building records by position) was fixed by reading columns by name | **no** |
 
 ## Live test log
+### 2026-12-31: Floralis integration, step 8 (combined calendar): SEEN ON TWO EMULATORS
+- Automatic: build + lint + 929 JVM unit tests (`HomeCalendarPeriodOfficeTest` 4 new). No rules or schema change.
+- Sharu's phone (5556): Home > Our calendar, December 2026: O/H chips per working day (mine pink, his lavender), a one-day Off dash on the 26th, a red drop on 31 Dec (her period), day list "Period day, Period, Mine". His phone (5554): same cells with colours swapped, "Period day, Period, Sharu's". After the first look the cells were top-aligned (rows were uneven).
+- NOT seen: Office line in the day list on a normal working day, 200% text, new filter chips toggled.
 ### 2026-12-31: Floralis integration, step 7 (insights and yearly report): SEEN ON TWO EMULATORS (thin data)
 - Automatic: build + lint + 926 JVM unit tests (`BuildInsightsStateTest` 3 new). No rules or schema change.
 - Sharu's phone (5556): Health > Stats > Trends (range chips, "Log at least 3 periods" note, empty cycle chart, period-length bar) and Year (2026 chip, "1 period logged", 12-month bar chart). His phone (5554): same Stats section, same numbers. Fixed after the first look: "1 days" now "1 day" (plurals), tab label "Insights" was cut off so it is "Stats".

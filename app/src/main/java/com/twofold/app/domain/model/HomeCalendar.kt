@@ -1,11 +1,12 @@
 package com.twofold.app.domain.model
 
+import com.twofold.app.domain.cycle.PeriodDays
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
 /** Which part of the app a calendar entry comes from. The order here is the order entries are listed within a day. */
-enum class CalendarSource { HOLIDAY, LEAVE, TRIP, PLAN, REMINDER, BUCKET, PLACE, WATCH, SUBSCRIPTION, DATE }
+enum class CalendarSource { HOLIDAY, LEAVE, TRIP, PLAN, REMINDER, BUCKET, PLACE, WATCH, SUBSCRIPTION, DATE, PERIOD, OFFICE }
 
 /** Whose entry it is, which decides its colour: shared = rose, mine = blush, partner's = lavender. */
 enum class CalendarOwner { SHARED, MINE, PARTNER }
@@ -20,6 +21,8 @@ data class CalendarEvent(
     val time: LocalTime? = null,
     /** Only for [CalendarSource.LEAVE]: the screen turns this (and [title], the custom name) into words. */
     val leaveKind: LeaveKind? = null,
+    /** Only for [CalendarSource.OFFICE]: Office, Home or Off. [title] is then the person's name. */
+    val officeKind: DayKind? = null,
 )
 
 /** Which entries to show. An empty set of sources or owners shows nothing, so the screen always starts with everything on. */
@@ -51,6 +54,15 @@ data class CalendarInputs(
     val holidays: List<Holiday> = emptyList(),
     val leaves: List<Leave> = emptyList(),
     val dates: List<ImportantDate> = emptyList(),
+    /** Her logged periods (everyone may read them). */
+    val periods: List<PeriodRecord> = emptyList(),
+    /** True when I am the Girl (so the period days are mine), false when my partner is, null when not known (nothing is drawn). */
+    val periodOwnerIsMe: Boolean? = null,
+    val usualPeriodDays: Int = 5,
+    /** An open period is drawn only up to today; later days are not yet known. */
+    val today: LocalDate? = null,
+    /** Office, Home and one-off Off days of both partners. */
+    val board: OfficeBoard? = null,
 )
 
 object HomeCalendarLogic {
@@ -113,6 +125,36 @@ object HomeCalendarLogic {
             val owner = if (l.uid == me) CalendarOwner.MINE else CalendarOwner.PARTNER
             eachDay(maxOf(l.startDate, from), minOf(l.endDate, to)) { day ->
                 out += CalendarEvent(day, CalendarSource.LEAVE, owner, l.typeName, leaveKind = l.kind)
+            }
+        }
+
+        // Period days: a drop on every day of a logged period, in her colour. An open period stops at today.
+        inputs.periodOwnerIsMe?.let { isMe ->
+            val owner = if (isMe) CalendarOwner.MINE else CalendarOwner.PARTNER
+            inputs.periods.forEach { p ->
+                val bounds = PeriodDays.bounds(p, inputs.usualPeriodDays) ?: return@forEach
+                val last = if (p.end == null && inputs.today != null) minOf(bounds.endInclusive, inputs.today) else bounds.endInclusive
+                eachDay(maxOf(bounds.start, from), minOf(last, to)) { day ->
+                    out += CalendarEvent(day, CalendarSource.PERIOD, owner, "")
+                }
+            }
+        }
+
+        // Office status: Office and Home from anyone's usual week, and a one-day Off. Usual days off (weekends), holidays
+        // and leave are not repeated here: holidays and leave have their own entries.
+        inputs.board?.let { board ->
+            val people = listOf(
+                Triple(board.meUid, board.meName.orEmpty(), CalendarOwner.MINE),
+                Triple(board.partnerUid, board.partnerName.orEmpty(), CalendarOwner.PARTNER),
+            )
+            people.forEach { (uid, name, owner) ->
+                if (uid == null) return@forEach
+                eachDay(from, to) { day ->
+                    val status = board.statusOf(uid, day)
+                    val show = status.kind == DayKind.OFFICE || status.kind == DayKind.HOME ||
+                        (status.kind == DayKind.OFF && status.source == DaySource.EXCEPTION)
+                    if (show) out += CalendarEvent(day, CalendarSource.OFFICE, owner, name, officeKind = status.kind)
+                }
             }
         }
 
