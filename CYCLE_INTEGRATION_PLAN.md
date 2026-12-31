@@ -3,7 +3,7 @@
 Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
 Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
 
-**Progress: 58% (steps 0-6 done; next is step 7; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
+**Progress: 63% (steps 0-7 done; next is step 8; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
 
 ## Ground rules
 
@@ -67,7 +67,7 @@ encrypted; anything derived from shared data can be recomputed by whoever can re
 | 4 | Period area, girl: Period started/ended, daily flow (none, spotting, light, medium, heavy), editable history | 9% | **Done** (seen on both emulators) | Nothing |
 | 5 | Cycle calendar: logged + predicted periods, estimated ovulation, phases; predictions with confidence; safe days (hers, off by default) | 9% | To do | Nothing |
 | 6 | Weight, BMI, height, medication for both partners (Mine / Partner's), monthly weigh-in and medication reminders, taken log | 10% | To do | Nothing |
-| 7 | Insights and yearly report (cycle/period trends), shown to both | 5% | To do | Nothing |
+| 7 | Insights and yearly report (cycle/period trends), shown to both | 5% | **Done** (seen on both emulators) | Nothing |
 | 8 | Combined calendar: red drop on period days, Office/Home/Off per person per day | 7% | To do | Nothing |
 | 9 | Boy's view of her cycle (view-only, incl. insights) | 4% | To do | Nothing |
 | 10 | Home redesign and animations (layout below) | 9% | To do | A quick look |
@@ -166,6 +166,10 @@ Bottom bar is now **Home, Planner, Explore, Health, More** (`navigation/TopLevel
 **Reminders (owner's phone only):** `domain/HealthReminders.kt` (`HealthReminderPlanner`, pure, 10 tests) + `data/notifications/HealthNotifications.kt` (store, notifier, ONE self-chaining alarm with request code 7004, receiver in the manifest, coordinator started in `TwoFoldApplication`, channel `health`, also rebuilt by `RescheduleReceiver` and `AlarmRepairWorker`). A dose rings at its time on its due days, once, only if that day's answer is not recorded, up to 3 h late; a weigh-in rings at 09:00 a month after the last weight, then weekly until one is logged; nobody who never logged a weight is nagged. The scheduler reads only the signed-in person's own records (`ActiveSpaceStore.current().uid`), so the partner's phone never rings for them. Notifications use private lock-screen visibility. Two per-phone switches (`HealthReminderStore`, SharedPreferences, default on) are on the Body and Meds screens.
 
 **Not done on purpose:** deleting a height (the repository interface has no id for it; adding the same day corrects it), graphs (step 7), an "I took it" button inside the notification, a reminder to the partner. No rules change.
+
+## Step 7 notes (insights and yearly report)
+
+`feature/health/insights/` (`InsightsScreen`, `InsightsViewModel` with pure `buildInsightsState`, 3 tests). A "Stats" section on the Health tab for BOTH partners (it reads the shared period records; nothing can be edited). Two modes: Trends (range chips 1 month to All; notes from `InsightsCalculator`; average/shortest/longest; bar charts for cycle length, period length, periods per month; flow of each period) and Year (year chips, `YearlyReport` highlights, 12-month bar chart). Charts are drawn on a canvas with a text description under each (screen-reader friendly, works at large text). Ties never name a winner (`YearlyReportTieTest`). All sentences are in `strings.xml` (days and periods use plurals). Weight is not charted (Body already shows change since last month). Not seen: charts with 3+ real cycles (only one period is logged on the test account), 200% text on this screen. No rules change.
 
 ## What each step involves
 

@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.feature.health.body.BodyScreen
 import com.twofold.app.feature.health.calendar.CycleCalendarScreen
+import com.twofold.app.feature.health.insights.InsightsScreen
 import com.twofold.app.feature.health.meds.MedsScreen
 import com.twofold.app.feature.health.period.PeriodScreen
 import com.twofold.app.ui.components.SegmentLabel
@@ -47,6 +48,7 @@ fun HealthScreen(modifier: Modifier = Modifier, viewModel: HealthViewModel = hil
                 Section(R.string.cal_tab_calendar) { CycleCalendarScreen() },
                 Section(R.string.health_tab_body) { BodyScreen() },
                 Section(R.string.health_tab_meds) { MedsScreen() },
+                Section(R.string.health_tab_insights) { InsightsScreen() },
             ),
         )
         HealthRole.LOADING -> Unit
@@ -56,6 +58,7 @@ fun HealthScreen(modifier: Modifier = Modifier, viewModel: HealthViewModel = hil
                 Section(R.string.health_tab_her_cycle) { Note(R.string.health_boy_title, R.string.health_boy_body, Modifier) },
                 Section(R.string.health_tab_body) { BodyScreen() },
                 Section(R.string.health_tab_meds) { MedsScreen() },
+                Section(R.string.health_tab_insights) { InsightsScreen() },
             ),
         )
         // No gender yet: nothing here can be recorded, so there is no body section either.

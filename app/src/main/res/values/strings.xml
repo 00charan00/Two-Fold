@@ -1435,4 +1435,45 @@
     <string name="health_notif_dose_body_dosage">%1$s, planned for %2$s. Open Health, then Meds, to record it.</string>
     <string name="health_notif_weigh_title">Time to weigh in</string>
     <string name="health_notif_weigh_body">It has been a month since your last weight. Add today’s in Health, then Body.</string>
+
+    <!-- Cycle insights and yearly report -->
+    <string name="health_tab_insights">Stats</string>
+    <string name="ins_mode_trends">Trends</string>
+    <string name="ins_mode_yearly">Year</string>
+    <string name="ins_range_1m">1 month</string>
+    <string name="ins_range_3m">3 months</string>
+    <string name="ins_range_6m">6 months</string>
+    <string name="ins_range_1y">1 year</string>
+    <string name="ins_range_all">All</string>
+    <string name="ins_empty_title">Nothing to show yet</string>
+    <string name="ins_empty_body">Insights appear once her periods are logged in Health, then Period.</string>
+    <string name="ins_estimate_note">Worked out from the logged periods, the same for both of you. Not medical advice.</string>
+    <string name="ins_note_need_more">Log at least %1$d periods in a row to see cycle trends.</string>
+    <string name="ins_note_few_cycles">Full cycles so far: %1$d. Trends start at %2$d.</string>
+    <string name="ins_note_average">Cycles average %1$d days (shortest %2$d, longest %3$d).</string>
+    <string name="ins_note_consistent">Cycle lengths stay within %1$d days of each other, which makes predictions steadier.</string>
+    <string name="ins_note_varies">Cycle lengths differ by %1$d days, so predictions are less certain.</string>
+    <string name="ins_stat_avg_cycle">Average cycle</string>
+    <string name="ins_stat_avg_period">Average period</string>
+    <string name="ins_stat_shortest">Shortest cycle</string>
+    <string name="ins_stat_longest">Longest cycle</string>
+    <plurals name="ins_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="ins_days_none">Not enough data</string>
+    <string name="ins_chart_cycles">Cycle length (days)</string>
+    <string name="ins_chart_periods">Period length (days)</string>
+    <string name="ins_chart_flow">Flow of each period</string>
+    <string name="ins_chart_months">Periods logged per month</string>
+    <string name="ins_chart_empty">No data in this range.</string>
+    <string name="ins_year_label">Year</string>
+    <string name="ins_year_title">Her year %1$d</string>
+    <string name="ins_year_empty">No periods were logged in %1$d.</string>
+    <plurals name="ins_year_periods">
+        <item quantity="one">%1$d period logged.</item>
+        <item quantity="other">%1$d periods logged.</item>
+    </plurals>
+    <string name="ins_year_range">Cycles ranged from %1$d to %2$d days.</string>
+    <string name="ins_year_busiest">%1$s had the most periods logged.</string>
 </resources>

@@ -44,19 +44,19 @@ checks are proven on two emulators.
 | 28 | **Step 4: period area for her** (started/ended, daily flow, editable history) | 9 | **Done** (867 unit tests; seen on both emulators: start, flow, end, add past, overlap refused, delete, restart, 200% text; her period reached his phone and the server accepted it; no rules change) |
 | 29 | **Step 5: cycle calendar**, predictions, phases, safe days (hers, off by default) | 9 | **Done** (901 unit tests, lint 0 errors; seen on 5556: month grid, day dialog, predictions, ovulation, phase bars, safe-days switch + confirmation + disclaimer, his phone unaffected; no rules change) |
 | 30 | **Step 6: weight, BMI, height, medication** for both, reminders, taken log | 10 | **Done** (923 unit tests, lint 0 errors; seen on both emulators: height, weight, BMI, her records on his phone view-only, medication + taken log on both, dose alarm armed only on the owner's phone; no rules change) |
-| 31 | **Step 7: insights and yearly report** (cycle trends, both see) | 5 | To do |
+| 31 | **Step 7: insights and yearly report** (cycle trends, both see) | 5 | **Done** (926 unit tests; seen on both emulators: Stats tab with trends, ranges, charts, yearly report; same numbers on his phone; no rules change) |
 | 32 | **Step 8: combined calendar** (period drops + office status per person) | 7 | To do |
 | 33 | **Step 9: his view-only view** of her cycle | 4 | To do |
 | 34 | **Step 10: Home redesign and animations** | 9 | To do (a quick look) |
 | 35 | **Step 11: app-wide backup and restore** (automatic + manual, optional encryption) | 10 | To do (pick a folder once) |
 | 36 | **Step 12: PIN and biometric lock** (I ask what to lock first) | 3 | To do |
 | 37 | **Step 13: docs, "Sync now" button, final two-emulator check** (includes old item 21 leftovers and old item 23) | 4 | To do |
-| | **New Floralis plan (items 24-37) total** | **100 points** | **58 done, 42 to do** |
-| | **WHOLE PROJECT** | **198 points** | **155 done (78%), 43 to do (22%)** |
+| | **New Floralis plan (items 24-37) total** | **100 points** | **63 done, 37 to do** |
+| | **WHOLE PROJECT** | **198 points** | **160 done (81%), 38 to do (19%)** |
 
 ## The Floralis period/health integration is part of this plan
 
-Items 24-37 above are steps 0-13 of **`CYCLE_INTEGRATION_PLAN.md`**, which keeps the details (decisions, privacy table, what each step involves, step 0 notes). The weights are points, not percentages: the old plan is 98 points and the new one 100, so the whole project is 198 points. **Items 24 to 30 (steps 0-6) are done; the next is item 31 (step 7), insights and the yearly report. All rules so far are published.** Update both files in the same commit as any change.
+Items 24-37 above are steps 0-13 of **`CYCLE_INTEGRATION_PLAN.md`**, which keeps the details (decisions, privacy table, what each step involves, step 0 notes). The weights are points, not percentages: the old plan is 98 points and the new one 100, so the whole project is 198 points. **Items 24 to 31 (steps 0-7) are done; the next is item 32 (step 8), the combined calendar. All rules so far are published.** Update both files in the same commit as any change.
 
 ## Order to follow
 
