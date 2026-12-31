@@ -1387,4 +1387,39 @@
     <string name="body_snack_weight_saved">Weight saved.</string>
     <string name="body_snack_weight_deleted">Weight deleted.</string>
     <string name="body_snack_height_saved">Height saved.</string>
+
+    <!-- Medication -->
+    <string name="health_tab_meds">Meds</string>
+    <string name="meds_title">Medication</string>
+    <string name="meds_btn_add">Add a medication</string>
+    <string name="meds_none_mine">No medication yet. Tap Add a medication if you take something regularly.</string>
+    <string name="meds_none_partner">%1$s has no medication listed.</string>
+    <string name="meds_disclaimer">This only keeps a record of what you say you took. It is not medical advice. Follow your doctor and the label.</string>
+    <string name="meds_at_time">at %1$s</string>
+    <string name="meds_until">Until %1$s</string>
+    <string name="meds_ended">Ended %1$s</string>
+    <string name="meds_finished">Finished</string>
+    <string name="meds_today">Today</string>
+    <string name="meds_taken">Taken</string>
+    <string name="meds_skipped">Skipped</string>
+    <string name="meds_today_taken">Today: taken at %1$s</string>
+    <string name="meds_today_skipped">Today: skipped</string>
+    <string name="meds_today_not_recorded">Today: not recorded yet</string>
+    <string name="meds_repeat_daily">Every day</string>
+    <string name="meds_repeat_weekly">Every week</string>
+    <string name="meds_repeat_once">Just once</string>
+    <string name="meds_add_title">Add a medication</string>
+    <string name="meds_edit_title">Change medication</string>
+    <string name="meds_name_label">Name</string>
+    <string name="meds_dosage_label">Dose (optional)</string>
+    <string name="meds_time_label">Time of day</string>
+    <string name="meds_repeat_label">How often</string>
+    <string name="meds_start_label">First day</string>
+    <string name="meds_has_end">Stops on a day</string>
+    <string name="meds_end_label">Last day</string>
+    <string name="meds_notes_label">Notes (optional)</string>
+    <string name="meds_delete_title">Delete this medication?</string>
+    <string name="meds_delete_body">Its taken log is deleted too, for both of you. This cannot be undone.</string>
+    <string name="meds_snack_saved">Medication saved.</string>
+    <string name="meds_snack_deleted">Medication deleted.</string>
 </resources>

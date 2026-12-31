@@ -31,6 +31,21 @@ object MedicationSchedule {
         return null
     }
 
+    /**
+     * Whether the medication is to be taken on [date]: on or after the start, not after the end, and on a matching day
+     * (every day, the start's weekday, or only the start day). Unreadable dates are never due.
+     */
+    fun isDueOn(start: String, end: String?, mode: MedicationRepeat, date: LocalDate): Boolean {
+        val startDate = runCatching { LocalDate.parse(start) }.getOrNull() ?: return false
+        val endDate = end?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        if (date.isBefore(startDate) || (endDate != null && date.isAfter(endDate))) return false
+        return when (mode) {
+            MedicationRepeat.DAILY -> true
+            MedicationRepeat.WEEKLY -> date.dayOfWeek == startDate.dayOfWeek
+            MedicationRepeat.ONCE -> date == startDate
+        }
+    }
+
     /** "HH:mm" to a time; anything unreadable becomes 08:00. */
     fun parseTime(s: String): LocalTime =
         runCatching { LocalTime.parse(s) }.getOrDefault(LocalTime.of(8, 0))
