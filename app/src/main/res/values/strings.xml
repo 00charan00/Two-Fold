@@ -1256,4 +1256,81 @@
     <string name="period_snack_started">Period started. Take care of yourself.</string>
     <string name="period_snack_ended">Period ended.</string>
     <string name="period_snack_saved">Saved.</string>
+
+    <!-- Cycle calendar (Health tab, Calendar view). Everything that is not a logged period is an estimate and says so. -->
+    <string name="cal_tab_period">Period</string>
+    <string name="cal_tab_calendar">Calendar</string>
+    <string name="cal_prev_month">Previous month</string>
+    <string name="cal_next_month">Next month</string>
+    <string name="cal_legend_period">Period</string>
+    <string name="cal_legend_predicted">Expected period (estimate)</string>
+    <string name="cal_legend_ovulation">Estimated ovulation</string>
+    <string name="cal_legend_today">Today</string>
+    <string name="cal_legend_fertile">Higher chance (estimate)</string>
+    <string name="cal_legend_safe">Safe day (estimate)</string>
+    <string name="cal_legend_phase">Thin bar under the day: cycle phase (estimate)</string>
+    <string name="cal_phase_menstrual">Menstrual</string>
+    <string name="cal_phase_follicular">Follicular</string>
+    <string name="cal_phase_ovulation">Ovulation</string>
+    <string name="cal_phase_luteal">Luteal</string>
+    <string name="cal_confidence_none">No history yet</string>
+    <string name="cal_confidence_low">Low confidence</string>
+    <string name="cal_confidence_medium">Moderate confidence</string>
+    <string name="cal_confidence_high">Good confidence</string>
+    <string name="cal_next_title">Next period (estimate)</string>
+    <string name="cal_next_none">Log your periods to see an estimate of the next one.</string>
+    <string name="cal_next_expected">Expected %1$s</string>
+    <string name="cal_next_today">Expected today</string>
+    <plurals name="cal_next_in_days">
+        <item quantity="one">In %1$d day</item>
+        <item quantity="other">In %1$d days</item>
+    </plurals>
+    <plurals name="cal_next_overdue">
+        <item quantity="one">%1$d day past the expected date. Log it when it starts.</item>
+        <item quantity="other">%1$d days past the expected date. Log it when it starts.</item>
+    </plurals>
+    <string name="cal_next_defaults">Based on a usual cycle of %1$d days. It gets better as you log more periods.</string>
+    <string name="cal_next_based">Based on your average cycle of %1$d days.</string>
+    <string name="cal_phase_today">Today: %1$s phase, day %2$d of the cycle (estimate)</string>
+    <string name="cal_cd_period">period day</string>
+    <string name="cal_cd_predicted">expected period day</string>
+    <string name="cal_cd_ovulation">estimated ovulation</string>
+    <string name="cal_cd_today">today</string>
+    <string name="cal_cd_fertile">higher chance of pregnancy</string>
+    <string name="cal_cd_safe">safe day</string>
+    <string name="cal_day_logged">Period day.</string>
+    <string name="cal_day_logged_flow">Period day, %1$s flow.</string>
+    <string name="cal_day_predicted">Expected period day. This is an estimate, not logged.</string>
+    <string name="cal_day_ovulation">Estimated ovulation day. A rough guide only.</string>
+    <string name="cal_day_phase">%1$s phase (estimate).</string>
+    <string name="cal_day_fertile">Higher chance of pregnancy (estimate).</string>
+    <string name="cal_day_safe">Safe day (estimate).</string>
+    <string name="cal_day_nothing">No period logged for this day.</string>
+    <string name="cal_day_log_flow">Log the flow for this day</string>
+    <string name="cal_day_remove">Not a period day</string>
+    <string name="cal_day_close">Close</string>
+
+    <!-- Safe days: optional, hers only, off by default, always with the disclaimer. -->
+    <string name="safe_title">Safe days (estimate)</string>
+    <string name="safe_intro">Show estimated safe days and the higher-chance window on the calendar.</string>
+    <string name="safe_disclaimer">Estimate only. Not contraception. No protection from STIs.</string>
+    <string name="safe_confirm_title">Before you turn this on</string>
+    <string name="safe_confirm_body">Safe days are an estimate worked out from the periods you log. Pregnancy is still possible on any day. They are not contraception and give no protection from STIs.</string>
+    <string name="safe_confirm_yes">I understand, turn on</string>
+    <string name="safe_today_safe">Today: a safe day</string>
+    <string name="safe_today_not">Today: not a safe day</string>
+    <string name="safe_today_why_fertile">Higher chance of pregnancy (estimate)</string>
+    <string name="safe_today_why_period">A period day</string>
+    <string name="safe_today_why_unknown">No estimate for today</string>
+    <string name="safe_until">Safe until %1$s</string>
+    <string name="safe_next_day">Next safe day: %1$s</string>
+    <string name="safe_next_range">Next safe days: %1$s to %2$s</string>
+    <string name="safe_none_ahead">No safe days ahead yet.</string>
+    <string name="safe_method_standard">Method: Standard Days</string>
+    <string name="safe_method_rhythm">Method: Calendar Rhythm</string>
+    <string name="safe_unavailable_need_more">Log at least 3 full cycles to see these estimates.</string>
+    <string name="safe_unavailable_irregular">Your cycles vary too much for a reliable estimate. Standard Days needs cycles of 26 to 32 days.</string>
+    <string name="safe_unavailable_missing">A period may be missing from your log. Add it to see estimates.</string>
+    <string name="safe_unavailable_invalid">Some logged periods don’t add up. Check your History.</string>
+    <string name="safe_unavailable_late">Your period is later than usual, so there is no estimate. A pregnancy test may help.</string>
 </resources>

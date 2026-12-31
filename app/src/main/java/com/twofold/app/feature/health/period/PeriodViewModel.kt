@@ -10,7 +10,6 @@ import com.twofold.app.domain.model.DailyFlow
 import com.twofold.app.domain.model.PeriodRecord
 import com.twofold.app.domain.repository.PeriodRepository
 import com.twofold.app.feature.health.healthMessageRes
-import com.twofold.app.feature.health.messageRes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -120,13 +119,7 @@ class PeriodViewModel @Inject constructor(
     fun setFlow(date: LocalDate, flow: DailyFlow) {
         viewModelScope.launch {
             val current = state.value
-            val edit = PeriodDays.setDay(current.periods, date, flow, today, current.usualDays) { UUID.randomUUID().toString() }
-            val error = edit.error
-            if (error != null) {
-                messageChannel.send(error.messageRes())
-                return@launch
-            }
-            repository.replaceWith(edit.periods).onFailure { messageChannel.send(it.healthMessageRes()) }
+            repository.recordDay(current.periods, date, flow, today, current.usualDays)?.let { messageChannel.send(it) }
         }
     }
 

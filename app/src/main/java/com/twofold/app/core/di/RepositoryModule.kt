@@ -328,6 +328,12 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindCycleDisplaySettings(
+        impl: com.twofold.app.data.cycle.SharedPrefsCycleDisplaySettings,
+    ): com.twofold.app.domain.repository.CycleDisplaySettings
+
+    @Binds
+    @Singleton
     abstract fun bindCycleRemote(impl: com.twofold.app.data.cycle.FirestoreCycleRemote): com.twofold.app.data.cycle.CycleRemote
 
     @Binds

@@ -3,7 +3,7 @@
 Bring the period/health features of **Floralis** (https://github.com/00charan00/Floralis) into Two Fold.
 Read `CLAUDE.md` first (Two Fold rules), then this file. Floralis's own `CLAUDE.md` describes its code.
 
-**Progress: 39% (steps 0-4 done; next is step 5; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
+**Progress: 48% (steps 0-5 done; next is step 6; all rules so far are published).** Update the Status column below in every commit, and report with the usual table.
 
 ## Ground rules
 
@@ -148,6 +148,16 @@ Bottom bar is now **Home, Planner, Explore, Health, More** (`navigation/TopLevel
 **Decisions:** a period still open after 14 days is not treated as running; a warning points to History to give it a last day. A closed period that includes today still shows the flow chips. The headline flow shown in History is only displayed once some day's flow was recorded (otherwise the default "Medium" would look like data). Predictions, phases, fertile or safe days are NOT here: they are step 5.
 
 **Seen (2026-12-31):** Sharu (Medium_Phone AVD) started a period, picked Light then Heavy, ended it, added an overlapping past period (refused inside the dialog), added 1-5 Dec (picked with the date pickers), deleted it with the confirmation, restarted the app (flow remembered), and used it at 200% text size; testc1's phone received the period (checked in his database: owner = Sharu's uid, 31 Dec to 31 Dec, HEAVY, confirmed by the server) and shows his own Health page. NOT seen: the boy actually being refused on a phone (there is no button for him; the rules tests and `PeriodViewModelTest` cover it), a period still open for more than 14 days.
+
+## Step 5 notes (the cycle calendar)
+
+**What it is:** on the Health tab, the girl gets a **Period | Calendar** switch (`feature/health/HealthScreen.kt`). The Calendar (`feature/health/calendar/`: `CycleCalendarScreen`, `CycleCalendarViewModel`, `DayCell`, `CycleCalendarLabels`) is a month grid with month arrows: logged period days are filled (stronger for heavier flow), expected period days are outlined (an estimate), the estimated ovulation day is gold, today has a ring, and each day has a **thin bar** under it for the phase (menstrual, follicular, ovulation, luteal; never a fill). Out-of-month days are dimmed. A legend explains every mark. Below: a "Next period (estimate)" card (date or range, days until, "based on a usual cycle of N days" or on her history, confidence Low/Medium/High, today's phase) and a **Safe days** card. Tapping a day opens a dialog: log that day's flow (None, Spotting, Light, Medium, Heavy) or "Not a period day"; estimated days say so in words.
+
+**Logic:** `domain/cycle/CycleCalendar.kt` (pure, 23 tests) builds the month from the ported `CycleEngine`, `PeriodDays` and `FertilityEstimator`. Predictions are never saved as records. Editing a day goes through `PeriodRepository.recordDay` (`feature/health/period/PeriodDayEditing.kt`, shared with the Period screen), so the one period-day rule and the no-future-dates check apply here too.
+
+**Safe days:** OFF by default, hers only, switched on per account on this phone (`SharedPrefsCycleDisplaySettings`, device-local, not synced, not in the backup). Switching on first shows a confirmation ("Pregnancy is still possible on any day. They are not contraception and give no protection from STIs."). The disclaimer "Estimate only. Not contraception. No protection from STIs." is always on the card. With too little history it shows the reason ("Log at least 3 full cycles to see these estimates.") instead of dots; a late period shows a note that a pregnancy test may help. `SafeDayWordingTest` reads `strings.xml` and fails if the disclaimer changes or a diagnosis or guarantee word appears. No rules change.
+
+**Seen (2026-12-31, Sharu's phone):** month grid, today ring, day dialog (flow chips + "Not a period day"; estimated days explain themselves), next-period card with a single date, ovulation and phase bars, safe-days switch, confirmation dialog, the "log at least 3 cycles" reason, and screen-reader descriptions. Found and fixed: grey bars on out-of-month days (transparent colour dimmed to black), and "28 Jan to 28 Jan" for a one-day period. NOT seen: the safe-day dots with a real 3-cycle history (only unit-tested), 200% text size on this screen, a boy being refused (no button exists for him).
 
 ## What each step involves
 
