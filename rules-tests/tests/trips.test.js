@@ -16,6 +16,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
+import { askToDelete, removeAsAdmin } from './deleteHelpers.js';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -209,7 +210,7 @@ describe('updating trips', () => {
   });
 
   it('fails (rather than re-creating) when editing a trip that was already deleted', async () => {
-    await deleteDoc(tripRef(dbFor(ALICE), 't1'));
+    await removeAsAdmin(env, tripRef(dbFor(ALICE), 't1'));
     await assertFails(updateDoc(tripRef(dbFor(BOB), 't1'), { name: 'late edit', updatedAt: serverTimestamp() }));
   });
 });
@@ -219,7 +220,10 @@ describe('deleting trips', () => {
     await seed('t1', ALICE);
   });
 
-  it('lets either partner delete a trip', async () => {
+  it('deletes a trip only after the other partner asked for it', async () => {
+    await assertFails(deleteDoc(tripRef(dbFor(BOB), 't1')));
+    await askToDelete(env, COUPLE, 'trips', 't1', ALICE);
+    await assertFails(deleteDoc(tripRef(dbFor(ALICE), 't1')));
     await assertSucceeds(deleteDoc(tripRef(dbFor(BOB), 't1')));
   });
 

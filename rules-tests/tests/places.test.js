@@ -18,6 +18,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
+import { askToDelete, removeAsAdmin } from './deleteHelpers.js';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -301,7 +302,7 @@ describe('updating places', () => {
   });
 
   it('fails (rather than re-creating) when editing a place that was already deleted', async () => {
-    await deleteDoc(placeRef(dbFor(ALICE), 'p1'));
+    await removeAsAdmin(env, placeRef(dbFor(ALICE), 'p1'));
     await assertFails(updateDoc(placeRef(dbFor(BOB), 'p1'), { name: 'late edit', updatedAt: serverTimestamp() }));
   });
 });
@@ -362,7 +363,10 @@ describe('deleting places', () => {
     await seed('mine', ALICE, { scope: 'personal' });
   });
 
-  it('lets either partner delete a shared place', async () => {
+  it('deletes a shared place only after the other partner asked for it', async () => {
+    await assertFails(deleteDoc(placeRef(dbFor(BOB), 'p1')));
+    await askToDelete(env, COUPLE, 'places', 'p1', ALICE);
+    await assertFails(deleteDoc(placeRef(dbFor(ALICE), 'p1')));
     await assertSucceeds(deleteDoc(placeRef(dbFor(BOB), 'p1')));
   });
 

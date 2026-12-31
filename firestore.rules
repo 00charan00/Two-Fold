@@ -150,6 +150,66 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // -------------------------------------------------------------- deleting shared items needs both partners
+      //
+      // A shared item (and every always-shared record) is only deleted when BOTH partners agree. One partner "asks"
+      // by creating a delete request whose id is `<collection>_<itemId>`; the other partner approves by deleting the
+      // item themselves, which these rules allow only while the OTHER person's request exists. Declining or cancelling
+      // is just deleting the request. A person alone in the space (memberCount 1) has nobody to ask, and "just me"
+      // items never need approval (only their owner can delete them anyway). The children of a trip (plans, packing
+      // items, expenses, the budget) may also be removed while a request to delete their trip exists, so that the
+      // approving partner's phone can clean up the whole trip.
+
+      function deleteRequestPath(kind, itemId) {
+        return /databases/$(database)/documents/couples/$(coupleId)/deleteRequests/$(kind + '_' + itemId);
+      }
+
+      function partnerAskedToDelete(kind, itemId) {
+        return exists(deleteRequestPath(kind, itemId))
+          && get(deleteRequestPath(kind, itemId)).data.requestedBy != request.auth.uid;
+      }
+
+      function aloneInSpace() {
+        return get(couplePath(coupleId)).data.memberCount < 2;
+      }
+
+      function mayDeleteShared(kind, itemId) {
+        return aloneInSpace() || partnerAskedToDelete(kind, itemId);
+      }
+
+      function mayDeleteChild(kind, itemId, tripId) {
+        return mayDeleteShared(kind, itemId) || partnerAskedToDelete('trips', tripId);
+      }
+
+      match /deleteRequests/{requestId} {
+        function validDeleteRequest(d) {
+          return d.keys().hasOnly(['kind', 'itemId', 'title', 'requestedBy', 'createdAt'])
+            && d.keys().hasAll(['kind', 'itemId', 'title', 'requestedBy', 'createdAt'])
+            && d.kind in [
+              'reminders', 'bucketItems', 'places', 'watchItems', 'trips', 'subscriptions', 'itineraryItems',
+              'packingItems', 'packingTemplates', 'expenses', 'holidays'
+            ]
+            && d.itemId is string && d.itemId.size() >= 1 && d.itemId.size() <= 100
+            && requestId == d.kind + '_' + d.itemId
+            && d.title is string && d.title.size() >= 1 && d.title.size() <= 120
+            && d.requestedBy is string;
+        }
+
+        allow read: if isMember(coupleId);
+
+        // Only for something that exists, and only in your own name.
+        allow create: if isMember(coupleId)
+          && validDeleteRequest(request.resource.data)
+          && request.resource.data.requestedBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && exists(/databases/$(database)/documents/couples/$(coupleId)/$(request.resource.data.kind)/$(request.resource.data.itemId));
+
+        allow update: if false;
+
+        // Either partner may remove a request: the asker cancels it, the other declines it, and the approver tidies up.
+        allow delete: if isMember(coupleId);
+      }
+
       // -------------------------------------------------------------- reminders
       //
       // scope 'shared':   both partners may read, edit, complete and delete.
@@ -206,7 +266,8 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if canEditReminder(resource.data);
+        allow delete: if canEditReminder(resource.data)
+          && (resource.data.scope == 'personal' || mayDeleteShared('reminders', reminderId));
       }
 
       // ------------------------------------------------------------ bucket items
@@ -264,7 +325,8 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if canEditBucketItem(resource.data);
+        allow delete: if canEditBucketItem(resource.data)
+          && (resource.data.scope == 'personal' || mayDeleteShared('bucketItems', itemId));
       }
 
       // ------------------------------------------------------------ trips
@@ -312,7 +374,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId);
+        allow delete: if isMember(coupleId) && mayDeleteShared('trips', tripId);
       }
 
       // ------------------------------------------------------------ places
@@ -384,7 +446,10 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
 
         // Same reasoning as for the watchlist: removing a missing document is a harmless no-op.
-        allow delete: if isMember(coupleId) && (resource == null || canEditPlace(resource.data));
+        allow delete: if isMember(coupleId)
+          && (resource == null
+              || (canEditPlace(resource.data)
+                  && (resource.data.scope == 'personal' || mayDeleteShared('places', placeId))));
       }
 
       // ------------------------------------------------------------ watchlist
@@ -449,7 +514,10 @@ service cloud.firestore {
 
         // Deleting something that is not there is harmless, and a quick edit-then-delete can reach the server
         // out of step after a dropped connection, so a missing document is allowed through.
-        allow delete: if isMember(coupleId) && (resource == null || canEditWatchItem(resource.data));
+        allow delete: if isMember(coupleId)
+          && (resource == null
+              || (canEditWatchItem(resource.data)
+                  && (resource.data.scope == 'personal' || mayDeleteShared('watchItems', itemId))));
       }
 
       // ------------------------------------------------------------ subscriptions
@@ -512,7 +580,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId);
+        allow delete: if isMember(coupleId) && mayDeleteShared('subscriptions', subscriptionId);
       }
 
       // ------------------------------------------------------------ itinerary items
@@ -569,7 +637,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId);
+        allow delete: if isMember(coupleId) && (resource == null || mayDeleteChild('itineraryItems', itemId, resource.data.tripId));
       }
 
       // ------------------------------------------------------------ packing items
@@ -607,7 +675,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId);
+        allow delete: if isMember(coupleId) && (resource == null || mayDeleteChild('packingItems', itemId, resource.data.tripId));
       }
 
       // ------------------------------------------------------------ packing templates
@@ -640,7 +708,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId);
+        allow delete: if isMember(coupleId) && mayDeleteShared('packingTemplates', templateId);
       }
 
       // ------------------------------------------------------------ expenses
@@ -689,7 +757,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId);
+        allow delete: if isMember(coupleId) && (resource == null || mayDeleteChild('expenses', expenseId, resource.data.tripId));
       }
 
       // ------------------------------------------------------------ trip budgets
@@ -723,7 +791,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId);
+        allow delete: if isMember(coupleId) && (aloneInSpace() || partnerAskedToDelete('trips', tripId));
       }
 
       // ------------------------------------------------------------ office schedule
@@ -815,7 +883,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId);
+        allow delete: if isMember(coupleId) && mayDeleteShared('holidays', holidayId);
       }
 
       // A block of leave for one person, start and end dates inclusive. Only the owner can write it.

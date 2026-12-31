@@ -16,6 +16,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
+import { askToDelete } from './deleteHelpers.js';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -193,8 +194,11 @@ describe('reading, updating and deleting subscriptions', () => {
     await assertFails(deleteDoc(subRef(dbFor(CAROL), 's1')));
   });
 
-  it('either partner can delete', async () => {
+  it('can be deleted only after the other partner asked for it', async () => {
     await seed('s1', ALICE);
+    await assertFails(deleteDoc(subRef(dbFor(BOB), 's1')));
+    await askToDelete(env, COUPLE, 'subscriptions', 's1', ALICE);
+    await assertFails(deleteDoc(subRef(dbFor(ALICE), 's1')));
     await assertSucceeds(deleteDoc(subRef(dbFor(BOB), 's1')));
   });
 });

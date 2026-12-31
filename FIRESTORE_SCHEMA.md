@@ -351,6 +351,16 @@ listener is one whole-collection query. Document ID: a client-generated UUID.
 Every field is required (`cancelledOn` and `lastRenewedOn` are written as explicit nulls). Monthly and yearly equivalents are
 calculated in the app and never stored.
 
+## `couples/{coupleId}/deleteRequests/{kind}_{itemId}` (approved deletes)
+
+A shared item is deleted only when both partners agree. `kind` is the collection name (`reminders`, `bucketItems`, `places`,
+`watchItems`, `trips`, `subscriptions`, `itineraryItems`, `packingItems`, `packingTemplates`, `expenses`, `holidays`).
+Fields: `kind`, `itemId`, `title` (shown to the partner, 1-120 chars), `requestedBy` (uid, must be the signer), `createdAt` (server time).
+The item must exist when asking. Requests cannot be updated. Either partner may delete a request (cancel or decline).
+Approving = the OTHER partner deletes the item itself, which the rules allow only while the request exists and `requestedBy` is not them;
+the approver then deletes the request. The children of a trip (plans, packing items, expenses, budget) may also be deleted while a request
+for their trip exists. Not needed: "just me" items, leave, and a person alone in the space (`memberCount` 1).
+
 ## Indexes
 
 None required yet (`firestore.indexes.json` is empty). The "active invite" lookup filters on `createdBy` only and

@@ -18,6 +18,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
+import { askToDelete } from './deleteHelpers.js';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -239,7 +240,7 @@ describe('updating and deleting watchlist entries', () => {
     }));
   });
 
-  it('keeps a partner from editing or deleting a personal entry', async () => {
+  it('keeps a partner from editing or deleting a personal entry, even if they ask', async () => {
     await seed('w1', ALICE, { scope: 'personal' });
     await assertFails(updateDoc(itemRef(dbFor(BOB), 'w1'), { title: 'Mine now', updatedAt: serverTimestamp() }));
     await assertFails(deleteDoc(itemRef(dbFor(BOB), 'w1')));
@@ -270,8 +271,10 @@ describe('updating and deleting watchlist entries', () => {
     await assertSucceeds(updateDoc(ref, { status: 'dropped', watchedOn: null, updatedAt: serverTimestamp() }));
   });
 
-  it('lets either partner delete a shared entry but not an outsider', async () => {
+  it('deletes a shared entry only after the other partner asked, and never for an outsider', async () => {
     await seed('w1', ALICE);
+    await assertFails(deleteDoc(itemRef(dbFor(BOB), 'w1')));
+    await askToDelete(env, COUPLE, 'watchItems', 'w1', ALICE);
     await assertSucceeds(deleteDoc(itemRef(dbFor(BOB), 'w1')));
     await assertFails(deleteDoc(itemRef(dbFor(CAROL), 'w1')));
   });

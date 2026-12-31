@@ -16,6 +16,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
+import { askToDelete, removeAsAdmin } from './deleteHelpers.js';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -223,12 +224,19 @@ describe('reading, updating and deleting expenses', () => {
   });
 
   it('fails (rather than re-creating) when editing an expense that was already deleted', async () => {
-    await deleteDoc(expRef(dbFor(ALICE), 'e1'));
+    await removeAsAdmin(env, expRef(dbFor(ALICE), 'e1'));
     await assertFails(updateDoc(expRef(dbFor(BOB), 'e1'), { title: 'late', updatedAt: serverTimestamp() }));
   });
 
-  it('lets either partner delete an expense, including after the trip is gone (cascade clean-up)', async () => {
-    await deleteDoc(doc(dbFor(ALICE), 'couples', COUPLE, 'trips', TRIP));
+  it('deletes an expense only after the other partner asked for it or for its trip', async () => {
+    await assertFails(deleteDoc(expRef(dbFor(BOB), 'e1')));
+    await askToDelete(env, COUPLE, 'expenses', 'e1', ALICE);
+    await assertFails(deleteDoc(expRef(dbFor(ALICE), 'e1')));
+    await assertSucceeds(deleteDoc(expRef(dbFor(BOB), 'e1')));
+  });
+
+  it('lets the approving partner clean up expenses while the request to delete their trip exists', async () => {
+    await askToDelete(env, COUPLE, 'trips', TRIP, ALICE);
     await assertSucceeds(deleteDoc(expRef(dbFor(BOB), 'e1')));
   });
 });
@@ -300,10 +308,12 @@ describe('trip budgets', () => {
     await assertFails(updateDoc(budRef(dbFor(CAROL), TRIP), { budgetMinor: 5, updatedAt: serverTimestamp() }));
   });
 
-  it('lets either partner delete the budget record, also after its trip is gone, and denies outsiders', async () => {
+  it('lets the approving partner delete the budget record while the request to delete its trip exists, and denies outsiders', async () => {
     await seedBudget(TRIP, ALICE);
     await assertFails(deleteDoc(budRef(dbFor(CAROL), TRIP)));
-    await deleteDoc(doc(dbFor(ALICE), 'couples', COUPLE, 'trips', TRIP));
+    await assertFails(deleteDoc(budRef(dbFor(BOB), TRIP)));
+    await askToDelete(env, COUPLE, 'trips', TRIP, ALICE);
+    await assertFails(deleteDoc(budRef(dbFor(ALICE), TRIP)));
     await assertSucceeds(deleteDoc(budRef(dbFor(BOB), TRIP)));
   });
 });

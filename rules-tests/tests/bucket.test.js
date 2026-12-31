@@ -18,6 +18,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
+import { askToDelete, removeAsAdmin } from './deleteHelpers.js';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -240,7 +241,7 @@ describe('updating bucket items', () => {
   });
 
   it('fails (rather than re-creating) when editing an item that was already deleted', async () => {
-    await deleteDoc(itemRef(dbFor(ALICE), 'shared1'));
+    await removeAsAdmin(env, itemRef(dbFor(ALICE), 'shared1'));
     await assertFails(updateDoc(itemRef(dbFor(BOB), 'shared1'), { title: 'late edit', updatedAt: serverTimestamp() }));
   });
 });
@@ -251,7 +252,10 @@ describe('deleting bucket items', () => {
     await seed('personal-alice', ALICE, 'personal');
   });
 
-  it('lets either partner delete a shared item', async () => {
+  it('deletes a shared item only after the other partner asked for it', async () => {
+    await assertFails(deleteDoc(itemRef(dbFor(BOB), 'shared1')));
+    await askToDelete(env, COUPLE, 'bucketItems', 'shared1', ALICE);
+    await assertFails(deleteDoc(itemRef(dbFor(ALICE), 'shared1'))); // cannot approve your own request
     await assertSucceeds(deleteDoc(itemRef(dbFor(BOB), 'shared1')));
   });
 

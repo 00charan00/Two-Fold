@@ -17,6 +17,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
+import { askToDelete, removeAsAdmin } from './deleteHelpers.js';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -194,12 +195,19 @@ describe('reading, updating and deleting packing items', () => {
   });
 
   it('fails (rather than re-creating) when editing an item that was already deleted', async () => {
-    await deleteDoc(itemRef(dbFor(ALICE), 'p1'));
+    await removeAsAdmin(env, itemRef(dbFor(ALICE), 'p1'));
     await assertFails(updateDoc(itemRef(dbFor(BOB), 'p1'), { packed: true, updatedAt: serverTimestamp() }));
   });
 
-  it('lets either partner delete an item, including after the trip is gone (cascade clean-up)', async () => {
-    await deleteDoc(doc(dbFor(ALICE), 'couples', COUPLE, 'trips', TRIP));
+  it('deletes an item only after the other partner asked for it or for its trip', async () => {
+    await assertFails(deleteDoc(itemRef(dbFor(BOB), 'p1')));
+    await askToDelete(env, COUPLE, 'packingItems', 'p1', ALICE);
+    await assertFails(deleteDoc(itemRef(dbFor(ALICE), 'p1')));
+    await assertSucceeds(deleteDoc(itemRef(dbFor(BOB), 'p1')));
+  });
+
+  it('lets the approving partner clean up items while the request to delete their trip exists', async () => {
+    await askToDelete(env, COUPLE, 'trips', TRIP, ALICE);
     await assertSucceeds(deleteDoc(itemRef(dbFor(BOB), 'p1')));
   });
 });
@@ -259,9 +267,11 @@ describe('packing templates', () => {
     await assertFails(updateDoc(tplRef(dbFor(CAROL), 't1'), { name: 'x', updatedAt: serverTimestamp() }));
   });
 
-  it('lets either partner delete a template, and denies outsiders', async () => {
+  it('deletes a template only after the other partner asked, and denies outsiders', async () => {
     await seedTemplate('t1', ALICE);
     await assertFails(deleteDoc(tplRef(dbFor(CAROL), 't1')));
+    await assertFails(deleteDoc(tplRef(dbFor(BOB), 't1')));
+    await askToDelete(env, COUPLE, 'packingTemplates', 't1', ALICE);
     await assertSucceeds(deleteDoc(tplRef(dbFor(BOB), 't1')));
   });
 

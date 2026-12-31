@@ -18,6 +18,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
+import { askToDelete, removeAsAdmin } from './deleteHelpers.js';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -223,7 +224,7 @@ describe('updating reminders', () => {
   });
 
   it('fails (rather than re-creating) when editing a reminder that was already deleted', async () => {
-    await deleteDoc(reminderRef(dbFor(ALICE), 'shared1'));
+    await removeAsAdmin(env, reminderRef(dbFor(ALICE), 'shared1'));
     await assertFails(updateDoc(reminderRef(dbFor(BOB), 'shared1'), { title: 'late edit', updatedAt: serverTimestamp() }));
   });
 });
@@ -234,7 +235,10 @@ describe('deleting reminders', () => {
     await seed('personal-alice', ALICE, 'personal');
   });
 
-  it('lets either partner delete a shared reminder', async () => {
+  it('deletes a shared reminder only after the other partner asked for it', async () => {
+    await assertFails(deleteDoc(reminderRef(dbFor(BOB), 'shared1')));
+    await askToDelete(env, COUPLE, 'reminders', 'shared1', ALICE);
+    await assertFails(deleteDoc(reminderRef(dbFor(ALICE), 'shared1')));
     await assertSucceeds(deleteDoc(reminderRef(dbFor(BOB), 'shared1')));
   });
 

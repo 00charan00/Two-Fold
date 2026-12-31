@@ -16,6 +16,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
+import { askToDelete, removeAsAdmin } from './deleteHelpers.js';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -207,7 +208,7 @@ describe('updating itinerary items', () => {
   });
 
   it('fails (rather than re-creating) when editing an item that was already deleted', async () => {
-    await deleteDoc(itemRef(dbFor(ALICE), 'i1'));
+    await removeAsAdmin(env, itemRef(dbFor(ALICE), 'i1'));
     await assertFails(updateDoc(itemRef(dbFor(BOB), 'i1'), { title: 'late edit', updatedAt: serverTimestamp() }));
   });
 });
@@ -217,7 +218,10 @@ describe('deleting itinerary items', () => {
     await seed('i1', ALICE);
   });
 
-  it('lets either partner delete an item', async () => {
+  it('deletes an item only after the other partner asked for it', async () => {
+    await assertFails(deleteDoc(itemRef(dbFor(BOB), 'i1')));
+    await askToDelete(env, COUPLE, 'itineraryItems', 'i1', ALICE);
+    await assertFails(deleteDoc(itemRef(dbFor(ALICE), 'i1')));
     await assertSucceeds(deleteDoc(itemRef(dbFor(BOB), 'i1')));
   });
 
@@ -226,8 +230,10 @@ describe('deleting itinerary items', () => {
     await assertFails(deleteDoc(itemRef(env.unauthenticatedContext().firestore(), 'i1')));
   });
 
-  it('lets a partner delete items after their trip is gone (cascade clean-up)', async () => {
-    await deleteDoc(doc(dbFor(ALICE), 'couples', COUPLE, 'trips', TRIP));
+  it('lets the approving partner clean up items while the request to delete their trip exists', async () => {
+    await assertFails(deleteDoc(itemRef(dbFor(BOB), 'i1')));
+    await askToDelete(env, COUPLE, 'trips', TRIP, ALICE);
+    await assertFails(deleteDoc(itemRef(dbFor(ALICE), 'i1')));
     await assertSucceeds(deleteDoc(itemRef(dbFor(BOB), 'i1')));
   });
 });

@@ -16,6 +16,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
+import { askToDelete } from './deleteHelpers.js';
 
 const ALICE = 'alice';
 const BOB = 'bob';
@@ -185,6 +186,8 @@ describe('holidays', () => {
   it('lets either partner add, edit and delete a holiday', async () => {
     await assertSucceeds(setDoc(holRef(dbFor(ALICE), 'h1'), holiday(ALICE)));
     await assertSucceeds(updateDoc(holRef(dbFor(BOB), 'h1'), { name: 'Holi (day 2)', updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(holRef(dbFor(BOB), 'h1'))); // deleting needs the other partner's approval
+    await askToDelete(env, COUPLE, 'holidays', 'h1', ALICE);
     await assertSucceeds(deleteDoc(holRef(dbFor(BOB), 'h1')));
   });
 
