@@ -154,6 +154,33 @@ class LoveNoteRepositoryImplTest {
     }
 
     @Test
+    fun aNoteFromAnEarlierDay_isDeletedByItsWriter_butTodaysNoteStays() = runTest {
+        val repo = repo()
+        val yesterday = Instant.parse("2027-03-09T23:30:00Z").toEpochMilli()
+        dao.upsert(LoveNoteEntity("alice", "couple1", "Old", yesterday, yesterday, null, pendingSync = false))
+
+        assertEquals(true, repo.deleteMineIfFromEarlierDay().getOrThrow())
+        assertTrue(dao.rows.value.isEmpty())
+        assertEquals(listOf("alice"), remote.deletes)
+
+        val today = Instant.parse("2027-03-10T00:10:00Z").toEpochMilli()
+        dao.upsert(LoveNoteEntity("alice", "couple1", "New", today, today, null, pendingSync = false))
+        assertEquals(false, repo.deleteMineIfFromEarlierDay().getOrThrow())
+        assertNotNull(dao.rows.value["alice"])
+        assertEquals(1, remote.deletes.size)
+    }
+
+    @Test
+    fun cleanUpNeverTouchesMyPartnersNote() = runTest {
+        val old = Instant.parse("2027-03-01T08:00:00Z").toEpochMilli()
+        dao.upsert(LoveNoteEntity("bob", "couple1", "Old", old, old, null, pendingSync = false))
+
+        assertEquals(false, repo().deleteMineIfFromEarlierDay().getOrThrow())
+        assertNotNull(dao.rows.value["bob"])
+        assertTrue(remote.deletes.isEmpty())
+    }
+
+    @Test
     fun deleteMine_removesItLocallyAndRemotely_noApprovalNeeded() = runTest {
         val repo = repo()
         repo.saveMine("Hi").getOrThrow()

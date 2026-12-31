@@ -178,7 +178,11 @@ class HomeViewModel @Inject constructor(
     ) { p1, p2, now, pendingNotice, (requests, notes) ->
         build(p1, p2, now, pendingNotice, requests).let { s ->
             val partnerUid = p2.names.keys.firstOrNull { it != p2.myUid }
-            s.copy(loveNotes = LoveNoteLogic.split(notes, p2.myUid, partnerUid), partnerUid = partnerUid)
+            // A love note lasts one day: anything written on an earlier day is hidden here even if it has not been cleaned up yet.
+            s.copy(
+                loveNotes = LoveNoteLogic.split(LoveNoteLogic.current(notes, s.today, clock.zone), p2.myUid, partnerUid),
+                partnerUid = partnerUid,
+            )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 

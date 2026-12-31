@@ -62,6 +62,7 @@ import com.twofold.app.domain.cycle.DayMarks
 import com.twofold.app.domain.cycle.FertilityView
 import com.twofold.app.domain.model.DailyFlow
 import com.twofold.app.domain.model.Phase
+import com.twofold.app.feature.health.period.HistoryItem
 import com.twofold.app.feature.health.period.labelRes
 import java.time.LocalDate
 import java.time.YearMonth
@@ -130,6 +131,17 @@ fun CycleCalendarScreen(readOnly: Boolean = false, viewModel: CycleCalendarViewM
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // Her past periods, the same cards she sees but without the delete button, and not tappable.
+                Text(stringResource(R.string.period_history), style = MaterialTheme.typography.titleMedium)
+                val history = state.periods.sortedByDescending { it.start }
+                if (history.isEmpty()) {
+                    Text(
+                        stringResource(R.string.period_history_view_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                history.forEach { HistoryItem(it, state.today, format, onClick = null, onDelete = null) }
             } else {
                 SafeDaysCard(
                     enabled = state.safeDays,

@@ -1203,6 +1203,7 @@
     <string name="backup_table_other">Other records</string>
     <!-- Love notes (plan item 20) -->
     <string name="notes_title">Love notes</string>
+    <string name="notes_one_day">A note lasts for one day and disappears when the day ends.</string>
     <string name="notes_from">From %1$s, for you</string>
     <string name="notes_none_from">No note from %1$s right now.</string>
     <string name="notes_mine">Your note for %1$s</string>
@@ -1307,6 +1308,8 @@
     <string name="period_flow_none_short">none</string>
     <string name="period_delete_named">Delete the period from %1$s to %2$s? It is removed for both of you and cannot be brought back (except from a backup).</string>
     <string name="period_snack_deleted">Period deleted.</string>
+    <string name="period_history_no_flow_view">No flow was recorded for this period.</string>
+    <string name="period_history_view_empty">No periods have been logged yet.</string>
     <string name="period_history_no_flow">No flow recorded for this period. Tap to add it day by day.</string>
     <string name="period_stale_open">A period that started on %1$s is still open. Open it in History to set its last day.</string>
     <string name="period_history">History</string>

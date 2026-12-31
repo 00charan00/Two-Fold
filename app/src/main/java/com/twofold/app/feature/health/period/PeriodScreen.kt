@@ -236,17 +236,18 @@ private fun TodayFlowCard(selected: DailyFlow?, onPick: (DailyFlow) -> Unit) {
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-private fun HistoryItem(
+internal fun HistoryItem(
     period: PeriodRecord,
     today: LocalDate,
     format: java.time.format.DateTimeFormatter,
-    onClick: () -> Unit,
-    onDelete: () -> Unit,
+    /** Null on the read-only view (his view of her cycle): the card is then not tappable and has no delete button. */
+    onClick: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
 ) {
     val start = LocalDate.parse(period.start)
     val end = period.end?.let { LocalDate.parse(it) }
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -260,8 +261,10 @@ private fun HistoryItem(
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f).padding(top = 8.dp),
                 )
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.period_delete), tint = MaterialTheme.colorScheme.error)
+                if (onDelete != null) {
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.period_delete), tint = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
             if (end != null) {
@@ -273,7 +276,7 @@ private fun HistoryItem(
             val last = end ?: minOf(today, start.plusDays(OPEN_PERIOD_DAYS_SHOWN - 1L))
             if (period.dailyFlow.isEmpty()) {
                 Text(
-                    stringResource(R.string.period_history_no_flow),
+                    stringResource(if (onClick != null) R.string.period_history_no_flow else R.string.period_history_no_flow_view),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

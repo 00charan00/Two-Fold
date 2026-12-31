@@ -34,6 +34,9 @@ class TwoFoldApplication : Application() {
     lateinit var aboutYouApplier: com.twofold.app.data.couple.AboutYouApplier
 
     @Inject
+    lateinit var loveNoteExpiry: com.twofold.app.data.lovenotes.LoveNoteExpiry
+
+    @Inject
     lateinit var autoBackupStore: com.twofold.app.data.backup.AutoBackupStore
 
     override fun onCreate() {
@@ -46,6 +49,7 @@ class TwoFoldApplication : Application() {
         dateNotifications.start()
         healthNotifications.start()
         aboutYouApplier.start()
+        loveNoteExpiry.start()
         com.twofold.app.data.notifications.AlarmRepairWorker.schedule(this)
         com.twofold.app.data.backup.AutoBackupWorker.apply(this, autoBackupStore.settings.value)
     }

@@ -1,6 +1,8 @@
 package com.twofold.app.domain.model
 
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * A short note one partner leaves for the other. Each partner has at most one current note, identified by
@@ -37,6 +39,17 @@ object LoveNoteLogic {
         text.trim().length > MAX_LENGTH -> LoveNoteValidationError.TooLong
         else -> null
     }
+
+    /**
+     * A love note lasts for the day it was written (or last rewritten) and is gone once that day has ended, by the clock of
+     * the phone that looks at it. So a note from yesterday is never shown, even before it has been cleaned up.
+     */
+    fun isCurrent(note: LoveNote, today: LocalDate, zone: ZoneId): Boolean =
+        !note.updatedAt.atZone(zone).toLocalDate().isBefore(today)
+
+    /** Only the notes that are still current today. */
+    fun current(notes: List<LoveNote>, today: LocalDate, zone: ZoneId): List<LoveNote> =
+        notes.filter { isCurrent(it, today, zone) }
 
     /** Splits the stored notes into mine and my partner's. A note from anyone else (there is nobody else) is ignored. */
     fun split(notes: List<LoveNote>, myUid: String?, partnerUid: String?): LoveNotes = LoveNotes(

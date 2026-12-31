@@ -215,6 +215,16 @@ class LoveNoteRepositoryImpl @Inject constructor(
         return Result.success(Unit)
     }
 
+    override suspend fun deleteMineIfFromEarlierDay(): Result<Boolean> {
+        val space = holder.space.value ?: return Result.failure(LoveNoteException.NoActiveSpace())
+        val mine = dao.get(space.uid) ?: return Result.success(false)
+        val written = java.time.Instant.ofEpochMilli(mine.updatedAtMs).atZone(clock.zone).toLocalDate()
+        if (!written.isBefore(java.time.LocalDate.now(clock))) return Result.success(false)
+        dao.delete(space.uid)
+        tracker.track(remote.delete(space, space.uid))
+        return Result.success(true)
+    }
+
     override suspend fun heart(authorUid: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(LoveNoteException.NoActiveSpace())
         if (authorUid == space.uid) return Result.failure(LoveNoteException.NotPartners())

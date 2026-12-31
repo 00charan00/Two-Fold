@@ -61,6 +61,11 @@ internal fun LoveNotesCard(
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.semantics { heading() },
             )
+            Text(
+                text = stringResource(R.string.notes_one_day),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
             if (theirs != null) {
                 Text(
                     text = stringResource(R.string.notes_from, partner),
