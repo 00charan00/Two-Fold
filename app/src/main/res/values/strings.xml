@@ -1118,6 +1118,9 @@
         <item quantity="one">That is %1$d year. Make it a lovely one, together.</item>
         <item quantity="other">That is %1$d years. Make it a lovely one, together.</item>
     </plurals>
+    <string name="backup_table_important_dates">Special days</string>
+    <string name="backup_table_love_notes">Love notes</string>
+    <string name="backup_table_other">Other records</string>
     <!-- Love notes (plan item 20) -->
     <string name="notes_title">Love notes</string>
     <string name="notes_from">From %1$s, for you</string>

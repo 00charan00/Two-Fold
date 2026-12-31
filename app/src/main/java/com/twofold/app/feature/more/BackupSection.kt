@@ -190,5 +190,9 @@ private fun BackupTable.labelRes(): Int = when (name) {
     "trip_budgets" -> R.string.backup_table_trip_budgets
     "office_patterns" -> R.string.backup_table_office_patterns
     "office_exceptions" -> R.string.backup_table_office_exceptions
-    else -> R.string.backup_table_leaves
+    "important_dates" -> R.string.backup_table_important_dates
+    "love_notes" -> R.string.backup_table_love_notes
+    "leaves" -> R.string.backup_table_leaves
+    // A kind added later without a label here must never be shown under another kind's name.
+    else -> R.string.backup_table_other
 }
