@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -231,12 +232,15 @@ private fun DayCell(
     ) {
         Box(
             modifier = Modifier
-                .size(28.dp)
+                // At the largest text size a two-digit day needs more than 28 dp; grow instead of wrapping the digits.
+                .defaultMinSize(minWidth = 28.dp, minHeight = 28.dp)
                 .then(if (isToday) Modifier.background(primary, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = date.dayOfMonth.toString(),
+                maxLines = 1,
+                softWrap = false,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal,
                 color = when {

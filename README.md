@@ -1,18 +1,27 @@
 # Two Fold
 
-A private shared space for exactly two partners: reminders, bucket list, travel planning, office schedule and
-leave, places, watchlist and subscriptions. Native Android (Kotlin, Jetpack Compose, Material 3, Hilt, Room,
-Firebase Auth + Firestore on the free Spark plan). No images are stored, there is no Google Calendar
-integration, and no paid service is required.
+A private shared space for exactly two partners. Native Android (Kotlin, Jetpack Compose, Material 3, Hilt, Room,
+Firebase Auth + Firestore on the free Spark plan). No images are stored, there is no Google Calendar or other external
+calendar integration, no analytics or ads, and no paid service is required.
 
-> **Status:** work in progress. Done: project foundation, theme, navigation shell, sign-in, couple creation and
-> invite-based pairing, security rules, the Room + Firestore offline-first foundation with a sync-status indicator,
-> the complete **Reminders** module (personal and shared, repeating, filters, local notifications) and the
-> **Bucket List & Wishlist** module (categories, priorities, date-only targets, progress) and the **Travel Planner**
-> (trips, day-by-day itinerary, packing lists with reusable templates, trip budget and shared expenses with a
-> who-owes-whom balance).
-> Also to come: the other four modules, the dashboard and backup/restore. Sections that are not built yet say so
-> on screen.
+## What is in the app
+
+| Area | What it does |
+|---|---|
+| **Home** | Greeting with "together for ..." counter, love notes, special days, a colour-coded calendar of every module, upcoming reminders/trips/subscriptions, shared schedule, recent activity, pending delete requests |
+| **Reminders** | Personal ("Just me", visible to the partner but only changeable by its owner) or shared; repeating; local alarms |
+| **Bucket list & wishlist** | Categories, priorities, date-only targets, progress |
+| **Travel planner** | Trips, day-by-day itinerary (reorderable), packing lists with templates and categories, budget and shared expenses with a who-owes-whom balance |
+| **Office schedule & leave** | Usual week, one-day changes, holidays, annual/sick/casual/custom leave, free days together, month/week/agenda views, notifications. Fully manual |
+| **Places** | Want to go / been there, ratings, favourites, filters, optional Google Maps link |
+| **Watchlist** | Movies, series and more with filters, ordering, random picker |
+| **Subscriptions** | Amounts, billing cycles, who pays, upcoming renewals, renewal reminders (amounts are in rupees) |
+| **Special days** | "Together since", anniversaries, birthdays, custom days with countdowns and optional reminders |
+| **Love notes** | One short note per partner on the other's Home, with a heart to send back |
+| **Backup & restore** | Save everything you can see to a JSON file and add missing records back ([BACKUP_FORMAT.md](BACKUP_FORMAT.md)) |
+
+Deleting a shared item needs the other partner's approval. Everything works offline and syncs when the connection
+returns; a status bar always says whether the phone is synced.
 
 ## Requirements
 
@@ -28,29 +37,35 @@ integration, and no paid service is required.
 3. **Authentication** → Sign-in method → enable **Email/Password**.
 4. **Firestore Database** → create a Standard database in production mode and choose a region (cannot be changed
    later).
-5. Publish the security rules: see [FIRESTORE_SCHEMA.md](FIRESTORE_SCHEMA.md#deploying-the-rules).
-   The app cannot create profiles or couples until the rules are published.
+5. Publish the security rules: see [FIRESTORE_SCHEMA.md](FIRESTORE_SCHEMA.md#deploying-the-rules). Rules are **not**
+   deployed automatically; publish `firestore.rules` again whenever it changes.
 6. Do not upgrade to Blaze. Nothing in this project needs it.
 
 ## Build and test
 
 ```
-./gradlew assembleDebug testDebugUnitTest lintDebug
-cd rules-tests && npm install && npm test     # Firestore rules on the local emulator (67 tests)
+./gradlew assembleDebug testDebugUnitTest lintDebug      # build, JVM unit tests, lint
+cd rules-tests && npm install && npm test                 # Firestore rules on the local emulator
+./gradlew connectedDebugAndroidTest                       # on a phone/emulator: database upgrade test (v1 -> latest)
 ```
+
+[TEST_STATUS.md](TEST_STATUS.md) lists, per area, what is covered by which kind of test and what has been seen
+working on a real emulator, honestly including what has not.
 
 ## Documentation
 
+- [ARCHITECTURE.md](ARCHITECTURE.md) — layers, offline-first sync, conflict policy, notifications, deliberate decisions
 - [SECURITY.md](SECURITY.md) — authentication, pairing, rules, known limitations
 - [FIRESTORE_SCHEMA.md](FIRESTORE_SCHEMA.md) — collections and fields
-- [ARCHITECTURE.md](ARCHITECTURE.md) — layers, offline-first sync strategy, conflict policy
-- BACKUP_FORMAT.md will be added with the backup phase.
+- [BACKUP_FORMAT.md](BACKUP_FORMAT.md) — the backup file
+- [PROJECT_PLAN.md](PROJECT_PLAN.md), [SPEC_CHECKLIST.md](SPEC_CHECKLIST.md), [CLAUDE.md](CLAUDE.md) — plan, original
+  requirements and working notes for whoever continues the project
 
 ## Package layout (`com.twofold.app`)
 
-- `core/` — dependency injection, Firestore path definitions
-- `domain/` — models, repository interfaces, pure logic (invite codes, validation)
-- `data/` — Firebase Auth / Firestore implementations, session assembly
-- `feature/` — screens and ViewModels per feature (`auth`, `profile`, `couple`, `more`)
+- `core/` — dependency injection, Firestore path definitions, the shared sync plumbing
+- `domain/` — models, repository interfaces, pure logic and validation (the most heavily unit-tested layer)
+- `data/` — Room entities/DAOs, Firestore remotes and sync listeners, repositories, notifications, backup
+- `feature/` — screens and ViewModels per feature
 - `navigation/` — session-based root routing and the bottom-navigation shell
 - `ui/` — theme and shared components

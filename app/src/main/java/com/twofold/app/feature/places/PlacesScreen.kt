@@ -222,7 +222,7 @@ private fun Filters(state: PlacesUiState, viewModel: PlacesViewModel) {
                     selected = state.filter.status == value,
                     onClick = { viewModel.setStatus(value) },
                     shape = SegmentedButtonDefaults.itemShape(index, statuses.size),
-                ) { Text(stringResource(label)) }
+                ) { com.twofold.app.ui.components.SegmentLabel(label) }
             }
         }
         val scopes = listOf(
@@ -236,7 +236,7 @@ private fun Filters(state: PlacesUiState, viewModel: PlacesViewModel) {
                     selected = state.filter.scope == value,
                     onClick = { viewModel.setScope(value) },
                     shape = SegmentedButtonDefaults.itemShape(index, scopes.size),
-                ) { Text(stringResource(label)) }
+                ) { com.twofold.app.ui.components.SegmentLabel(label) }
             }
         }
         Row(

@@ -134,7 +134,7 @@ fun ExpenseEditScreen(
                         selected = form.split == value,
                         onClick = { viewModel.onSplitChange(value) },
                         shape = SegmentedButtonDefaults.itemShape(index, splits.size),
-                    ) { Text(stringResource(label)) }
+                    ) { com.twofold.app.ui.components.SegmentLabel(label) }
                 }
             }
             Text(

@@ -222,7 +222,7 @@ private fun Filters(state: WatchlistUiState, viewModel: WatchlistViewModel) {
                     selected = state.filter.scope == value,
                     onClick = { viewModel.setScope(value) },
                     shape = SegmentedButtonDefaults.itemShape(index, scopes.size),
-                ) { Text(stringResource(label)) }
+                ) { com.twofold.app.ui.components.SegmentLabel(label) }
             }
         }
         Row(

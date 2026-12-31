@@ -115,7 +115,7 @@ fun PlaceEditScreen(
                             selected = form.scope == value,
                             onClick = { viewModel.onScopeChange(value) },
                             shape = SegmentedButtonDefaults.itemShape(index, scopes.size),
-                        ) { Text(stringResource(label)) }
+                        ) { com.twofold.app.ui.components.SegmentLabel(label) }
                     }
                 }
                 Text(

@@ -111,7 +111,7 @@ fun BucketEditScreen(
                         selected = form.kind == value,
                         onClick = { viewModel.onKindChange(value) },
                         shape = SegmentedButtonDefaults.itemShape(index, kinds.size),
-                    ) { Text(stringResource(label)) }
+                    ) { com.twofold.app.ui.components.SegmentLabel(label) }
                 }
             }
 
@@ -139,7 +139,7 @@ fun BucketEditScreen(
                             selected = form.scope == value,
                             onClick = { viewModel.onScopeChange(value) },
                             shape = SegmentedButtonDefaults.itemShape(index, scopes.size),
-                        ) { Text(stringResource(label)) }
+                        ) { com.twofold.app.ui.components.SegmentLabel(label) }
                     }
                 }
                 Text(

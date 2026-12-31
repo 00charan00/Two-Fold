@@ -61,11 +61,11 @@ Recommended order: E3 (quick) then E1, E4, E2 (largest, last of the four), then 
 | Email auth, create space, invite code (random, expiry, single use), exactly two members, rules-enforced | DONE |
 | Firestore rules + emulator tests (non-members, third member, ownership, invite reuse) | DONE (194 tests) |
 | Room + offline queue, sync states Online/Offline/Syncing/Synced/Failed, conflict policy | DONE |
-| Light + dark theme, 5-tab navigation, logo icon | DONE (dark-theme pass, themed icon pending) |
-| DataStore and WorkManager used where appropriate | TODO (declared in the version catalog, unused; SharedPreferences + AlarmManager used instead) |
-| Pagination for growing lists | TODO (whole-collection listeners today) |
-| Compose UI tests, ViewModel tests, Room instrumented tests | TODO |
-| Accessibility + dark theme verification pass | TODO |
+| Light + dark theme, 5-tab navigation, logo icon | DONE (dark theme checked on Home, calendar, Office; themed monochrome icon added) |
+| DataStore and WorkManager used where appropriate | WorkManager DONE (12-hourly alarm-repair job); DataStore deliberately NOT used (see ARCHITECTURE.md: small per-phone flags read synchronously by alarm code; dependency removed) |
+| Pagination for growing lists | Deliberately NOT done (see ARCHITECTURE.md: the whole-collection mirror is how deletions are noticed; data is tiny; lists are lazy) |
+| Compose UI tests, ViewModel tests, Room instrumented tests | DONE for the newest modules and the database: LoveNotesCard screen test (6), ImportantDatesViewModel test, repository tests for special days and love notes, Room upgrade test v1 to v17 (3). Older screens/ViewModels still have no tests of their own |
+| Accessibility + dark theme verification pass | DONE (200% text size found and fixed tab names, segmented buttons and calendar digits; tap sizes and icon labels reviewed; dark theme checked) |
 
 ## Module 1 Reminders
 DONE: personal/shared, one-time, daily/weekly/monthly/custom (every N units), complete/edit/delete, upcoming + completed,

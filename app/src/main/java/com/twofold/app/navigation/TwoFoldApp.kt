@@ -199,7 +199,12 @@ fun TwoFoldApp(
                             }
                         },
                         icon = { Icon(destination.icon, contentDescription = null) },
-                        label = { Text(label) },
+                        // Tab names are short and the bar is narrow: cap the text size so they never break mid-word.
+                        label = {
+                            com.twofold.app.ui.components.CappedFontScale {
+                                Text(label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
+                        },
                     )
                 }
             }

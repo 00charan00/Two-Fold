@@ -100,8 +100,10 @@ Hilt. `AppModule` provides the Room database, DAOs, an application `CoroutineSco
 `FirebaseModule` provides Auth/Firestore/`FirestorePaths`; `RepositoryModule` binds interfaces to implementations.
 
 ## Room
-`TwoFoldDatabase` (version 1). Schemas are exported to `app/schemas/`. Destructive migration is **not** enabled:
-every schema change needs a version bump and an explicit, tested migration.
+`TwoFoldDatabase` (version 17). Schemas are exported to `app/schemas/`. Destructive migration is **not** enabled:
+every schema change needs a version bump and an explicit migration. `MigrationTest` (instrumented, `androidTest`) opens a
+version-1 database, runs the whole chain to the latest version, checks the result against the exported schema and
+checks that the chain has no gap.
 
 ## Notifications
 Local, per-device, no push and no Cloud Functions: each phone builds its own alarms from its own Room copy, so a
@@ -120,12 +122,39 @@ shared reminder notifies both partners independently. One layer serves every mod
   Android no longer shows the dialog, opens the system settings). `SCHEDULE_EXACT_ALARM` is optional: with it reminders
   fire at the exact minute; without it the app falls back to inexact alarms that can be a few minutes late, and the
   card says so. `RECEIVE_BOOT_COMPLETED` rebuilds alarms after a reboot.
-- **Channel:** one `reminders` channel created at start-up (`NotificationChannels`).
+- **Channels:** created at start-up in `NotificationChannels`: `reminders`, `office_schedule`, `subscription_renewals`,
+  `special_days`.
+- **Other alarm types follow the same pattern** (a pure planner, ONE self-chaining alarm, a per-phone setting, shown-once
+  keys): office notes (`OfficeAlarmScheduler`), subscription renewals (`RenewalAlarmScheduler`) and special days
+  (`DateAlarmScheduler`, in `DateNotifications.kt`). Each has its own request code and receiver.
+- **Safety net:** `AlarmRepairWorker` (WorkManager, every 12 hours) re-plans every alarm from the local database, so an
+  alarm dropped by a phone maker's battery saver comes back within hours. Alarms stay the thing that fires on the
+  minute; WorkManager cannot be exact, so it only repairs them.
 
 Time zones: repeating reminders repeat on the calendar in the device's current zone (09:00 stays 09:00 across daylight
 saving), always computed from the original anchor so month-ends do not drift. Limitation: if you travel across zones,
 the series keeps the wall-clock time it had when it was last advanced.
 
 ## Testing
-- JVM unit tests: domain rules, mapping/diff logic, repository behaviour against fakes, session assembly.
+- JVM unit tests: domain rules, mapping/diff logic, repository behaviour against fakes, ViewModel logic with a test
+  dispatcher, session assembly, notification planners, backup file handling.
 - Firestore rules tests against the local emulator (`rules-tests/`), run serially (they share one emulator database).
+- Instrumented test (`androidTest`): the Room migration chain, see above.
+- Live checks on two emulators with two accounts; results are recorded in `TEST_STATUS.md`.
+
+## Accessibility and appearance
+Light and dark themes (checked on the main screens), content descriptions on every icon that acts as a button
+(decorative icons next to text are left silent on purpose), tap targets of at least 48 dp, and a layout that survives the
+largest system text size: the bottom tabs cap their own text scale, segmented-button labels stay on one line
+(`ui/components/LargeTextSupport.kt`) and the calendar's day cells grow instead of wrapping digits. A themed
+(monochrome) launcher icon is provided.
+
+## Deliberate decisions
+- **No pagination.** Each collection is mirrored whole into Room by one live listener. That is how a deletion on the other
+  phone is noticed ("confirmed by the server and no longer in the list"), so limiting a query would make old items look
+  deleted. For two people the data is small (the free plan allows 50,000 reads a day), and the lists already render
+  lazily (`LazyColumn`).
+- **SharedPreferences, not DataStore, for the few per-phone switches** (reminder on/off, how many days before). They are
+  read synchronously from alarm receivers and schedulers; moving them would mean rewriting that code for no visible
+  benefit, and SharedPreferences is not deprecated for small flags. DataStore can be added later if the settings grow.
+- **Exact alarms, not WorkManager, show the reminders** (see Notifications).

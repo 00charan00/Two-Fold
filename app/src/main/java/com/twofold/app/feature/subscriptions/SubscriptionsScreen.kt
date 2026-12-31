@@ -123,7 +123,7 @@ fun SubscriptionsScreen(
                             selected = state.tab == tab,
                             onClick = { viewModel.onTabChange(tab) },
                             shape = SegmentedButtonDefaults.itemShape(index, tabs.size),
-                        ) { Text(stringResource(label)) }
+                        ) { com.twofold.app.ui.components.SegmentLabel(label) }
                     }
                 }
             }

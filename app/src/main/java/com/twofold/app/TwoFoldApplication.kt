@@ -35,5 +35,6 @@ class TwoFoldApplication : Application() {
         officeNotifications.start()
         renewalNotifications.start()
         dateNotifications.start()
+        com.twofold.app.data.notifications.AlarmRepairWorker.schedule(this)
     }
 }

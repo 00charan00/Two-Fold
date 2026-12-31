@@ -199,7 +199,7 @@ private fun Filters(state: BucketUiState, viewModel: BucketViewModel) {
                     selected = state.filter.kind == value,
                     onClick = { viewModel.setKind(value) },
                     shape = SegmentedButtonDefaults.itemShape(index, kinds.size),
-                ) { Text(stringResource(label)) }
+                ) { com.twofold.app.ui.components.SegmentLabel(label) }
             }
         }
         val scopes = listOf(
@@ -213,7 +213,7 @@ private fun Filters(state: BucketUiState, viewModel: BucketViewModel) {
                     selected = state.filter.scope == value,
                     onClick = { viewModel.setScope(value) },
                     shape = SegmentedButtonDefaults.itemShape(index, scopes.size),
-                ) { Text(stringResource(label)) }
+                ) { com.twofold.app.ui.components.SegmentLabel(label) }
             }
         }
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {

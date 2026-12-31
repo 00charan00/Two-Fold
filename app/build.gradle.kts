@@ -37,6 +37,10 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets {
+        // The exported Room schemas, so the migration test can open a database as an old version of the app made it.
+        getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    }
 }
 
 ksp {
@@ -67,7 +71,6 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.datastore.preferences)
 
     // Background work
     implementation(libs.androidx.work.runtime.ktx)

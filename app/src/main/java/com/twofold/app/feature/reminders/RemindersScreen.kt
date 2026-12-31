@@ -196,7 +196,7 @@ private fun Filters(
                     selected = scope == value,
                     onClick = { onScope(value) },
                     shape = SegmentedButtonDefaults.itemShape(index, scopes.size),
-                ) { Text(stringResource(label)) }
+                ) { com.twofold.app.ui.components.SegmentLabel(label) }
             }
         }
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One-colour version of the logo (a crescent moon, a sun with rays and a little heart) for Android's themed icons.
+  The system picks the colour, so everything here is plain black; only the shape matters. Kept inside the
+  central 66 dp of the 108 dp canvas so every icon shape (circle, squircle, ...) shows all of it.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="2.5"
+        android:translateY="8">
+        <!-- Crescent moon: a big circle with a smaller circle cut out of its right side. -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M44.25,36.08 A20,20 0 1 0 64.63,63.26 A17,17 0 1 1 44.25,36.08 Z" />
+        <!-- Sun disc, sitting in the hollow of the moon. -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M56,39 A11,11 0 1 1 55.99,39 Z" />
+        <!-- Sun rays on the open side. -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M71,50 L77,50 M69,57.5 L74.2,60.5 M69,42.5 L74.2,39.5 M63.5,37 L66.5,31.8"
+            android:strokeColor="#FF000000"
+            android:strokeLineCap="round"
+            android:strokeWidth="2.6" />
+        <!-- The little heart above them. -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M58,34 C52,29 52,24 55.5,24 C57,24 58,25 58,26.5 C58,25 59,24 60.5,24 C64,24 64,29 58,34 Z" />
+    </group>
+</vector>
