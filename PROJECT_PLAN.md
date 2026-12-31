@@ -25,9 +25,9 @@ checks are proven on two emulators.
 | 11 | Docs, rules tests and unit tests so far | 4% | Done |
 | 12 | E3: INR (₹) everywhere, Indian digit grouping, no currency picker | 1% | Done |
 | 13 | E1: "Just me" visible to both, only the owner can change it | 3% | Done |
-| | **Done so far** | **61%** | |
-| 14 | **E4: Home calendar**, colour coded, every feature, legend + filters, card on Home opens full screen; shared dates rose, mine blush, partner's lavender | 5% | **NEXT** |
-| 15 | **E2: deleting a shared item needs both partners' approval** (Room v15, rules in ~12 collections, "Ask to delete" + Approve/Decline, pending card on Home) | 8% | To do, **user publishes rules** |
+| 14 | **E4: Home calendar**, colour coded, every feature, legend + filters, card on Home opens full screen; shared dates rose, mine blush, partner's lavender | 5% | Done (seen on 5554; two-phone not yet) |
+| | **Done so far** | **66%** | |
+| 15 | **E2: deleting a shared item needs both partners' approval** (Room v15, rules in ~12 collections, "Ask to delete" + Approve/Decline, pending card on Home) | 8% | **NEXT**, **user publishes rules** |
 | 16 | **B2b: subscription renewal reminders** (local, configurable days before, per-phone setting) | 1% | To do |
 | 17 | **R1 romantic look:** rose / blush / gold on warm cream, plum dark mode, rounder cards, gentle heading font, heart icons, splash screen, time-of-day colour wash on the Home header | 2% | To do |
 | 18 | **R2 warm words and delight:** loving wording and empty states, celebration moments (confetti, "Well done, together!"), soft animations, gentle haptic taps | 2% | To do |
@@ -36,7 +36,7 @@ checks are proven on two emulators.
 | 21 | **Older live checks** on both emulators: Travel itinerary end time/reorder + template editing; Office filters, casual/custom leave, notifications, partner alerts; Places ratings/favourites/filters; Watchlist sorts, genre/language filters, search; Reminders + Bucket two-phone; Subscriptions sync two-phone; Home + Backup two-phone; reboot / time-zone / offline | 6% | To do |
 | 22 | **Group C final polish:** WorkManager + DataStore, pagination, ViewModel/UI/Room tests, dark theme + accessibility pass, themed icon, README/ARCHITECTURE refresh | 9% | To do |
 | 23 | **E5: Sync button** ("Sync now": retry pending writes, refresh listeners), then a last full check of everything | 2% | **Last, do not forget** |
-| | **Still to do** | **39%** | |
+| | **Still to do** | **34%** | |
 
 ## Order to follow
 

@@ -61,6 +61,7 @@ data class HomeNavigation(
     val onOpenOffice: () -> Unit,
     val onOpenWatchlist: () -> Unit,
     val onOpenSubscriptions: () -> Unit,
+    val onOpenCalendar: () -> Unit,
 )
 
 @Composable
@@ -101,6 +102,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Welcome(state)
+            CalendarCard(navigation.onOpenCalendar)
             RemindersCard(state, navigation.onOpenReminders, viewModel::completeReminder)
             TripsCard(state, navigation.onOpenTrips)
             BucketCard(state, navigation.onOpenBucket)

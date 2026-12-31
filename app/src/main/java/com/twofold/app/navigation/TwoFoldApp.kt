@@ -27,6 +27,7 @@ import com.twofold.app.domain.model.SessionState
 import com.twofold.app.feature.bucket.BucketEditScreen
 import com.twofold.app.feature.bucket.BucketEditViewModel
 import com.twofold.app.feature.bucket.BucketScreen
+import com.twofold.app.feature.home.HomeCalendarScreen
 import com.twofold.app.feature.home.HomeNavigation
 import com.twofold.app.feature.home.HomeScreen
 import com.twofold.app.feature.more.MoreScreen
@@ -128,6 +129,9 @@ private object PlannerRoutes {
         if (id == null) "planner/reminders/edit" else "planner/reminders/edit?${ReminderEditViewModel.ARG_REMINDER_ID}=$id"
 }
 
+/** The full-screen Home calendar; a plain route of the top-level graph, opened from the card on Home. */
+private const val CALENDAR_ROUTE = "home/calendar"
+
 /** Routes inside the Explore tab (a nested graph whose route is [TopLevelDestination.Explore]). */
 private object ExploreRoutes {
     const val LIST = "explore/list"
@@ -196,8 +200,12 @@ fun TwoFoldApp(
                             onOpenOffice = { navController.navigate(PlannerRoutes.OFFICE) },
                             onOpenWatchlist = { navController.navigate(TopLevelDestination.Watchlist.route) },
                             onOpenSubscriptions = { navController.navigate(PlannerRoutes.SUBSCRIPTIONS) },
+                            onOpenCalendar = { navController.navigate(CALENDAR_ROUTE) },
                         ),
                     )
+                }
+                composable(CALENDAR_ROUTE) {
+                    HomeCalendarScreen(onBack = { navController.popBackStack() })
                 }
                 navigation(route = TopLevelDestination.Planner.route, startDestination = PlannerRoutes.HUB) {
                     composable(PlannerRoutes.HUB) {

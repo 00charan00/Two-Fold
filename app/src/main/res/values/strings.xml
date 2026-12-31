@@ -871,6 +871,35 @@
     <string name="home_kind_subscription">a subscription</string>
     <string name="home_open">Open</string>
 
+    <!-- Home calendar -->
+    <string name="home_cal_title">Our calendar</string>
+    <string name="home_cal_card_hint">Every date from every part of the app, in one place and colour coded. Tap to open.</string>
+    <string name="home_cal_today">Today</string>
+    <string name="home_cal_prev_month">Previous month</string>
+    <string name="home_cal_next_month">Next month</string>
+    <string name="home_cal_owner_shared">Shared</string>
+    <string name="home_cal_owner_mine">Mine</string>
+    <string name="home_cal_owner_partner">%1$s&#8217;s</string>
+    <string name="home_cal_owner_partner_fallback">Partner&#8217;s</string>
+    <string name="home_cal_src_holiday">Holidays</string>
+    <string name="home_cal_src_leave">Leave</string>
+    <string name="home_cal_src_trip">Trips</string>
+    <string name="home_cal_src_plan">Trip plans</string>
+    <string name="home_cal_src_reminder">Reminders</string>
+    <string name="home_cal_src_bucket">Bucket list</string>
+    <string name="home_cal_src_place">Places</string>
+    <string name="home_cal_src_watch">Watchlist</string>
+    <string name="home_cal_src_subscription">Renewals</string>
+    <string name="home_cal_filter_whose">Whose dates</string>
+    <string name="home_cal_filter_what">Which parts of the app</string>
+    <string name="home_cal_filter_clear">Show everything again</string>
+    <string name="home_cal_nothing">Nothing on this day.</string>
+    <string name="home_cal_nothing_filtered">Nothing on this day with these filters.</string>
+    <plurals name="home_cal_day_desc">
+        <item quantity="one">%1$s, %2$d entry</item>
+        <item quantity="other">%1$s, %2$d entries</item>
+    </plurals>
+
     <!-- Subscriptions (Module 7) -->
     <string name="planner_subscriptions">Subscriptions</string>
     <string name="planner_subscriptions_subtitle">Recurring payments, renewals and what they cost</string>

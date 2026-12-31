@@ -34,6 +34,9 @@ working; security enforced by Firestore rules, not by hiding UI. Package: `com.t
 ## Status
 
 ### Where we stopped (read this first)
+- **PROGRESS (2026-12-31, after `533eb5e`): plan item 14, the Home calendar, is DONE (66% done, 34% to do). NEXT = item 15, approved deletes (E2, Room v15, needs a rules publish).**
+  Code: `domain/model/HomeCalendar.kt` (pure logic, 6 tests), `feature/home/HomeCalendarViewModel.kt` + `HomeCalendarScreen.kt` (card + full screen), route `home/calendar` in `TwoFoldApp.kt`.
+  Colours: shared rose, mine blush, partner lavender. Seen on 5554 only (see `TEST_STATUS.md`).
 - **SINGLE MASTER PLAN: read `PROJECT_PLAN.md` first.** One table with every item, its weight in % and its status (61% done, 39% to do; next is item 14,
   the Home calendar). Update it in every commit.
 - **ROMANTIC TOUCH added to the plan (before the old live checks): R1 look (ideas 1,2,3,6,22), R2 warm words + delight (7,10,5,21), R3 Together-since + Important
