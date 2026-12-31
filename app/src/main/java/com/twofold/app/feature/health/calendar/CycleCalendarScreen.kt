@@ -63,6 +63,7 @@ import com.twofold.app.domain.cycle.FertilityView
 import com.twofold.app.domain.model.DailyFlow
 import com.twofold.app.domain.model.Phase
 import com.twofold.app.feature.health.period.HistoryItem
+import com.twofold.app.ui.components.LegendBar
 import com.twofold.app.feature.health.period.labelRes
 import java.time.LocalDate
 import java.time.YearMonth
@@ -216,7 +217,21 @@ private fun WeekdayRow(firstDay: java.time.DayOfWeek, locale: java.util.Locale) 
 @Composable
 private fun Legend(safeDays: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Folded by default like every calendar legend; the preview shows the main marks without words.
+    LegendBar(
+        preview = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Swatch(fill = scheme.primary.copy(alpha = 0.75f))
+                Swatch(fill = scheme.primary.copy(alpha = 0.12f), border = scheme.primary.copy(alpha = 0.7f))
+                Swatch(fill = scheme.secondaryContainer, border = scheme.secondary)
+                Swatch(fill = Color.Transparent, border = scheme.onSurface)
+                Phase.entries.forEach { phase ->
+                    Box(Modifier.width(12.dp).height(4.dp).background(phaseColor(phase), RoundedCornerShape(2.dp)))
+                }
+            }
+        },
+    ) {
+    Column(modifier = Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             LegendItem(stringResource(R.string.cal_legend_period)) { Swatch(fill = scheme.primary.copy(alpha = 0.75f)) }
             LegendItem(stringResource(R.string.cal_legend_predicted)) {
@@ -237,6 +252,7 @@ private fun Legend(safeDays: Boolean) {
                 }
             }
         }
+    }
     }
 }
 

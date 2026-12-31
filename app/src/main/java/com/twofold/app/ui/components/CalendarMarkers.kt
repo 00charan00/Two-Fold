@@ -11,8 +11,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BeachAccess
 import androidx.compose.material.icons.rounded.Business
@@ -232,14 +242,72 @@ fun MarkerGrid(
 }
 
 /**
- * The key under a calendar: every icon in [kinds] with its word. It shows what an icon is, not whose colour it is (the
- * colours are plain to see), so the icons here are drawn in a neutral colour.
+ * A folded bar under a calendar: the (i) icon, the word "Legend", a small preview and an arrow. It starts closed (the
+ * calendar stays uncluttered) and a tap opens [content]. The open or closed state lasts while the screen is shown.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LegendBar(
+    modifier: Modifier = Modifier,
+    preview: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val hide = stringResource(R.string.cal_key_hide)
+    val show = stringResource(R.string.cal_key_show)
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClickLabel = if (open) hide else show) { open = !open }
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.cal_key_title), style = MaterialTheme.typography.labelLarge)
+            Box(modifier = Modifier.weight(1f).clipToBounds()) {
+                // The preview is only a hint of what is inside, so it is hidden once the key is open.
+                if (!open) preview()
+            }
+            Icon(
+                if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                contentDescription = if (open) hide else show,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (open) content()
+    }
+}
+
+/**
+ * The key under a calendar: every icon in [kinds] with its word, folded behind a [LegendBar]. It shows what an icon is, not
+ * whose colour it is (the colours are plain to see), so the icons here are drawn in a neutral colour.
+ */
 @Composable
 fun CalendarKey(kinds: List<MarkerKind>, modifier: Modifier = Modifier, showTick: Boolean = false) {
+    LegendBar(
+        modifier = modifier,
+        preview = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                kinds.forEach { kind ->
+                    Icon(
+                        kind.icon(),
+                        contentDescription = null,
+                        tint = if (kind == MarkerKind.PERIOD) DropRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+        },
+    ) { KeyContent(kinds, showTick) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun KeyContent(kinds: List<MarkerKind>, showTick: Boolean) {
     FlowRow(
-        modifier = modifier.fillMaxWidth().padding(top = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

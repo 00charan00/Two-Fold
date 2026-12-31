@@ -1164,6 +1164,9 @@
     <string name="home_together_set">Add the day you got together</string>
     <string name="home_cal_src_dates">Special days</string>
     <!-- The key (legend) under every calendar: one icon, one word -->
+    <string name="cal_key_title">Legend</string>
+    <string name="cal_key_show">Show legend</string>
+    <string name="cal_key_hide">Hide legend</string>
     <string name="cal_key_period">Period</string>
     <string name="cal_key_office">Office</string>
     <string name="cal_key_home">Work from home</string>
