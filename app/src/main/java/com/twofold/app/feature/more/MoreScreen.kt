@@ -61,6 +61,7 @@ fun MoreScreen(session: SessionState.Paired, onSignOut: () -> Unit, modifier: Mo
         AppLockSection()
         BackupSection()
         AutoBackupSection()
+        com.twofold.app.feature.home.RecentActivitySection()
     }
 
     if (confirmSignOut) {

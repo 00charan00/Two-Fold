@@ -64,8 +64,17 @@ internal fun TodayStrip(home: HomeUiState, today: HomeTodayState, onOpenOffice: 
     val office = home.office
     val cycle = today.cycle
     val showOffice = office != null && office.hasAnySchedule
-    if (!showOffice && cycle == null) return
+    if (!showOffice && cycle == null && !today.hasForYou) return
     SectionCard(stringResource(R.string.home_today_title), null) {
+        // What is waiting for me (doses not yet answered, the monthly weigh-in) is part of Today.
+        if (today.hasForYou) {
+            Column(Modifier.fillMaxWidth().clickable(onClick = onOpenHealth), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (today.medsDue.isNotEmpty()) {
+                    Text(stringResource(R.string.home_foryou_meds, today.medsDue.joinToString(", ")), style = MaterialTheme.typography.bodyLarge)
+                }
+                if (today.weighInDue) Text(stringResource(R.string.home_foryou_weigh), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
         if (showOffice && office != null) {
             Column(Modifier.clickable(onClick = onOpenOffice), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.home_office_you_today, office.me.describe()), style = MaterialTheme.typography.bodyLarge)
@@ -119,11 +128,12 @@ internal fun TodayStrip(home: HomeUiState, today: HomeTodayState, onOpenOffice: 
     }
 }
 
-/** The next two weeks from every module in one list. */
+/** This week's seven days on top, then the next two weeks from every module in one list. */
 @Composable
-internal fun ComingUpCard(home: HomeUiState, onOpenCalendar: () -> Unit) {
+internal fun ComingUpCard(home: HomeUiState, calendar: HomeCalendarUiState, onOpenCalendar: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     SectionCard(stringResource(R.string.home_up_title), onOpenCalendar) {
+        WeekRow(calendar, locale)
         if (home.comingUp.isEmpty()) Muted(stringResource(R.string.home_up_empty))
         home.comingUp.forEach { item -> ComingUpLine(item, home, locale) }
     }
@@ -169,19 +179,16 @@ private fun ComingUpLine(item: ComingUpItem, home: HomeUiState, locale: Locale) 
 
 /** This week at a glance: the same icons as the calendar, seven days in a row, with the key underneath. */
 @Composable
-internal fun WeekStrip(calendar: HomeCalendarUiState, onOpenCalendar: () -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
+private fun WeekRow(calendar: HomeCalendarUiState, locale: Locale) {
     if (calendar.isLoading) return
-    SectionCard(stringResource(R.string.home_week_title), onOpenCalendar) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            (0..6).forEach { offset ->
-                val day = calendar.today.plusDays(offset.toLong())
-                val events = calendar.byDay[day].orEmpty()
-                WeekDay(day, day == calendar.today, events, calendar.meIsGirl, locale)
-            }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        (0..6).forEach { offset ->
+            val day = calendar.today.plusDays(offset.toLong())
+            val events = calendar.byDay[day].orEmpty()
+            WeekDay(day, day == calendar.today, events, calendar.meIsGirl, locale)
         }
-        CalendarKey(AllMarkerKinds, showTick = true)
     }
+    CalendarKey(AllMarkerKinds, showTick = true)
 }
 
 @Composable
@@ -208,18 +215,6 @@ private fun WeekDay(
         }
         // Same icons as the month calendar; a narrow day column fits two icons side by side.
         MarkerGrid(markers, meIsGirl, iconSize = 13.dp, perRow = 2, maxRows = 3, modifier = Modifier.width(34.dp))
-    }
-}
-
-/** Things that are waiting for me: doses not yet answered today and the monthly weigh-in. */
-@Composable
-internal fun ForYouCard(today: HomeTodayState, onOpenHealth: () -> Unit) {
-    if (!today.hasForYou) return
-    SectionCard(stringResource(R.string.home_foryou_title), onOpenHealth) {
-        if (today.medsDue.isNotEmpty()) {
-            Text(stringResource(R.string.home_foryou_meds, today.medsDue.joinToString(", ")), style = MaterialTheme.typography.bodyLarge)
-        }
-        if (today.weighInDue) Text(stringResource(R.string.home_foryou_weigh), style = MaterialTheme.typography.bodyLarge)
     }
 }
 

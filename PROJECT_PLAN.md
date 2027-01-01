@@ -1,100 +1,212 @@
 # Two Fold: the single master plan (whole project, from the start)
 
-Rewritten 2027-01-01 after the password vault. This is the one table to look at to see where the project stands. Weights are
-points (a rough effort estimate, not exact). **Total 206 points.** Update the Status column in the same commit as any change.
+Rewritten 2027-01-01 after the password vault; **revised 2027-01-01 (later) with the user's new change list (emoji, custom values, navigation, period
+fixes, sync indicator, delete icons, logo, and more). AWAITING THE USER'S APPROVAL: nothing in tasks 39 to 54 is started.**
+This is the one table to look at to see where the project stands. Weights are points (a rough effort estimate, not exact). **Total 239 points.**
+Update the Status column in the same commit as any change.
 Details: `SPEC_CHECKLIST.md` (what was asked), `TEST_STATUS.md` (what is proven on a phone), `CLAUDE.md` (where we stopped,
 how to work), `CYCLE_INTEGRATION_PLAN.md` (Floralis details).
 
 **Rules status (2027-01-01): ALL rules are published, including the vault (`vaultMeta`, `vaultEntries`).** The user confirmed.
 
+**Renumbering note:** the old items 37a to 37e are now tasks 39 (Home declutter), 50 (Sync now), 52 (full test pass), 53 (fix findings), 54 (docs).
+Items 1 to 38 are unchanged.
+
 ## The table
 
-| # | Item | Pts | Status |
-|---|---|---|---|
-| 1 | Foundation: sign-in, pairing (invite code), sync engine, Firestore rules, tests | 12 | Done |
-| 2 | Reminders with local alerts, repeats, Undo | 4 | Done |
-| 3 | Bucket list and wishlist | 3 | Done |
-| 4 | Travel planner: trips, itinerary, packing, budget and expenses | 9 | Done |
-| 5 | Office schedule and leave (manual, no calendar integration) | 8 | Done |
-| 6 | Places | 3 | Done |
-| 7 | Watchlist and random picker | 4 | Done |
-| 8 | Subscriptions (core) | 4 | Done |
-| 9 | Home dashboard (first version) | 3 | Done |
-| 10 | Backup and restore (first version) | 3 | Done |
-| 11 | Docs, rules tests, unit tests so far | 4 | Done |
-| 12 | INR (rupee) everywhere | 1 | Done |
-| 13 | "Just me" visible to both, only the owner changes it | 3 | Done |
-| 14 | Home calendar, colour coded | 5 | Done |
-| 15 | Approved deletes (partner must say yes) | 8 | Done |
-| 16 | Subscription renewal reminders | 1 | Done |
-| 17 | Romantic look (rose/blush/gold, splash, heading font) | 2 | Done |
-| 18 | Warm words and delight (celebrations, haptics) | 2 | Done |
-| 19 | Together since + important dates with reminders | 3 | Done |
-| 20 | Love notes (now last one day) | 1 | Done |
-| 21 | Older live checks on both emulators | 6 | Mostly done (5 of 6). Left: packing categories, expense notes, template editing, itinerary end time, Places on two phones, Open in Maps, Office week view. Re-checked in 37c |
-| 22 | Final polish: dark theme, themed icon, WorkManager alarm repair, tests, README/ARCHITECTURE | 9 | Done |
-| 23 | Sync button and last check | 0 | Moved into 37b and 37c |
-| 24 | Floralis step 0: foundations and ported logic | 8 | Done |
-| 25 | Step 1: profile (gender, birthday, commitment date) | 8 | Done |
-| 26 | Step 2: health data, Room v18, privacy rules | 11 | Done |
-| 27 | Step 3: Explore hub and Health tab | 3 | Done |
-| 28 | Step 4: period area for her | 9 | Done |
-| 29 | Step 5: cycle calendar, predictions, safe days | 9 | Done |
-| 30 | Step 6: weight, height, BMI, medication + reminders | 10 | Done |
-| 31 | Step 7: insights and yearly report | 5 | Done |
-| 32 | Step 8: combined calendar (periods + office), later icons and folded legends | 7 | Done |
-| 33 | Step 9: his read-only view of her cycle and history | 4 | Done |
-| 34 | Step 10: Home redesign and animations | 9 | Done |
-| 35 | Step 11: backup with checksum, password encryption, automatic backups | 10 | Done |
-| 36 | Step 12: app lock with the phone's PIN or fingerprint | 3 | Done |
-| 38 | **Password vault** under Explore (AES-256-GCM, shared passphrase, owner-only edits, approved deletes, phone PIN to reveal/copy, backup table, Room v19) | 3 | **Built, rules published, 361 rules tests pass. Counted 2 of 3. Live test on two phones is in 37c** |
-| 37a | **Declutter Home** (see below) | 1 | To do |
-| 37b | **"Sync now" button in the More tab** (state, last synced time, retry pending) | 1 | To do |
-| 37c | **Full test pass** on both emulators: all flows, UI, UX, clipping, alignment, looks (see below) | 4 | To do |
-| 37d | **Fix everything 37c finds** | 2 | To do |
-| 37e | **Docs**: README, ARCHITECTURE, SECURITY, FIRESTORE_SCHEMA, BACKUP_FORMAT, TEST_STATUS, this plan | 1 | To do |
-| | **WHOLE PROJECT** | **206** | **195 done (95%), 11 to do (5%)** (1 of the 11 is item 21's leftovers, 1 is the vault live test, both done inside 37c) |
+| # | Item | Depends on | Pts | Done % | Status |
+|---|---|---|---|---|---|
+| 1 | Foundation: sign-in, pairing (invite code), sync engine, Firestore rules, tests | - | 12 | 100% | Done |
+| 2 | Reminders with local alerts, repeats, Undo | 1 | 4 | 100% | Done |
+| 3 | Bucket list and wishlist | 1 | 3 | 100% | Done |
+| 4 | Travel planner: trips, itinerary, packing, budget and expenses | 1 | 9 | 100% | Done |
+| 5 | Office schedule and leave (manual, no calendar integration) | 1 | 8 | 100% | Done |
+| 6 | Places | 1 | 3 | 100% | Done |
+| 7 | Watchlist and random picker | 1 | 4 | 100% | Done |
+| 8 | Subscriptions (core) | 1 | 4 | 100% | Done |
+| 9 | Home dashboard (first version) | 2-8 | 3 | 100% | Done |
+| 10 | Backup and restore (first version) | 2-8 | 3 | 100% | Done |
+| 11 | Docs, rules tests, unit tests so far | 1-10 | 4 | 100% | Done |
+| 12 | INR (rupee) everywhere | 1-10 | 1 | 100% | Done |
+| 13 | "Just me" visible to both, only the owner changes it | 1-10 | 3 | 100% | Done |
+| 14 | Home calendar, colour coded | 1-10 | 5 | 100% | Done |
+| 15 | Approved deletes (partner must say yes) | 1-10 | 8 | 100% | Done |
+| 16 | Subscription renewal reminders | 8 | 1 | 100% | Done |
+| 17 | Romantic look (rose/blush/gold, splash, heading font) | - | 2 | 100% | Done |
+| 18 | Warm words and delight (celebrations, haptics) | 17 | 2 | 100% | Done |
+| 19 | Together since + important dates with reminders | 14 | 3 | 100% | Done |
+| 20 | Love notes (now last one day) | 1 | 1 | 100% | Done |
+| 21 | Older live checks on both emulators | 1-10 | 6 | 83% | Mostly done (5 of 6). Left: packing categories, expense notes, template editing, itinerary end time, Places on two phones, Open in Maps, Office week view. Re-checked in task 52 |
+| 22 | Final polish: dark theme, themed icon, WorkManager alarm repair, tests, README/ARCHITECTURE | 1-21 | 9 | 100% | Done |
+| 23 | Sync button and last check | - | 0 | - | Moved into tasks 50 and 52 |
+| 24 | Floralis step 0: foundations and ported logic | - | 8 | 100% | Done |
+| 25 | Step 1: profile (gender, birthday, commitment date) | 24 | 8 | 100% | Done |
+| 26 | Step 2: health data, Room v18, privacy rules | 25 | 11 | 100% | Done |
+| 27 | Step 3: Explore hub and Health tab | 26 | 3 | 100% | Done |
+| 28 | Step 4: period area for her | 27 | 9 | 100% | Done |
+| 29 | Step 5: cycle calendar, predictions, safe days | 28 | 9 | 100% | Done |
+| 30 | Step 6: weight, height, BMI, medication + reminders | 27 | 10 | 100% | Done |
+| 31 | Step 7: insights and yearly report | 28-30 | 5 | 100% | Done |
+| 32 | Step 8: combined calendar (periods + office), later icons and folded legends | 14, 29 | 7 | 100% | Done |
+| 33 | Step 9: his read-only view of her cycle and history | 28, 29 | 4 | 100% | Done |
+| 34 | Step 10: Home redesign and animations | 32 | 9 | 100% | Done |
+| 35 | Step 11: backup with checksum, password encryption, automatic backups | 10 | 10 | 100% | Done |
+| 36 | Step 12: app lock with the phone's PIN or fingerprint | 35 | 3 | 100% | Done |
+| 38 | Password vault under Explore (AES-256-GCM, shared passphrase, owner-only edits, approved deletes, phone PIN to reveal/copy, backup table, Room v19) | 15, 36 | 3 | 67% | Built, rules published, 361 rules tests pass. Counted 2 of 3. Live test on two phones is in task 52 |
+| **39** | **Declutter Home** (was 37a, approved earlier) | 34 | 1 | 100% | Done, seen on emulator 5554 |
+| **40** | **Reject emoji input** in every free-text and category field | - | 1 | 0% | To do |
+| **41** | **Custom value option** in every dropdown/category (text field, not saved to the list) | 40 | 2 | 0% | To do |
+| **42** | **Navigation rules:** tab tap opens the section's default view; Home re-tap scrolls to top | 39 | 4 | 0% | To do |
+| **43** | **Fix calendar with more than 6 icons in a day** | - | 2 | 0% | To do |
+| **44** | **Period cards:** hide date when flow is None, "Add next day" replaces "5 days / average" | - | 2 | 0% | To do |
+| **45** | **Remove the safe-days disclaimer text** (and update its guarding test) | - | 1 | 0% | To do |
+| **46** | **Safe days shown to both when she turns the switch on (synced setting), Health tab calendar only, never on Home** | 39, 45 | 3 | 0% | To do (needs a rules re-publish) |
+| **47** | **Delete icons with confirmation (and partner approval for shared items) on cards and every relevant place** | 15 | 5 | 0% | To do |
+| **48** | **Redesign Health statistics** (clear labels, values, units, meanings) | 44 | 4 | 0% | To do |
+| **49** | **Global sync-status indicator** (top right dot/hexagon/Wi-Fi-off, accessible text) replacing "All changes synced" | - | 3 | 0% | To do |
+| **50** | **"Sync now" button in the More tab** (was 37b) | 49 | 1 | 0% | To do |
+| **51** | **App logo change** (the new sun and moon artwork) | - | 2 | 0% | To do |
+| **52** | **FINAL full end-to-end test pass** on both emulators (see below) | 39-51 | 6 | 0% | To do (always last but two) |
+| **53** | **Fix everything task 52 finds** (was 37d) | 52 | 3 | 0% | To do |
+| **54** | **Docs:** README, ARCHITECTURE, SECURITY, FIRESTORE_SCHEMA, BACKUP_FORMAT, TEST_STATUS, this plan (was 37e) | 53 | 1 | 0% | To do |
+| | **WHOLE PROJECT** | | **239** | **82%** | **196 done (82%), 43 to do (18%)**. The 43 = tasks 40-54 (41 points) + item 21 leftovers (1) + vault live test (1); the last two are done inside task 52 |
 
-## Next work, in order: 37a, 37b, 37c, 37d, 37e
+Order of work: 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54. One task at a time. Each task is one commit (pushed, no co-author lines).
+Tasks 39 to 51 are all implementation; **no end-to-end testing is left for the end of those tasks except their own quick checks; the full test is 52.**
 
-### 37a Home declutter (approved by the user)
-- **Keep:** Welcome header, Today strip, Love note, Coming up, Quick actions (as one slim row).
-- **Conditional (keep, shown only when needed):** "Waiting for a yes", "Finish your profile".
-- **Merge:** "For you" into the Today strip; Week strip into the top of Coming up (one calendar-like card).
-- **Remove from Home:** the whole "Planner at a glance" section (calendar, special days, reminders, trips, bucket, office, watchlist,
-  subscriptions cards: all have their own screens). Existing content must stay reachable through Planner / Explore / calendar screen.
-- **Move:** "Recent activity" to the More tab.
-- Result: 4 to 5 blocks on Home.
+## Tasks in detail (what, acceptance criteria)
 
-### 37b Sync now (More tab)
-Button plus status line: Synced / Syncing / Offline / Failed, "Last synced <time>", retries pending changes. No placeholder behaviour:
-it must really trigger the retry. Honest messages when offline.
+### 39 Declutter Home (approved earlier)
+- **Keep:** Welcome header, Today strip, Love note, Coming up, Quick actions (one slim row). **Conditional:** "Waiting for a yes", "Finish your profile".
+- **Merge:** "For you" into the Today strip; Week strip into the top of Coming up. **Remove:** the "Planner at a glance" section. **Move:** "Recent activity" to More.
+- Acceptance: Home has 4 to 5 blocks; every removed card's content is still reachable from Planner / Explore / calendar screen; Recent activity is in More; build + tests pass.
 
-### 37c Full test pass (both emulators; one command at a time per device)
-Setup: clean install over the current build, rules published. Sharu = girl (tests1), testc1 = boy; passwords only in the private memory
-file `reference_twofold_test_accounts.md`. Check emulator ports with `adb -s <id> shell getprop ro.boot.qemu.avd_name` (they swap).
+### 40 Reject emoji input
+- One shared validator (pure Kotlin, unit tested) used by every text field that is stored: titles, notes, names, places, categories, custom values, love notes, profile name, etc.
+- Detect emoji and pictograph code points (including skin-tone modifiers, ZWJ sequences, flags, keycaps, variation selector 16). Normal letters, digits, punctuation, Indian scripts and the rupee sign are allowed.
+- Rejection shows a clear inline message ("Emoji are not supported here") and disables Save; pasted text is checked too.
+- **Decided by the user (2027-01-01): NO emoji anywhere, no exceptions.** This includes the vault fields (site, username, password, notes, and the shared passphrase), love notes, profile name, and every custom value. A restored backup that contains emoji is also not accepted as is: the restore preview lists the affected entries and the emoji are removed on import (the user sees how many were changed). Existing saved data is not changed automatically; when an old item with emoji is edited, Save stays disabled until the emoji is removed.
+- Note: a vault passphrase/password that already contains emoji from before keeps unlocking (it is never re-checked on unlock), only new or changed ones are checked.
+- Acceptance: unit tests for the validator (emoji, flags, ZWJ, plain text, Tamil/Hindi text, currency); every screen with a text field uses it (checked with a grep list in the commit message); Firestore rules unchanged.
+- Depends on: none.
+
+### 41 Custom value option in dropdowns
+- Every category/value dropdown (bucket category, place category, expense category, subscription category/payer, watch genre/language/platform, leave kind, medication type, etc.) gets a last option **Custom**.
+- Choosing Custom shows a text field (uses the emoji validator from 40, length limit as today). The typed value is saved on that item only. **It is never added to the dropdown options** for other items or later.
+- Editing an item whose value is not in the list opens with Custom selected and the text filled in.
+- Filters keep working: a custom value shows under an "Other" group (or its own text) without growing the filter chips.
+- Acceptance: unit tests for the pure mapping (value in list or custom); works on create, edit, restore from backup; rules tests unchanged or updated if a field has a fixed list in `firestore.rules` (check each one; rules may need loosening and **then the user must re-publish**).
+- Depends on: 40.
+
+### 42 Navigation rules
+- Tapping any bottom tab opens that section's **default (start) view**, clearing anything stacked above it.
+- Tapping the tab you are already on: Home scrolls to the top; other tabs pop back to their start page (for example, tapping Planner while inside Reminders returns to the Planner page; same for Explore, Health, More and all their sub-screens).
+- Tab state is not lost on a normal switch between tabs unless the rule above applies (decide: the start view is always shown when you tap a tab that is not already selected, as requested).
+- Acceptance: a manual checklist for all 5 tabs (each with one deep screen), plus a unit/UI test for the route logic where possible; back button behaviour still sane.
+- Depends on: 39 (final Home layout).
+
+### 43 Calendar: more than 6 icons
+- **Finding from reading the code (not yet seen on a phone):** `MarkerGrid` in `ui/components/CalendarMarkers.kt` allows only 6 slots (3 per row, 2 rows). With 7 or more icons it shows 5 icons plus a small "+N" text, so the rest are hidden and only the number tells you. That is most likely what "does not work" means. The user asked me to check it, so the first step of this task is to make a day with 7 to 12 items on the emulator and look at it (icons hidden, cut off, or the day not opening).
+- Fix (planned): show every icon (more rows, slightly smaller icons, the cell grows in height) up to a sensible limit, and a "+N" only beyond that; tapping the day always opens the day list with everything. Same fix for the Health and Office calendars if they share the problem.
+- Applies to every calendar (Home calendar, Health calendar, Office).
+- Acceptance: a unit test with 7 to 12 markers per day (ordering and "+n" count); seen on an emulator with a day having 7+ items; legend still correct.
+- Depends on: none.
+
+### 44 Past periods: flow None and "Add next day"
+- In the period card, a day whose flow is None does not show its date. Instead of the "5 days / average" text, the card has an **Add next day** action: adds the next date and asks for its flow.
+- Period editing keeps its existing rules (no future dates, no overlaps); if the next day is in the future, the action is disabled with a reason. Works for past periods and for the current one; his read-only view has no such button.
+- Acceptance: unit tests on the pure state builder (`buildPeriodState`) and the add-next-day logic; seen on Sharu's emulator; no rules change expected (same collections).
+- Depends on: none.
+
+### 45 Remove the disclaimer
+- Remove the text "Estimate only. Not contraception. No protection from STIs." from the calendar/safe-day UI and from `strings.xml`; update `SafeDayWordingTest` (the test that guarded it) so it no longer requires it. Other wording stays non-promising ("safe day" estimates only).
+- Note to the user: this removes the only on-screen warning that safe days are not contraception; the plan follows the request as given.
+- Depends on: none.
+
+### 46 Safe days shown to both, when she turns the switch on (Health tab calendar only)
+- **Decided by the user:** she owns the switch (in her Health calendar, off by default). When it is ON, safe days show for BOTH of them; when OFF, for nobody.
+- Where: only in the Health tab cycle calendar (hers, and his "Her cycle" calendar). Never on Home, Coming up, or the combined calendar.
+- **Important finding:** today the switch is stored only on her phone (`SharedPrefsCycleDisplaySettings`), so his phone cannot know it. The switch must become a small synced setting owned by her (one extra field on her health data in Firestore). Only she can change it; he can read it. This **needs a `firestore.rules` change, rules tests, a Room migration, a backup-format note, and the user must re-publish the rules.**
+- The dots are still computed on each phone from her period data (he can already read it).
+- Acceptance: unit test for the visibility rule (switch on/off, screen, role); rules tests (she can write it, he cannot, stranger cannot read); seen on both emulators: she turns it on, his calendar shows the dots; she turns it off, they disappear; Home never shows them.
+- Depends on: 39, 45.
+
+### 47 Delete icons with confirmation and partner approval
+- First an audit list (in the commit): every card and screen that shows an item and has no delete, per module (reminders, bucket, trips, itinerary, packing, expenses, offices/holidays/leave, places, watchlist, subscriptions, special days, medication, weight entries, periods, vault entries, templates).
+- Add a delete icon (with accessibility label) on cards and on the list rows where an edit screen alone exists; always a confirmation dialog. **Shared items** go through the existing partner approval (`DeleteGate`); **personal / own-health items** need the confirmation only. Approved-delete notices and the "Waiting for a yes" card keep working.
+- Acceptance: each listed place has the icon; tests: existing `DeleteApprovalsTest` still passes plus a test per newly gated kind if any; rules tests updated only if a new kind is added (then the user must re-publish).
+- Depends on: 15.
+
+### 48 Health statistics redesign
+- Every statistic shows a **label, a value with its unit, and a one-line meaning** ("Average cycle: 28 days. How long from one period start to the next"). Group them (cycle, periods, body, medication). Explain empty states ("needs 2 periods").
+- All sentences in `strings.xml`; ties never name a winner (keep the existing rule); works for girl and boy views.
+- Acceptance: unit tests for the formatting/labels; seen on both emulators; no clipped text.
+- Depends on: 44 (period card content final).
+
+### 49 Global sync-status indicator
+- Replace the "All changes synced" text with a small indicator at the **top right of every screen** (one shared component in the app scaffold):
+  - Green solid dot: saved and synced.
+  - Orange blinking dot: syncing.
+  - Red blinking warning hexagon with a white exclamation mark: sync error.
+  - Wi-Fi-off icon: offline.
+- Accessibility: content description for each state ("All changes saved and synced", "Syncing", "Sync problem, tap for details", "Offline"); the blink is skipped when system animations are off; colour is never the only signal (the shapes differ). Tap shows a short explanation sheet.
+- Uses the existing `SyncStatus` flow (no new behaviour); the old bar/text is removed; the red "A change was refused" banner keeps working.
+- Acceptance: a pure mapper `SyncStatus -> indicator` unit tested for all four states; seen on the emulator for synced, offline (airplane mode) and syncing; TalkBack description checked via `uiautomator dump`.
+- Depends on: none.
+
+### 50 "Sync now" button in More (was 37b)
+- Button + status line (Synced / Syncing / Offline / Failed), "Last synced <time>", really retries pending changes; honest message when offline. Shares state with task 49.
+- Depends on: 49.
+
+### 51 App logo change
+- New launcher logo: the supplied sun-and-moon artwork (golden sun man and silver moon woman embracing on a dark starry background).
+- **Decided by the user:** use the supplied image as the logo (nothing else to choose). The image already has its own dark navy starry background, so it is used as is, with no extra background colour.
+- Work: copy the image (the user's copy is at `C:\Users\chara\AppData\Local\Temp\claude\...\images\1.png`, 1024x1024; if that temp file is gone the user re-saves it into the project folder) into the project as a launcher source (a launcher icon is app artwork, not user image storage, so the "no image storage" rule is not affected), build adaptive icon layers (artwork scaled into the safe zone, the navy edge colour as the background layer so no edge shows), legacy/round icons, the splash icon, and Play-store size.
+- Android's "themed icon" feature only accepts a single-colour shape, so a photo-like logo cannot be used there. I will add a simple one-colour sun-and-crescent shape for that one feature only; the normal icon is your image. (This is forced by Android, not a design choice.)
+- Acceptance: the icon looks right on the emulator launcher (round, square, themed), splash shows the new logo, no lint errors about icons.
+- Depends on: none.
+
+### 52 FINAL full end-to-end test (last but two; both emulators; one command at a time per device)
+Setup: clean install over the current build; rules published. Sharu = girl (tests1), testc1 = boy; passwords only in the private memory file. Check emulator ports with
+`adb -s <id> shell getprop ro.boot.qemu.avd_name` (they swap). The user said **no 200% text-size test.**
 1. Accounts: sign up, create space, invite code, join, sign out/in, wrong password, expired code.
-2. Privacy (girl/boy): he cannot write her period/health, she cannot write his, a stranger reads nothing, "Just me" is view-only for the partner.
-3. Every module on two phones: Reminders, Bucket, Travel (itinerary end time + reorder, packing categories, expense notes, template editing), Office (week view),
-   Places (two phones, Open in Maps), Watchlist, Subscriptions, special days, love notes, Health (period, calendar, body, medication, insights).
-4. Vault: set up (needs internet), unlock on the second phone, add/edit/copy/reveal with the phone PIN, approved delete, change passphrase, backup + restore.
-5. Cross-cutting: approved deletes for every kind, backup/restore (manual + automatic, with/without password), app lock, Sync now,
-   notifications, reboot and time-zone change, offline then reconnect.
-6. **Looks (user's focus): clipped text, misaligned items, overlapping, cut-off buttons, spacing, icons, colours, light and dark theme, empty/loading/error states,
-   keyboard covering fields, back-button behaviour, content descriptions.** The user said **no need to test 200% text size.**
-7. Upgrade: install over an older database version.
+2. **Girl/boy privacy:** he cannot write her period/health, she cannot write his, a stranger reads nothing, "Just me" is view-only for the partner.
+3. Every module on two phones: Reminders, Bucket, Travel (itinerary end time + reorder, packing categories, expense notes, template editing), Office (week view), Places (Open in Maps),
+   Watchlist, Subscriptions, special days, love notes, Health.
+4. **Password vault across two phones:** set up (needs internet), unlock on the second phone, add/edit/copy/reveal with the phone PIN, approved delete, change passphrase, wrong passphrase, backup + restore.
+5. **Custom inputs and emoji:** every dropdown's Custom option (saved on the item only, not added to the list), emoji rejected in typed and pasted text, vault password exempt.
+6. **Deletion and partner approval:** every delete icon, confirmation dialogs, partner approval flow for shared items, personal items without approval, the "Waiting for a yes" card.
+7. **Navigation:** every tab default view, re-tap Home scrolls to top, re-tap Planner/Explore/Health/More from deep screens returns to their start, back button.
+8. **Icons and calendars:** days with 7 to 12 markers, legends, Home vs Health calendars, safe days only in his Health calendar.
+9. **Period tracking:** add period, flow None hides the date, "Add next day", future-day limits, his read-only view, Health statistics meaning and units.
+10. **Sync states:** green synced, orange syncing, red error hexagon, Wi-Fi-off offline (airplane mode), accessibility descriptions, Sync now, offline then reconnect.
+11. Cross-cutting: backup/restore (manual + automatic, with/without password), app lock, notifications, reboot and time-zone change, upgrade install over an older database.
+12. **Visual quality (user's focus):** clipped text, misalignment, overlapping, cut-off buttons, spacing, responsiveness (small and large phone, landscape), icons, colours, light and dark theme,
+    empty/loading/error states, keyboard covering fields, new logo on launcher and splash.
 Cannot be proven here: a real fingerprint sensor, notification timing on real phones, other phone brands. Give the user a short checklist for those.
 Record every result honestly in `TEST_STATUS.md`.
 
-### 37d fix findings; 37e docs
-Then commit and push with no co-author lines.
+### 53 Fix findings; 54 Docs
+Fix what 52 finds, re-test the fixed parts; then docs; commit and push with no co-author lines.
+
+## Decisions from the user's review (2027-01-01)
+- **Task 40:** no emoji anywhere, vault included, restored backups included. (Written into task 40.)
+- **Task 47:** personal items ask "Are you sure?" only; shared items also ask the partner. Confirmed.
+- **Task 51:** use the supplied image as the logo. (Written into task 51.)
+- **Task 43:** the user asked me to check it; first step of the task is to reproduce it on the emulator. (Written into task 43.)
+
+- **Task 46:** safe days show for both when she turns the switch on; Health tab calendar only. The switch becomes a synced setting (rules re-publish needed). Weight raised from 2 to 3 points.
+
+## Still open
+Nothing. Waiting only for the user's approval of the plan.
 
 ## Reporting rule (user's standing request)
-After each item: (1) what was done in plain words; (2) the FULL table above with updated status and done/to-do totals in %; (3) exactly what the user must do next
-(or "nothing"); (4) ask whether to start the next item. Update `PROJECT_PLAN.md`, `TEST_STATUS.md` and `CLAUDE.md` in the same commit, commit and push.
+After each task: (1) what was done in plain words; (2) the FULL table above with updated status and done/to-do totals in %; (3) exactly what the user must do next, as beginner-friendly
+step-by-step instructions (or "nothing"); (4) ask whether to start the next task. Update `PROJECT_PLAN.md`, `TEST_STATUS.md` and `CLAUDE.md` in the same commit, commit and push. **No co-author lines.**
 
 ## Rules for the work
 - The user is a beginner: simple, step-by-step instructions.
-- Hard constraints: Firebase Spark only (Auth + Firestore), no Cloud Functions, no Storage, no images, no paid APIs, no analytics/ads, no external calendar. Kotlin stays 2.4.0, kotlinx-serialization stays 1.7.3.
+- Hard constraints: Firebase Spark only (Auth + Firestore), no Cloud Functions, no Storage, no user images, no paid APIs, no analytics/ads, no external calendar. Kotlin stays 2.4.0, kotlinx-serialization stays 1.7.3.
 - Never write passwords into the repo, docs, commits or chat. Do not edit files through shell commands (use the IDE tools).
 - Test on emulators 5554/5556 without asking. Commit and push after each logical step to `00charan00/Two-Fold` branch `main`.
+- **Do not start tasks 39 to 54 until the user approves this plan.** Then execute strictly one at a time.
