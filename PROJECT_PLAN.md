@@ -62,14 +62,14 @@ Items 1 to 38 are unchanged.
 | **45** | **Remove the safe-days disclaimer text** (and update its guarding test) | - | 1 | 100% | Done: the one-line text and its string are gone, the test now checks it is absent; the "Before you turn this on" confirmation is kept |
 | **46** | **Safe days shown to both when she turns the switch on (synced setting), Health tab calendar only, never on Home** | 39, 45 | 3 | 100% | Built and unit/rules tested (Room v20, `safeDays` field); NEEDS YOUR RULES RE-PUBLISH before it works on phones, then seen on both emulators |
 | **47** | **Delete icons with confirmation (and partner approval for shared items) on cards and every relevant place** | 15 | 5 | 100% | Done: delete icon + "Are you sure?" on reminders, bucket, trips, places, watchlist, subscriptions, expenses, itinerary items, special days, holidays, leave, medications, weights (shared ones also ask the partner; packing, periods and the vault already had icons). Seen on Sharu's emulator (Reminders) |
-| **48** | **Redesign Health statistics** (clear labels, values, units, meanings) | 44 | 4 | 0% | To do |
+| **48** | **Redesign Health statistics** (clear labels, values, units, meanings) | 44 | 4 | 100% | Done: the Stats tab groups numbers into Cycle / Period cards; every number has a name, a value with its unit ("28 days") and one sentence saying what it means; every chart says what a bar is and its text carries units. Seen on a phone in task 52 |
 | **49** | **Global sync-status indicator** (top right dot/hexagon/Wi-Fi-off, accessible text) replacing "All changes synced" | - | 3 | 100% | Done: green dot / orange blinking dot / red blinking hexagon with white ! / Wi-Fi-off icon at the top right of every screen, tap for details, spoken description, blink stops when system animations are off. Seen: green and Wi-Fi-off on emulator 5556 (orange and red not seen yet, task 52) |
 | **50** | **"Sync now" button in the More tab** (was 37b) | 49 | 1 | 100% | Done: restarts the server connection, waits for the server to confirm, honest messages; seen "Done" on emulator 5556 |
-| **51** | **App logo change** (the new sun and moon artwork) | - | 2 | 0% | To do |
+| **51** | **App logo change** (the new sun and moon artwork) | - | 2 | 100% | Done: your sun and moon image is the launcher icon (adaptive, on night-sky navy) and the start-up screen; the themed (one-colour) icon keeps the crescent-sun shape. Seen in the app drawer on emulator 5556 |
 | **52** | **FINAL full end-to-end test pass** on both emulators (see below) | 39-51 | 6 | 0% | To do (always last but two) |
 | **53** | **Fix everything task 52 finds** (was 37d) | 52 | 3 | 0% | To do |
 | **54** | **Docs:** README, ARCHITECTURE, SECURITY, FIRESTORE_SCHEMA, BACKUP_FORMAT, TEST_STATUS, this plan (was 37e) | 53 | 1 | 0% | To do |
-| | **WHOLE PROJECT** | | **238** | **92%** | **220 done (92%), 18 to do (8%)**. The 18 = tasks 48, 51-54 (16 points) + item 21 leftovers (1) + vault live test (1); the last two are done inside task 52 |
+| | **WHOLE PROJECT** | | **238** | **95%** | **226 done (95%), 12 to do (5%)**. The 12 = tasks 52-54 (10 points) + item 21 leftovers (1) + vault live test (1) + item 21 leftovers (1) + vault live test (1); the last two are done inside task 52 |
 
 Order of work: 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54. One task at a time. Each task is one commit (pushed, no co-author lines).
 Tasks 39 to 51 are all implementation; **no end-to-end testing is left for the end of those tasks except their own quick checks; the full test is 52.**

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Adaptive launcher icon background; matches the deep-purple sky of the logo artwork -->
-    <color name="ic_launcher_background">#FF1E1B52</color>
+    <!-- Adaptive launcher icon background and start-up screen: the deep navy night sky around the sun and moon logo -->
+    <color name="ic_launcher_background">#FF12182D</color>
     <!-- Pre-Compose window background (light): warm cream, same as LightBackground -->
     <color name="window_background">#FFFFF7F3</color>
     <!-- The heart on the start-up screen: rose -->
