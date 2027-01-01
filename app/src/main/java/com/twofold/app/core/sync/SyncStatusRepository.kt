@@ -6,6 +6,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException.Code
 import com.twofold.app.domain.model.SyncFailure
 import com.twofold.app.domain.model.SyncStatus
 import com.twofold.app.domain.model.SyncSummaries
+import com.twofold.app.domain.model.SyncSummary
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -45,13 +47,18 @@ class SyncStatusRepository @Inject constructor(
             combine(pendingSources.map { it.observePendingCount() }) { counts -> counts.sum() }
         }
 
+    private val lastSynced = MutableStateFlow<Long?>(null)
+
+    /** When this phone last saw "everything synced" since the app started; null until then. Shown by "Sync now". */
+    val lastSyncedAtMs: Flow<Long?> = lastSynced
+
     val status: Flow<SyncStatus> = combine(
         connectivity.isOnline,
         pendingTotal,
         failure,
     ) { online, pending, failure ->
         SyncStatus(SyncSummaries.of(online, pending, failure), pending, failure)
-    }
+    }.onEach { if (it.summary == SyncSummary.SYNCED) lastSynced.value = System.currentTimeMillis() }
 
     override fun reportWriteFailure(error: Throwable) {
         Log.w(TAG, "Write failed", error)

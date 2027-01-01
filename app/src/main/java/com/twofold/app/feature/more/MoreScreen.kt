@@ -58,6 +58,7 @@ fun MoreScreen(session: SessionState.Paired, onSignOut: () -> Unit, modifier: Mo
                 OutlinedButton(onClick = { confirmSignOut = true }) { Text(stringResource(R.string.common_sign_out)) }
             }
         }
+        SyncNowSection()
         AppLockSection()
         BackupSection()
         AutoBackupSection()
