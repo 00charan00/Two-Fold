@@ -1,0 +1,81 @@
+TWO FOLD - BUGS LOGGED DURING THE FULL END-TO-END TEST (task 52) AND WHAT WAS FIXED (task 53)
+===========================================================================================
+Tested on 2027-01-01 on two emulators: Sharu = the girl (emulator 5556), testc1 = the boy (emulator 5554), in light and dark theme.
+Each bug has a number, where it was seen, what happened, how bad it is, and its status.
+Severity: HIGH = wrong or broken behaviour, MEDIUM = looks wrong or confusing, LOW = small polish.
+
+-----------------------------------------------------------------
+BUG LIST
+-----------------------------------------------------------------
+
+BUG-01  [MEDIUM]  FIXED
+        Health tab: the "Calendar" button at the top was cut off and showed "Calen...".
+        Seen on: Sharu's phone, Health (five buttons share one row).
+        Fix: the tick inside the selected button is gone and the padding and text are smaller, so the whole word fits.
+        The selected button is still shown by its yellow colour. Checked on the phone afterwards: "Calendar" is readable.
+
+BUG-02  [MEDIUM]  FIXED
+        Bucket list, Places, Watchlist and Packing list: the summary card at the top (for example "1 of 5 done") was cut off or
+        completely out of sight when the screen opened. On Places and Watchlist the "To visit / Been / Favourites" card was never seen.
+        Cause: the card appeared after the data loaded and pushed the list, which then stayed scrolled a little.
+        Fix: the card now has a fixed place at the top of the list from the start.
+        Checked on the boy's phone afterwards: Bucket, Places and Watchlist all show their summary card.
+
+BUG-03  [LOW]  FIXED
+        A one-day period said "1 Jan 2027 to 1 Jan 2027" on its card and in the "Delete this period?" question.
+        Fix: it now says just "1 Jan 2027" / "Delete the period on 1 Jan 2027?".
+
+BUG-04  [LOW]  NOT FIXED (on purpose, explained)
+        Leaving a form with the phone's Back button throws away what you typed, with no "Are you sure?" question.
+        Seen on: New place form. It is the normal Android behaviour and it affects every form in the same way; adding the question
+        to about 20 forms is a separate, larger change. Tell me if you want it and I will add it.
+
+BUG-05  [LOW]  NOT A BUG IN THE APP (could not be repeated)
+        The Category dropdown list in the New place form opened in the top-left corner of the screen instead of under the field.
+        It only happened while the emulator's own floating keyboard bar was showing at the same time. The list itself works
+        (Custom, Other and all categories were chosen and saved fine).
+
+BUG-06  [LOW]  IMPROVED
+        The small sync-indicator strip at the top of every screen left a wide empty band above the screen titles.
+        Fix: the strip is a little slimmer (36 dp instead of 40 dp). The band cannot go away completely because the indicator
+        has to stay easy to tap and must not sit on top of the buttons some screens have at the top right.
+
+BUG-07  [LOW]  FIXED
+        Dark theme: the blood-drop icons on the period cards were dark red on a dark card and hard to see.
+        Fix: a lighter red is used on the dark theme.
+
+BUG-08  [LOW]  FIXED
+        More tab, automatic backup: the folder was shown as the raw Android name "primary:Documents".
+        Fix: it now reads "Internal storage / Documents".
+
+NOTE (not a bug): while testing I accidentally tapped "Period started today" on Sharu's phone, which logged a one-day period on 1 Jan.
+I deleted it again; that also tested period delete. The test data on the server also still contains your old test items
+(for example the waiting delete request for "Zindagi Na Milegi Dobara").
+
+-----------------------------------------------------------------
+WHAT WAS CHECKED AND WORKED (no bug found)
+-----------------------------------------------------------------
+Accounts/privacy: both accounts signed in, each phone shows its own Health view (her Period/Calendar/Body/Meds/Stats; his "Her cycle"/Body/Meds/Stats).
+   Girl/boy write protection and strangers-cannot-read are enforced by the server rules and are covered by the 367 rules tests (all pass).
+Safe days: Sharu turned the switch on (with the "Before you turn this on" question) and the same dots appeared on testc1's phone.
+Period: delete with confirmation; "Add next day" asks for the flow (no "None"); a "None" day is not shown on the card.
+Custom category (Places): "Custom" opens a text box; "Rooftop bars" saved and showed on both phones; it did not appear in the list.
+Delete with approval: testc1 deleted a shared place, got "Asked your partner...", Sharu saw it on Home and approved, it vanished on both.
+   "Keep it" (decline) removes a request. Own-health items (periods, weights, medication) ask only "Are you sure?".
+Password vault: added a login on Sharu's phone; testc1 saw it as "Sharu's" with the password hidden; a wrong phone PIN was refused,
+   the right PIN showed the password; the vault screen blocks screenshots as designed.
+App lock: turning it on asks for the phone PIN, the app asks for the PIN again after a restart, turning it off asks again.
+Sync: green dot when synced, Wi-Fi-off icon in airplane mode, "Sync now" says "Done. Everything is on the server."
+Navigation: Home tap scrolls to the top; tapping Planner from Reminders returns to Planner; leaving Health and coming back, or tapping
+   Health again, shows Period (the default).
+Forms and negative paths: empty reminder title -> "Give the reminder a title."; empty medication name -> "Enter a name.";
+   expense amount 0 -> "The amount must be more than zero."; a very long reminder title wraps and is not cut off (list and Home).
+Looks: dark theme on Home, Health and More; the logo on the start-up screen and launcher; Home calendar shows every icon of a busy day.
+
+-----------------------------------------------------------------
+NOT TESTED HERE (cannot be done on an emulator through adb)
+-----------------------------------------------------------------
+- Typing an emoji: adb cannot type emoji. The emoji filter is unit tested; please try pasting an emoji into a title on a real phone.
+- The orange blinking dot and the red blinking hexagon of the sync indicator (green and Wi-Fi-off were seen). The four looks are unit tested.
+- A real fingerprint sensor, notification timing on real phones, other phone brands.
+- The 200% text size test was skipped as you asked.
