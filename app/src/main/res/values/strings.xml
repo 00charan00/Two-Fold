@@ -1418,6 +1418,8 @@
     <string name="period_history">History</string>
     <string name="period_history_empty">Nothing logged yet. Tap “Period started today” when it begins, or add a past period.</string>
     <string name="period_add_past">Add a past period</string>
+    <string name="period_add_next_day">Add next day</string>
+    <string name="period_add_next_day_ask">How heavy was the flow on this day?</string>
     <string name="period_item_range">%1$s to %2$s</string>
     <string name="period_item_open">%1$s, in progress</string>
     <plurals name="period_days_count">
@@ -1494,7 +1496,6 @@
     <!-- Safe days: optional, hers only, off by default, always with the disclaimer. -->
     <string name="safe_title">Safe days (estimate)</string>
     <string name="safe_intro">Show estimated safe days and the higher-chance window on the calendar.</string>
-    <string name="safe_disclaimer">Estimate only. Not contraception. No protection from STIs.</string>
     <string name="safe_confirm_title">Before you turn this on</string>
     <string name="safe_confirm_body">Safe days are an estimate worked out from the periods you log. Pregnancy is still possible on any day. They are not contraception and give no protection from STIs.</string>
     <string name="safe_confirm_yes">I understand, turn on</string>

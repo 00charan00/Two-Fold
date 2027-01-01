@@ -77,9 +77,8 @@ import java.time.temporal.WeekFields
  */
 @Composable
 fun CycleCalendarScreen(readOnly: Boolean = false, viewModel: CycleCalendarViewModel = hiltViewModel()) {
-    val loaded by viewModel.state.collectAsStateWithLifecycle()
-    // His view of her cycle: nothing can be logged and the safe-days estimate is hers alone, so it is never shown.
-    val state = if (readOnly) loaded.copy(safeDays = false) else loaded
+    // His view of her cycle: nothing can be logged. Safe days follow her switch, so he sees them when she turns them on.
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
@@ -143,6 +142,8 @@ fun CycleCalendarScreen(readOnly: Boolean = false, viewModel: CycleCalendarViewM
                     )
                 }
                 history.forEach { HistoryItem(it, state.today, format, onClick = null, onDelete = null) }
+                // Read-only: no switch, just the estimate while she has it on.
+                if (state.safeDays) SafeDaysCard(enabled = true, fertility = summary.fertility, format = format, onToggle = null)
             } else {
                 SafeDaysCard(
                     enabled = state.safeDays,
@@ -320,9 +321,12 @@ private fun NextPeriodCard(summary: CycleSummary, format: DateTimeFormatter) {
     }
 }
 
-/** Optional safe days: hers only, off until she switches it on, and always shown with the disclaimer. */
+/**
+ * Optional safe days: she owns the switch (off until she turns it on); while it is on both of them see the estimate. A
+ * null [onToggle] is his read-only view, with no switch.
+ */
 @Composable
-private fun SafeDaysCard(enabled: Boolean, fertility: FertilityView?, format: DateTimeFormatter, onToggle: (Boolean) -> Unit) {
+private fun SafeDaysCard(enabled: Boolean, fertility: FertilityView?, format: DateTimeFormatter, onToggle: ((Boolean) -> Unit)?) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -331,16 +335,11 @@ private fun SafeDaysCard(enabled: Boolean, fertility: FertilityView?, format: Da
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.safe_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.safe_intro), style = MaterialTheme.typography.bodySmall)
+                    if (onToggle != null) Text(stringResource(R.string.safe_intro), style = MaterialTheme.typography.bodySmall)
                 }
-                Switch(checked = enabled, onCheckedChange = onToggle)
+                if (onToggle != null) Switch(checked = enabled, onCheckedChange = onToggle)
             }
             if (enabled && fertility != null) FertilityStatus(fertility, format)
-            Text(
-                stringResource(R.string.safe_disclaimer),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

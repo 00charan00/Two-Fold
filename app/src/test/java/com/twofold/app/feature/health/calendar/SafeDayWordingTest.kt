@@ -23,8 +23,9 @@ class SafeDayWordingTest {
 
     private fun s(name: String) = strings[name] ?: error("missing string $name")
 
-    @Test fun theDisclaimerSaysEstimateNotContraceptionNoStiProtection() {
-        assertEquals("Estimate only. Not contraception. No protection from STIs.", s("safe_disclaimer"))
+    @Test fun theConfirmationStillSaysEstimateAndTheOneLineDisclaimerIsGone() {
+        // The user asked for the always-visible one-line disclaimer to be removed (task 45); the confirmation stays.
+        assertNull(strings["safe_disclaimer"])
         val confirm = s("safe_confirm_body")
         assertTrue(confirm.contains("estimate", ignoreCase = true))
         assertTrue(confirm.contains("not contraception", ignoreCase = true))
