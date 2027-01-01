@@ -52,12 +52,10 @@ fun PeriodEditDialog(
     val locale = LocalConfiguration.current.locales[0]
     val format = Dates.medium(locale)
     var draft by remember {
-        mutableStateOf(initial ?: PeriodRecord(id = UUID.randomUUID().toString(), start = today.minusDays(4).toString(), end = today.toString()))
+        mutableStateOf(initial ?: oneDayPeriod(today))
     }
+    val adding = initial == null
     var picking by remember { mutableStateOf<String?>(null) }
-    // While adding, the last day follows the first day until the person chooses the last day themselves. Without this,
-    // picking an old first day left the last day on today and saved one period that lasted months.
-    var endChosen by remember { mutableStateOf(initial != null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     val start = HealthValidation.date(draft.start) ?: today
@@ -77,7 +75,7 @@ fun PeriodEditDialog(
                     value = start.format(format),
                     onClick = { picking = PICK_START },
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!adding) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.period_still_going), modifier = Modifier.weight(1f))
                     Switch(
                         checked = end == null,
@@ -88,7 +86,7 @@ fun PeriodEditDialog(
                         },
                     )
                 }
-                if (end != null) {
+                if (!adding && end != null) {
                     ClickableField(
                         label = stringResource(R.string.period_end_label),
                         value = end.format(format),
@@ -119,6 +117,18 @@ fun PeriodEditDialog(
                         day = day.plusDays(1)
                     }
                 }
+                if (adding && end != null) {
+                    val next = end.plusDays(1)
+                    val canAdd = !next.isAfter(today) && java.time.temporal.ChronoUnit.DAYS.between(start, next) < PeriodDays.OPEN_PERIOD_MAX_DAYS
+                    if (canAdd) {
+                        TextButton(onClick = {
+                            // The new day starts with the previous day's flow; the person changes it in its row.
+                            val carry = PeriodDays.flowOn(draft, end)?.takeIf { it != DailyFlow.NONE } ?: DailyFlow.MEDIUM
+                            val longer = draft.copy(end = next.toString())
+                            draft = PeriodDays.withFlow(longer, next, carry, today) ?: draft
+                        }) { Text(stringResource(R.string.period_add_next_day)) }
+                    }
+                }
                 if (onDelete != null) {
                     TextButton(onClick = { confirmDelete = true }) {
                         Text(stringResource(R.string.period_delete), color = MaterialTheme.colorScheme.error)
@@ -134,12 +144,14 @@ fun PeriodEditDialog(
         PICK_START -> TripDatePickerDialog(
             initial = start,
             onPick = { picked ->
-                // Moving the first day past the last drags the last day along. A new period whose last day was never chosen
-                // gets a usual length (5 days, never later than today).
-                val newEnd = end?.let {
-                    if (!endChosen) minOf(today, picked.plusDays(NEW_PERIOD_DAYS - 1L)) else if (it.isBefore(picked)) picked else it
+                if (adding) {
+                    // A new period is one day long; the person adds further days with "Add next day".
+                    draft = oneDayPeriod(picked, draft.notes, draft.id)
+                } else {
+                    // Moving the first day past the last drags the last day along.
+                    val newEnd = end?.let { if (it.isBefore(picked)) picked else it }
+                    draft = PeriodDays.pruned(draft.copy(start = picked.toString(), end = newEnd?.toString()))
                 }
-                draft = PeriodDays.pruned(draft.copy(start = picked.toString(), end = newEnd?.toString()))
                 picking = null
             },
             onDismiss = { picking = null },
@@ -147,7 +159,6 @@ fun PeriodEditDialog(
         PICK_END -> TripDatePickerDialog(
             initial = end ?: start,
             onPick = { picked ->
-                endChosen = true
                 draft = PeriodDays.pruned(draft.copy(end = picked.toString()))
                 picking = null
             },
@@ -168,8 +179,11 @@ fun PeriodEditDialog(
     }
 }
 
-/** How long a newly added past period is assumed to be until the person picks its last day. */
-private const val NEW_PERIOD_DAYS = 5
+/** A new period: just [day], with a medium flow that the person can change. */
+private fun oneDayPeriod(day: LocalDate, notes: String = "", id: String = UUID.randomUUID().toString()) = PeriodRecord(
+    id = id, start = day.toString(), end = day.toString(), flow = DailyFlow.MEDIUM.name, notes = notes,
+    dailyFlow = mapOf(day.toString() to DailyFlow.MEDIUM.name),
+)
 
 private const val PICK_START = "start"
 private const val PICK_END = "end"
