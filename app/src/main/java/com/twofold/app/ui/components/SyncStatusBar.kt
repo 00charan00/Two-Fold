@@ -99,7 +99,7 @@ fun SyncIndicatorStrip(status: SyncStatus, onDismissFailure: () -> Unit, modifie
     Row(modifier = modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.End) {
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(36.dp)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.sync_indicator_details)) { open = true }
                 .semantics {

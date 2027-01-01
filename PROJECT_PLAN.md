@@ -52,7 +52,7 @@ Items 1 to 38 are unchanged.
 | 34 | Step 10: Home redesign and animations | 32 | 9 | 100% | Done |
 | 35 | Step 11: backup with checksum, password encryption, automatic backups | 10 | 10 | 100% | Done |
 | 36 | Step 12: app lock with the phone's PIN or fingerprint | 35 | 3 | 100% | Done |
-| 38 | Password vault under Explore (AES-256-GCM, shared passphrase, owner-only edits, approved deletes, phone PIN to reveal/copy, backup table, Room v19) | 15, 36 | 3 | 67% | Built, rules published, 361 rules tests pass. Counted 2 of 3. Live test on two phones is in task 52 |
+| 38 | Password vault under Explore (AES-256-GCM, shared passphrase, owner-only edits, approved deletes, phone PIN to reveal/copy, backup table, Room v19) | 15, 36 | 3 | 100% | Built, rules published, 367 rules tests pass. Live-tested on two phones in task 52 (add, partner sees it, wrong PIN refused, right PIN shows the password). Passphrase change and backup restore of the vault were not tried live |
 | **39** | **Declutter Home** (was 37a, approved earlier) | 34 | 1 | 100% | Done, seen on emulator 5554 |
 | **40** | **Reject emoji input** in every free-text and category field | - | 1 | 100% | Done: one shared `EmojiGuard` + emoji-free text field used by all 26 screens, restore strips emoji; unit tested, typing emoji on a phone not tried (adb cannot type emoji), checked in task 52 |
 | **41** | **Custom value option** in every dropdown/category (text field, not saved to the list) | 40 | 2 | 100% | Done for all category dropdowns (Bucket, Places, Expenses, Subscriptions, Packing items); stored as `other|text` on the item only, rules changed (re-publish needed), 365 rules tests pass. Not offered where a fixed choice is the point (repeat, status, frequency, units, flow, trip status, packing template rows). Seen on a phone in task 52 |
@@ -66,10 +66,10 @@ Items 1 to 38 are unchanged.
 | **49** | **Global sync-status indicator** (top right dot/hexagon/Wi-Fi-off, accessible text) replacing "All changes synced" | - | 3 | 100% | Done: green dot / orange blinking dot / red blinking hexagon with white ! / Wi-Fi-off icon at the top right of every screen, tap for details, spoken description, blink stops when system animations are off. Seen: green and Wi-Fi-off on emulator 5556 (orange and red not seen yet, task 52) |
 | **50** | **"Sync now" button in the More tab** (was 37b) | 49 | 1 | 100% | Done: restarts the server connection, waits for the server to confirm, honest messages; seen "Done" on emulator 5556 |
 | **51** | **App logo change** (the new sun and moon artwork) | - | 2 | 100% | Done: your sun and moon image is the launcher icon (adaptive, on night-sky navy) and the start-up screen; the themed (one-colour) icon keeps the crescent-sun shape. Seen in the app drawer on emulator 5556 |
-| **52** | **FINAL full end-to-end test pass** on both emulators (see below) | 39-51 | 6 | 0% | To do (always last but two) |
-| **53** | **Fix everything task 52 finds** (was 37d) | 52 | 3 | 0% | To do |
+| **52** | **FINAL full end-to-end test pass** on both emulators (see below) | 39-51 | 6 | 100% | Done 2027-01-01 on both emulators; results and bugs are in `bugs logged.txt` (8 bugs: 5 fixed, 1 improved, 1 not fixed on purpose, 1 not an app bug) |
+| **53** | **Fix everything task 52 finds** (was 37d) | 52 | 3 | 100% | Done: Calendar tab label, hidden summary cards (Bucket, Places, Watchlist, Packing), one-day period wording, dark-theme drops, backup folder name |
 | **54** | **Docs:** README, ARCHITECTURE, SECURITY, FIRESTORE_SCHEMA, BACKUP_FORMAT, TEST_STATUS, this plan (was 37e) | 53 | 1 | 0% | To do |
-| | **WHOLE PROJECT** | | **238** | **95%** | **226 done (95%), 12 to do (5%)**. The 12 = tasks 52-54 (10 points) + item 21 leftovers (1) + vault live test (1) + item 21 leftovers (1) + vault live test (1); the last two are done inside task 52 |
+| | **WHOLE PROJECT** | | **238** | **99%** | **236 done (99%), 2 to do (1%)**. The 2 = task 54 docs (1) + item 21 leftovers (1: packing categories, expense notes, template editing, itinerary end time, Open in Maps, Office week view, still not tried on a phone) |
 
 Order of work: 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54. One task at a time. Each task is one commit (pushed, no co-author lines).
 Tasks 39 to 51 are all implementation; **no end-to-end testing is left for the end of those tasks except their own quick checks; the full test is 52.**

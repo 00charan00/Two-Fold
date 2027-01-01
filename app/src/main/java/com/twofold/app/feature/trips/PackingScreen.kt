@@ -166,9 +166,8 @@ fun PackingScreen(
                     onAdd = viewModel::addDraft,
                 )
             }
-            if (state.progress.total > 0) {
-                item(key = "progress") { ProgressCard(state) }
-            }
+            // The slot always exists (see the Bucket screen): a card added later would push the list out of place.
+            item(key = "progress") { if (state.progress.total > 0) ProgressCard(state) }
             if (state.items.isEmpty()) {
                 item(key = "empty") {
                     Text(

@@ -141,9 +141,8 @@ fun PlacesScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (state.stats.total > 0) {
-                item(key = "stats") { StatsCard(state.stats) }
-            }
+            // The slot always exists (see the Bucket screen): a card added later would push the list out of place.
+            item(key = "stats") { if (state.stats.total > 0) StatsCard(state.stats) }
             item(key = "filters") { Filters(state, viewModel) }
             if (!state.isLoading && state.places.isEmpty()) {
                 item(key = "empty") {

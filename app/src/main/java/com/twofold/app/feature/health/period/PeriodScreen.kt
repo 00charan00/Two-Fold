@@ -166,12 +166,18 @@ fun PeriodScreen(viewModel: PeriodViewModel = hiltViewModel()) {
             onDismissRequest = { deletingId = null },
             title = { Text(stringResource(R.string.period_delete_title)) },
             text = {
+                val startText = LocalDate.parse(deleting.start).format(format)
                 Text(
-                    stringResource(
-                        R.string.period_delete_named,
-                        LocalDate.parse(deleting.start).format(format),
-                        deleting.end?.let { LocalDate.parse(it).format(format) } ?: stringResource(R.string.period_still_going),
-                    ),
+                    // A one-day period reads "on 1 Jan", not "from 1 Jan to 1 Jan".
+                    if (deleting.end == deleting.start) {
+                        stringResource(R.string.period_delete_named_one_day, startText)
+                    } else {
+                        stringResource(
+                            R.string.period_delete_named,
+                            startText,
+                            deleting.end?.let { LocalDate.parse(it).format(format) } ?: stringResource(R.string.period_still_going),
+                        )
+                    },
                 )
             },
             confirmButton = {
@@ -301,6 +307,8 @@ internal fun HistoryItem(
                 Text(
                     text = if (end == null) {
                         stringResource(R.string.period_item_open, start.format(format))
+                    } else if (end == start) {
+                        start.format(format)
                     } else {
                         stringResource(R.string.period_item_range, start.format(format), end.format(format))
                     },

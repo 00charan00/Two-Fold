@@ -234,9 +234,10 @@ fun AutoBackupSection(modifier: Modifier = Modifier, viewModel: AutoBackupViewMo
 
 private const val WEEK = 7
 
-/** A readable name for the chosen folder, such as "primary:Backups". */
+/** A readable name for the chosen folder: Android's "primary:Backups" is shown as "Internal storage / Backups". */
 private fun folderName(uri: String): String = try {
-    Uri.decode(DocumentsContract.getTreeDocumentId(Uri.parse(uri)))
+    val id = Uri.decode(DocumentsContract.getTreeDocumentId(Uri.parse(uri)))
+    if (id.startsWith("primary:")) "Internal storage / " + id.removePrefix("primary:") else id.replace(":", " / ")
 } catch (e: IllegalArgumentException) {
     uri
 }

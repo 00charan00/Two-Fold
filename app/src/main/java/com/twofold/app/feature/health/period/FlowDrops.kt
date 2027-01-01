@@ -31,6 +31,7 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 
 private val DropRed = Color(0xFFC62828)
+private val DropRedOnDark = Color(0xFFFF8A80)
 
 /** How many full drops a flow is drawn with: light 1, medium 2, heavy 3. Spotting and none have no full drop. */
 fun DailyFlow.dropCount(): Int = when (this) {
@@ -48,6 +49,8 @@ fun DailyFlow.dropCount(): Int = when (this) {
 @Composable
 fun DayFlowCell(date: LocalDate, flow: DailyFlow?, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
+    // A lighter red on the dark theme: the dark red of the light theme was hard to see on the dark cards.
+    val dropRed = if (androidx.compose.foundation.isSystemInDarkTheme()) DropRedOnDark else DropRed
     val weekday = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
     val words = stringResource(flow?.labelRes() ?: R.string.period_flow_not_recorded)
     val description = stringResource(R.string.period_day_desc, "$weekday ${date.dayOfMonth} ${date.month.getDisplayName(TextStyle.SHORT, locale)}", words)
@@ -78,10 +81,10 @@ fun DayFlowCell(date: LocalDate, flow: DailyFlow?, modifier: Modifier = Modifier
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
-                DailyFlow.SPOTTING -> Icon(Icons.Outlined.OutlinedDrop, contentDescription = null, tint = DropRed, modifier = Modifier.size(SPOT_SIZE))
+                DailyFlow.SPOTTING -> Icon(Icons.Outlined.OutlinedDrop, contentDescription = null, tint = dropRed, modifier = Modifier.size(SPOT_SIZE))
                 else -> Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
                     repeat(flow.dropCount()) {
-                        Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = DropRed, modifier = Modifier.size(DROP_ICON))
+                        Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = dropRed, modifier = Modifier.size(DROP_ICON))
                     }
                 }
             }

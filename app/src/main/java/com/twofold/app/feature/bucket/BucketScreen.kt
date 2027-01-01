@@ -118,9 +118,9 @@ fun BucketScreen(
             modifier = Modifier.padding(padding).fillMaxSize(),
             contentPadding = PaddingValues(bottom = 96.dp),
         ) {
-            if (state.stats.total > 0) {
-                item(key = "stats") { ProgressCard(state.stats) }
-            }
+            // The slot always exists (empty when there is nothing to show): if the card were added later, above the
+            // filters, the list would stay scrolled and the card would open cut off or out of sight.
+            item(key = "stats") { if (state.stats.total > 0) ProgressCard(state.stats) }
             item(key = "filters") {
                 Filters(state, viewModel)
             }

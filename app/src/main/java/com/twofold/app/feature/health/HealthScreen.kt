@@ -30,7 +30,6 @@ import com.twofold.app.feature.health.calendar.CycleCalendarScreen
 import com.twofold.app.feature.health.insights.InsightsScreen
 import com.twofold.app.feature.health.meds.MedsScreen
 import com.twofold.app.feature.health.period.PeriodScreen
-import com.twofold.app.ui.components.SegmentLabel
 
 /**
  * The Health tab. A Girl gets the period area and the cycle calendar. A Boy gets a plain "coming soon" note until his
@@ -75,11 +74,22 @@ private fun Sections(modifier: Modifier, sections: List<Section>) {
     Column(modifier = modifier.fillMaxSize()) {
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
             sections.forEachIndexed { index, section ->
+                // Five buttons share one row, so the tick is left out and the padding is small: the whole word fits
+                // ("Calendar" used to be cut to "Calen..."). The selected button is still shown by its colour.
                 SegmentedButton(
                     selected = tab == index,
                     onClick = { tab = index },
                     shape = SegmentedButtonDefaults.itemShape(index, sections.size),
-                ) { SegmentLabel(stringResource(section.labelRes)) }
+                    icon = {},
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp),
+                ) {
+                    Text(
+                        text = stringResource(section.labelRes),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
         }
         sections[tab.coerceIn(0, sections.lastIndex)].content()
