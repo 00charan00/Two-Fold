@@ -9,9 +9,12 @@ import com.twofold.app.domain.model.AppVisitLogic
 import com.twofold.app.domain.repository.AppVisitRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
@@ -38,7 +41,10 @@ class AppVisitRepositoryImpl @Inject constructor(
     }
 
     override suspend fun logVisit() {
-        val space = holder.space.value ?: return
+        // At a cold start the app has only just asked to restore the signed-in session, so `holder.space` can still be
+        // null for a moment; wait briefly rather than silently dropping the very visit that is most worth counting.
+        // Never hangs: a signed-out phone simply times out and logs nothing, as before.
+        val space = holder.space.value ?: withTimeoutOrNull(SESSION_WAIT_MS) { holder.space.filterNotNull().first() } ?: return
         val entity = AppVisitEntity(
             id = UUID.randomUUID().toString(),
             coupleId = space.coupleId,
@@ -58,5 +64,9 @@ class AppVisitRepositoryImpl @Inject constructor(
         if (expired.isEmpty()) return
         dao.deleteAll(expired.map { it.id })
         expired.forEach { tracker.track(remote.delete(space, it.id)) }
+    }
+
+    private companion object {
+        const val SESSION_WAIT_MS = 8_000L
     }
 }
