@@ -353,9 +353,28 @@ val MIGRATION_20_21 = object : Migration(20, 21) {
     }
 }
 
+/**
+ * v21 -> v22: half-day leave (`leaves.part`, older leave is a full day) and the yearly leave allowance per person
+ * (`leave_allowances`). Nothing existing is changed or lost.
+ */
+val MIGRATION_21_22 = object : Migration(21, 22) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `leaves` ADD COLUMN `part` TEXT NOT NULL DEFAULT 'full'")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `leave_allowances` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, `uid` TEXT NOT NULL, " +
+                "`year` INTEGER NOT NULL, `onAnnual` INTEGER NOT NULL, `onCasual` INTEGER NOT NULL, `onSick` INTEGER NOT NULL, " +
+                "`onBereavement` INTEGER NOT NULL, `onEarned` INTEGER NOT NULL, `annual` INTEGER NOT NULL, `casual` INTEGER NOT NULL, " +
+                "`sick` INTEGER NOT NULL, `bereavement` INTEGER NOT NULL, `earned` TEXT NOT NULL, `updatedAtMs` INTEGER NOT NULL, " +
+                "`pendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_leave_allowances_coupleId` ON `leave_allowances` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_leave_allowances_uid` ON `leave_allowances` (`uid`)")
+    }
+}
+
 val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
     MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
     MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
-    MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
+    MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
 )

@@ -7,9 +7,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.twofold.app.R
 import com.twofold.app.domain.model.DayKind
+import com.twofold.app.domain.model.AllowanceValidationError
 import com.twofold.app.domain.model.DayStatus
 import com.twofold.app.domain.model.HolidayValidationError
 import com.twofold.app.domain.model.LeaveKind
+import com.twofold.app.domain.model.LeavePart
 import com.twofold.app.domain.model.LeaveValidationError
 import com.twofold.app.domain.model.OfficeBoard
 import com.twofold.app.domain.model.OfficeException
@@ -51,6 +53,15 @@ internal fun LeaveKind.labelRes(): Int = when (this) {
     LeaveKind.SICK -> R.string.office_leave_sick
     LeaveKind.CASUAL -> R.string.office_leave_casual
     LeaveKind.OTHER -> R.string.office_leave_other
+    LeaveKind.BEREAVEMENT -> R.string.office_leave_bereavement
+    LeaveKind.EARNED -> R.string.office_leave_earned
+}
+
+@StringRes
+internal fun LeavePart.labelRes(): Int = when (this) {
+    LeavePart.FULL -> R.string.office_leave_part_full
+    LeavePart.FIRST_HALF -> R.string.office_leave_part_first
+    LeavePart.SECOND_HALF -> R.string.office_leave_part_second
 }
 
 /** What to call a block of leave: the person's own name for an "other" leave that has one, else the kind. */
@@ -84,7 +95,16 @@ internal fun DayKind.onContainer(): Color = when (this) {
 internal fun DayStatus.describe(): String = when (kind) {
     DayKind.HOLIDAY -> if (label.isBlank()) stringResource(kind.labelRes()) else stringResource(R.string.office_holiday_named, label)
     DayKind.LEAVE -> stringResource(R.string.office_leave_described, leaveKind?.let { leaveTitle(it, leaveName) }.orEmpty())
-    else -> stringResource(kind.labelRes())
+    // A half day of leave on a working day: still an office or home day, with half of it on leave.
+    else -> if (halfLeave != null && leaveKind != null) {
+        stringResource(
+            if (halfLeave == LeavePart.FIRST_HALF) R.string.office_first_half_leave else R.string.office_second_half_leave,
+            stringResource(kind.labelRes()),
+            leaveTitle(leaveKind, leaveName),
+        )
+    } else {
+        stringResource(kind.labelRes())
+    }
 }
 
 internal fun DayOfWeek.shortName(locale: Locale): String = getDisplayName(TextStyle.SHORT, locale)
@@ -108,6 +128,11 @@ internal fun Throwable.officeMessageRes(): Int = when (this) {
         LeaveValidationError.TooLong -> R.string.office_err_leave_long
         LeaveValidationError.NoteTooLong -> R.string.office_err_note_long
         LeaveValidationError.TypeNameTooLong -> R.string.office_err_type_name_long
+        LeaveValidationError.HalfDayNeedsOneDay -> R.string.office_err_half_day_one_day
+    }
+    is OfficeException.InvalidAllowance -> when (error) {
+        AllowanceValidationError.NegativeOrTooBig -> R.string.office_err_allowance_amount
+        AllowanceValidationError.WrongMonthCount, AllowanceValidationError.UnknownKind -> R.string.err_unknown
     }
     is OfficeException.InvalidException -> R.string.office_err_note_long
     else -> R.string.err_unknown

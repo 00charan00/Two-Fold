@@ -245,6 +245,20 @@ object BackupTables {
                     id = r.str("id"), coupleId = r.str("coupleId"), uid = r.str("uid"), startDate = r.str("startDate"),
                     endDate = r.str("endDate"), kind = r.str("kind"), note = r.str("note"), createdAtMs = r.long("createdAtMs"),
                     updatedAtMs = r.long("updatedAtMs"), pendingSync = false, typeName = r.str("typeName", ""),
+                    part = r.str("part", "full"),
+                )
+            },
+        ),
+        // A person's yearly leave allowance (added with half days and the leave balance). A backup made before it simply has none.
+        BackupTable(
+            "leave_allowances", "id", ownerColumn = "uid",
+            build = { r ->
+                com.twofold.app.data.local.LeaveAllowanceEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), uid = r.str("uid"), year = r.int("year"),
+                    onAnnual = r.bool("onAnnual"), onCasual = r.bool("onCasual"), onSick = r.bool("onSick"),
+                    onBereavement = r.bool("onBereavement"), onEarned = r.bool("onEarned"),
+                    annual = r.int("annual"), casual = r.int("casual"), sick = r.int("sick"), bereavement = r.int("bereavement"),
+                    earned = r.str("earned"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
                 )
             },
         ),

@@ -4,6 +4,7 @@ import com.twofold.app.core.sync.ActiveSpaceHolder
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.HolidayDao
 import com.twofold.app.data.local.HolidayEntity
+import com.twofold.app.data.local.LeaveAllowanceDao
 import com.twofold.app.data.local.LeaveDao
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionDao
@@ -12,6 +13,8 @@ import com.twofold.app.data.local.OfficePatternDao
 import com.twofold.app.domain.model.DayException
 import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.Leave
+import com.twofold.app.domain.model.LeaveAllowance
+import com.twofold.app.domain.model.LeaveAllowanceEdit
 import com.twofold.app.domain.model.LeaveEdit
 import com.twofold.app.domain.model.OfficeException
 import com.twofold.app.domain.model.OfficeLogic
@@ -42,6 +45,7 @@ class OfficeRepositoryImpl @Inject constructor(
     private val exceptionDao: OfficeExceptionDao,
     private val holidayDao: HolidayDao,
     private val leaveDao: LeaveDao,
+    private val allowanceDao: LeaveAllowanceDao,
     private val remote: OfficeRemote,
     private val holder: ActiveSpaceHolder,
     private val tracker: WriteTracker,
@@ -60,6 +64,9 @@ class OfficeRepositoryImpl @Inject constructor(
 
     override fun observeLeaves(): Flow<List<Leave>> =
         leaveDao.observeAll().map { rows -> rows.mapNotNull { it.toDomain() } }
+
+    override fun observeAllowances(): Flow<List<LeaveAllowance>> =
+        allowanceDao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
     // ---- pattern ---------------------------------------------------------------------------------------------
 
@@ -160,7 +167,7 @@ class OfficeRepositoryImpl @Inject constructor(
         val entity = LeaveEntity(
             id = UUID.randomUUID().toString(), coupleId = space.coupleId, uid = space.uid,
             startDate = edit.startDate.toString(), endDate = edit.endDate.toString(), kind = edit.kind.key(),
-            typeName = OfficeValidation.leaveTypeName(edit.kind, edit.typeName),
+            typeName = OfficeValidation.leaveTypeName(edit.kind, edit.typeName), part = edit.part.key,
             note = edit.note.trim(), createdAtMs = now, updatedAtMs = now, pendingSync = true,
         )
         leaveDao.upsert(entity)
@@ -175,7 +182,7 @@ class OfficeRepositoryImpl @Inject constructor(
         checkLeave(space.uid, id, edit)?.let { return Result.failure(it) }
         val updated = existing.copy(
             startDate = edit.startDate.toString(), endDate = edit.endDate.toString(), kind = edit.kind.key(),
-            typeName = OfficeValidation.leaveTypeName(edit.kind, edit.typeName),
+            typeName = OfficeValidation.leaveTypeName(edit.kind, edit.typeName), part = edit.part.key,
             note = edit.note.trim(), updatedAtMs = clock.millis(),
         )
         val changes = leaveChanges(existing, updated)
@@ -194,15 +201,34 @@ class OfficeRepositoryImpl @Inject constructor(
         return Result.success(Unit)
     }
 
+    // ---- yearly leave allowance (own only) ----------------------------------------------------------------------------
+
+    override suspend fun saveAllowance(year: Int, edit: LeaveAllowanceEdit): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        OfficeValidation.validateAllowance(edit)?.let { return Result.failure(OfficeException.InvalidAllowance(it)) }
+        val fresh = allowanceEntity(space.uid, space.coupleId, year, edit, clock.millis(), pending = true)
+        val existing = allowanceDao.get(fresh.id)
+        if (existing == null) {
+            allowanceDao.upsert(fresh)
+            tracker.track(remote.createAllowance(space, fresh))
+            return Result.success(Unit)
+        }
+        val changes = allowanceChanges(existing, fresh)
+        if (changes.isEmpty()) return Result.success(Unit)
+        allowanceDao.upsert(fresh)
+        tracker.track(remote.updateAllowance(space, fresh.id, changes))
+        return Result.success(Unit)
+    }
+
     /** Validation plus the overlap check against this person's other leave ([ignoreId] is the one being edited). */
     private suspend fun checkLeave(uid: String, ignoreId: String?, edit: LeaveEdit): OfficeException? {
-        OfficeValidation.validateLeave(edit.startDate, edit.endDate, edit.note, edit.typeName)?.let {
+        OfficeValidation.validateLeave(edit.startDate, edit.endDate, edit.note, edit.typeName, edit.part)?.let {
             return OfficeException.InvalidLeave(it)
         }
         val others = leaveDao.observeAll().first()
             .filter { it.uid == uid && it.id != ignoreId }
             .mapNotNull { it.toDomain() }
-        return if (others.any { OfficeLogic.overlaps(edit.startDate, edit.endDate, it) }) {
+        return if (others.any { OfficeLogic.overlaps(edit.startDate, edit.endDate, it, edit.part) }) {
             OfficeException.LeaveOverlaps()
         } else {
             null

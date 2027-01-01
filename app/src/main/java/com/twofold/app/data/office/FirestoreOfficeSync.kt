@@ -6,6 +6,7 @@ import com.twofold.app.core.sync.SyncModule
 import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.core.sync.mirrorCollection
 import com.twofold.app.data.local.HolidayDao
+import com.twofold.app.data.local.LeaveAllowanceDao
 import com.twofold.app.data.local.LeaveDao
 import com.twofold.app.data.local.OfficeExceptionDao
 import com.twofold.app.data.local.OfficePatternDao
@@ -84,6 +85,26 @@ class FirestoreLeaveSync @Inject constructor(
         db = db,
         status = status,
         parse = { doc, pending -> doc.toLeaveEntity(space.coupleId, pending) },
+        upsertAll = dao::upsertAll,
+        deleteAll = dao::deleteAll,
+        confirmedIds = { dao.confirmedIds(space.coupleId) },
+    )
+}
+
+/** Keeps the local `leave_allowances` table in step with Firestore (both partners' allowances are readable). */
+@Singleton
+class FirestoreLeaveAllowanceSync @Inject constructor(
+    private val paths: FirestorePaths,
+    private val db: TwoFoldDatabase,
+    private val dao: LeaveAllowanceDao,
+    private val status: SyncReporter,
+) : SyncModule {
+
+    override suspend fun run(space: ActiveSpace) = mirrorCollection(
+        query = paths.leaveAllowances(space.coupleId),
+        db = db,
+        status = status,
+        parse = { doc, pending -> doc.toLeaveAllowanceEntity(space.coupleId, pending) },
         upsertAll = dao::upsertAll,
         deleteAll = dao::deleteAll,
         confirmedIds = { dao.confirmedIds(space.coupleId) },

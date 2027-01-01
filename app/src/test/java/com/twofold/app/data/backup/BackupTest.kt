@@ -50,6 +50,7 @@ class BackupTest {
         "office_patterns" to OfficePatternEntity::class.java,
         "office_exceptions" to OfficeExceptionEntity::class.java,
         "leaves" to LeaveEntity::class.java,
+        "leave_allowances" to com.twofold.app.data.local.LeaveAllowanceEntity::class.java,
         "periods" to com.twofold.app.data.local.PeriodEntity::class.java,
         "cycle_settings" to com.twofold.app.data.local.CycleSettingsEntity::class.java,
         "weights" to com.twofold.app.data.local.WeightEntity::class.java,
@@ -116,8 +117,8 @@ class BackupTest {
 
     @Test
     fun theEntityListCoversEveryTableOfTheDatabase() {
-        // 24 synced tables, no more and no fewer, with unique names. Update this when a module is added.
-        assertEquals(24, BackupTables.all.size)
+        // 25 synced tables, no more and no fewer, with unique names. Update this when a module is added.
+        assertEquals(25, BackupTables.all.size)
         assertEquals(BackupTables.all.size, BackupTables.all.map { it.name }.toSet().size)
     }
 
@@ -277,13 +278,24 @@ class BackupTest {
         val theirPattern = row(OfficePatternEntity::class.java, mapOf("uid" to partner))
         val leave = row(LeaveEntity::class.java, mapOf("id" to "l1", "uid" to partner))
         val exception = row(OfficeExceptionEntity::class.java, mapOf("id" to "e1", "uid" to me))
+        // You work at different offices, so a holiday and a leave allowance belong to one person as well.
+        val myHoliday = row(HolidayEntity::class.java, mapOf("id" to "h1", "createdBy" to me))
+        val theirHoliday = row(HolidayEntity::class.java, mapOf("id" to "h2", "createdBy" to partner))
+        val myAllowance = row(com.twofold.app.data.local.LeaveAllowanceEntity::class.java, mapOf("id" to "${me}_2027", "uid" to me))
+        val theirAllowance = row(com.twofold.app.data.local.LeaveAllowanceEntity::class.java, mapOf("id" to "${partner}_2027", "uid" to partner))
         val plan = plan(
             mapOf(
                 "office_patterns" to listOf(pattern, theirPattern),
                 "leaves" to listOf(leave),
                 "office_exceptions" to listOf(exception),
+                "holidays" to listOf(myHoliday, theirHoliday),
+                "leave_allowances" to listOf(myAllowance, theirAllowance),
             ),
         )
+        assertEquals(listOf("h1"), plan.of("holidays").toAdd.map { (it as HolidayEntity).id })
+        assertEquals(1, plan.of("holidays").skippedFor(SkipReason.OTHER_PARTNERS_SCHEDULE))
+        assertEquals(listOf("${me}_2027"), plan.of("leave_allowances").toAdd.map { (it as com.twofold.app.data.local.LeaveAllowanceEntity).id })
+        assertEquals(1, plan.of("leave_allowances").skippedFor(SkipReason.OTHER_PARTNERS_SCHEDULE))
         assertEquals(1, plan.of("office_patterns").toAdd.size)
         assertEquals(1, plan.of("office_patterns").skippedFor(SkipReason.OTHER_PARTNERS_SCHEDULE))
         assertEquals(0, plan.of("leaves").toAdd.size)
@@ -366,7 +378,7 @@ class BackupTest {
             )
         }
         val plan = plan(tables)
-        assertEquals(24, plan.toAddTotal)
+        assertEquals(25, plan.toAddTotal)
         assertEquals(0, plan.skippedTotal)
         // Spot-check types that carry other record kinds.
         assertTrue(plan.of("reminders").toAdd.single() is ReminderEntity)

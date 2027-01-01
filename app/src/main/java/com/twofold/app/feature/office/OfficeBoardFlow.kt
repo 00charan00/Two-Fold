@@ -5,6 +5,7 @@ import com.twofold.app.data.session.MemberDirectory
 import com.twofold.app.domain.model.DayException
 import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.Leave
+import com.twofold.app.domain.model.LeaveAllowance
 import com.twofold.app.domain.model.OfficeBoard
 import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.repository.OfficeRepository
@@ -16,6 +17,7 @@ private data class OfficeData(
     val exceptions: List<DayException>,
     val holidays: List<Holiday>,
     val leaves: List<Leave>,
+    val allowances: List<LeaveAllowance>,
 )
 
 /**
@@ -32,7 +34,8 @@ internal fun officeBoardFlow(
         repository.observeExceptions(),
         repository.observeHolidays(),
         repository.observeLeaves(),
-    ) { patterns, exceptions, holidays, leaves -> OfficeData(patterns, exceptions, holidays, leaves) }
+        repository.observeAllowances(),
+    ) { patterns, exceptions, holidays, leaves, allowances -> OfficeData(patterns, exceptions, holidays, leaves, allowances) }
     return combine(data, directory.names, holder.space) { d, names, space ->
         val me = space?.uid
         val partner = names.keys.firstOrNull { it != me }
@@ -45,6 +48,7 @@ internal fun officeBoardFlow(
             exceptions = d.exceptions,
             holidays = d.holidays,
             leaves = d.leaves,
+            allowances = d.allowances,
         )
     }
 }

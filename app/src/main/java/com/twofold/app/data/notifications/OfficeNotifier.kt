@@ -174,6 +174,8 @@ class OfficeNotifier @Inject constructor(
         LeaveKind.SICK -> R.string.office_leave_sick
         LeaveKind.CASUAL -> R.string.office_leave_casual
         LeaveKind.OTHER -> R.string.office_leave_other
+        LeaveKind.BEREAVEMENT -> R.string.office_leave_bereavement
+        LeaveKind.EARNED -> R.string.office_leave_earned
     }
 
     /** The person's own name for an "other" leave that has one, otherwise the kind's name. */

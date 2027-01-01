@@ -63,7 +63,7 @@ object OfficeChangeDetector {
         for (leave in board.leavesOf(partner)) {
             if (leave.endDate.isBefore(today)) continue
             val key = "leave|${leave.id}"
-            val value = "${leave.startDate}|${leave.endDate}|${leave.kind}|${leave.typeName}"
+            val value = "${leave.startDate}|${leave.endDate}|${leave.kind}|${leave.typeName}|${leave.part}"
             result[key] = ChangeEntry(
                 key, value, leave.endDate,
                 ScheduleChange(

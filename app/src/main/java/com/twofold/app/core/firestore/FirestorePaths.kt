@@ -59,6 +59,10 @@ class FirestorePaths(private val db: FirebaseFirestore) {
     fun leaves(coupleId: String): CollectionReference = couple(coupleId).collection(LEAVES)
     fun leave(coupleId: String, id: String): DocumentReference = leaves(coupleId).document(id)
 
+    /** A person's leave allowance for a year; the document id is `<uid>_<year>`. */
+    fun leaveAllowances(coupleId: String): CollectionReference = couple(coupleId).collection(LEAVE_ALLOWANCES)
+    fun leaveAllowance(coupleId: String, id: String): DocumentReference = leaveAllowances(coupleId).document(id)
+
     fun places(coupleId: String): CollectionReference = couple(coupleId).collection(PLACES)
     fun place(coupleId: String, id: String): DocumentReference = places(coupleId).document(id)
 
@@ -120,6 +124,7 @@ class FirestorePaths(private val db: FirebaseFirestore) {
         const val OFFICE_EXCEPTIONS = "officeExceptions"
         const val HOLIDAYS = "holidays"
         const val LEAVES = "leaves"
+        const val LEAVE_ALLOWANCES = "leaveAllowances"
         const val PLACES = "places"
         const val WATCH_ITEMS = "watchItems"
         const val SUBSCRIPTIONS = "subscriptions"

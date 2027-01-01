@@ -4,13 +4,17 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior
 import com.google.firebase.firestore.FieldValue
 import com.twofold.app.data.local.HolidayEntity
+import com.twofold.app.data.local.LeaveAllowanceEntity
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionEntity
 import com.twofold.app.data.local.OfficePatternEntity
 import com.twofold.app.domain.model.DayException
 import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.Leave
+import com.twofold.app.domain.model.LeaveAllowance
+import com.twofold.app.domain.model.LeaveAllowanceEdit
 import com.twofold.app.domain.model.LeaveKind
+import com.twofold.app.domain.model.LeavePart
 import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
 import java.time.DayOfWeek
@@ -50,9 +54,29 @@ internal object LeaveFields {
     const val END_DATE = "endDate"
     const val KIND = "kind"
     const val TYPE_NAME = "typeName"
+    const val PART = "part"
     const val NOTE = "note"
     const val CREATED_AT = "createdAt"
     const val UPDATED_AT = "updatedAt"
+}
+
+/** Firestore field names for `leaveAllowances/{uid}_{year}`. Keep in sync with `firestore.rules`. */
+internal object AllowanceFields {
+    const val UID = "uid"
+    const val YEAR = "year"
+    const val ON_ANNUAL = "onAnnual"
+    const val ON_CASUAL = "onCasual"
+    const val ON_SICK = "onSick"
+    const val ON_BEREAVEMENT = "onBereavement"
+    const val ON_EARNED = "onEarned"
+    const val ANNUAL = "annual"
+    const val CASUAL = "casual"
+    const val SICK = "sick"
+    const val BEREAVEMENT = "bereavement"
+    const val UPDATED_AT = "updatedAt"
+
+    /** `earned01` (January) to `earned12` (December). */
+    val EARNED_MONTHS = (1..12).map { "earned" + it.toString().padStart(2, '0') }
 }
 
 internal fun WorkMode.key(): String = name.lowercase()
@@ -62,6 +86,9 @@ internal fun workModeOf(key: String): WorkMode? = WorkMode.entries.firstOrNull {
 internal fun LeaveKind.key(): String = name.lowercase()
 
 internal fun leaveKindOf(key: String): LeaveKind? = LeaveKind.entries.firstOrNull { it.key() == key }
+
+/** The stored value of a leave's part (`full`, `first` or `second`), tolerant of missing or unknown values. */
+internal fun leavePartOf(key: String?): LeavePart = key?.let { LeavePart.fromKey(it) } ?: LeavePart.FULL
 
 /** The id of the one exception a person can have on a day. Matches the `exceptionId == uid_date` rule. */
 internal fun exceptionId(uid: String, date: LocalDate): String = "${uid}_$date"
@@ -125,6 +152,7 @@ internal fun LeaveEntity.toDomain(): Leave? = Leave(
     updatedAt = Instant.ofEpochMilli(updatedAtMs),
     pendingSync = pendingSync,
     typeName = typeName,
+    part = leavePartOf(part),
 )
 
 // ---- field diffs (only these are sent on update, so edits to different fields merge) ------------------------------
@@ -149,6 +177,7 @@ internal fun leaveChanges(old: LeaveEntity, new: LeaveEntity): Map<String, Any?>
     if (old.endDate != new.endDate) put(LeaveFields.END_DATE, new.endDate)
     if (old.kind != new.kind) put(LeaveFields.KIND, new.kind)
     if (old.typeName != new.typeName) put(LeaveFields.TYPE_NAME, new.typeName)
+    if (old.part != new.part) put(LeaveFields.PART, new.part)
     if (old.note != new.note) put(LeaveFields.NOTE, new.note)
 }
 
@@ -185,6 +214,7 @@ internal fun LeaveEntity.toFirestoreCreate(): Map<String, Any?> = mapOf(
     LeaveFields.END_DATE to endDate,
     LeaveFields.KIND to kind,
     LeaveFields.TYPE_NAME to typeName,
+    LeaveFields.PART to part,
     LeaveFields.NOTE to note,
     LeaveFields.CREATED_AT to FieldValue.serverTimestamp(),
     LeaveFields.UPDATED_AT to FieldValue.serverTimestamp(),
@@ -243,9 +273,106 @@ internal fun DocumentSnapshot.toLeaveEntity(coupleId: String, pending: Boolean):
         id = id, coupleId = coupleId, uid = uid, startDate = start, endDate = end, kind = kind,
         // Leave saved before custom names existed has no typeName.
         typeName = getString(LeaveFields.TYPE_NAME).orEmpty(),
+        // Leave saved before half days existed has no part: it is a full-day leave.
+        part = leavePartOf(getString(LeaveFields.PART)).key,
         note = getString(LeaveFields.NOTE).orEmpty(),
         createdAtMs = millis(LeaveFields.CREATED_AT) ?: now,
         updatedAtMs = millis(LeaveFields.UPDATED_AT) ?: now,
+        pendingSync = pending,
+    )
+}
+
+// ---- leave allowance (one document per person per year) -----------------------------------------------------------
+
+/** The twelve Earned months as stored in Room: comma-separated amounts, January first. */
+internal fun earnedText(months: List<Int>): String = months.joinToString(",")
+
+/** Reads [earnedText]; anything unreadable or the wrong length becomes twelve zeros rather than a crash. */
+internal fun earnedMonthsOf(text: String): List<Int> {
+    val parts = text.split(',').map { it.trim().toIntOrNull() }
+    return if (parts.size == 12 && parts.none { it == null }) parts.map { it!! } else List(12) { 0 }
+}
+
+internal fun LeaveAllowanceEntity.toDomain(): LeaveAllowance {
+    val enabled = buildSet {
+        if (onAnnual) add(LeaveKind.ANNUAL)
+        if (onCasual) add(LeaveKind.CASUAL)
+        if (onSick) add(LeaveKind.SICK)
+        if (onBereavement) add(LeaveKind.BEREAVEMENT)
+        if (onEarned) add(LeaveKind.EARNED)
+    }
+    return LeaveAllowance(
+        uid = uid,
+        year = year,
+        enabled = enabled,
+        allowed = mapOf(
+            LeaveKind.ANNUAL to annual, LeaveKind.CASUAL to casual, LeaveKind.SICK to sick, LeaveKind.BEREAVEMENT to bereavement,
+        ),
+        earnedByMonth = earnedMonthsOf(earned),
+        updatedAt = Instant.ofEpochMilli(updatedAtMs),
+        pendingSync = pendingSync,
+    )
+}
+
+internal fun allowanceEntity(
+    uid: String,
+    coupleId: String,
+    year: Int,
+    edit: LeaveAllowanceEdit,
+    nowMs: Long,
+    pending: Boolean,
+) = LeaveAllowanceEntity(
+    id = LeaveAllowance.id(uid, year), coupleId = coupleId, uid = uid, year = year,
+    onAnnual = LeaveKind.ANNUAL in edit.enabled, onCasual = LeaveKind.CASUAL in edit.enabled, onSick = LeaveKind.SICK in edit.enabled,
+    onBereavement = LeaveKind.BEREAVEMENT in edit.enabled, onEarned = LeaveKind.EARNED in edit.enabled,
+    annual = edit.allowed[LeaveKind.ANNUAL] ?: 0, casual = edit.allowed[LeaveKind.CASUAL] ?: 0,
+    sick = edit.allowed[LeaveKind.SICK] ?: 0, bereavement = edit.allowed[LeaveKind.BEREAVEMENT] ?: 0,
+    earned = earnedText(edit.earnedByMonth), updatedAtMs = nowMs, pendingSync = pending,
+)
+
+internal fun allowanceChanges(old: LeaveAllowanceEntity, new: LeaveAllowanceEntity): Map<String, Any?> = buildMap {
+    if (old.onAnnual != new.onAnnual) put(AllowanceFields.ON_ANNUAL, new.onAnnual)
+    if (old.onCasual != new.onCasual) put(AllowanceFields.ON_CASUAL, new.onCasual)
+    if (old.onSick != new.onSick) put(AllowanceFields.ON_SICK, new.onSick)
+    if (old.onBereavement != new.onBereavement) put(AllowanceFields.ON_BEREAVEMENT, new.onBereavement)
+    if (old.onEarned != new.onEarned) put(AllowanceFields.ON_EARNED, new.onEarned)
+    if (old.annual != new.annual) put(AllowanceFields.ANNUAL, new.annual)
+    if (old.casual != new.casual) put(AllowanceFields.CASUAL, new.casual)
+    if (old.sick != new.sick) put(AllowanceFields.SICK, new.sick)
+    if (old.bereavement != new.bereavement) put(AllowanceFields.BEREAVEMENT, new.bereavement)
+    val before = earnedMonthsOf(old.earned)
+    earnedMonthsOf(new.earned).forEachIndexed { i, value -> if (before[i] != value) put(AllowanceFields.EARNED_MONTHS[i], value) }
+}
+
+internal fun LeaveAllowanceEntity.toFirestoreCreate(): Map<String, Any?> = buildMap {
+    put(AllowanceFields.UID, uid)
+    put(AllowanceFields.YEAR, year)
+    put(AllowanceFields.ON_ANNUAL, onAnnual)
+    put(AllowanceFields.ON_CASUAL, onCasual)
+    put(AllowanceFields.ON_SICK, onSick)
+    put(AllowanceFields.ON_BEREAVEMENT, onBereavement)
+    put(AllowanceFields.ON_EARNED, onEarned)
+    put(AllowanceFields.ANNUAL, annual)
+    put(AllowanceFields.CASUAL, casual)
+    put(AllowanceFields.SICK, sick)
+    put(AllowanceFields.BEREAVEMENT, bereavement)
+    earnedMonthsOf(earned).forEachIndexed { i, value -> put(AllowanceFields.EARNED_MONTHS[i], value) }
+    put(AllowanceFields.UPDATED_AT, FieldValue.serverTimestamp())
+}
+
+internal fun DocumentSnapshot.toLeaveAllowanceEntity(coupleId: String, pending: Boolean): LeaveAllowanceEntity? {
+    val uid = getString(AllowanceFields.UID)?.takeIf { it.isNotBlank() } ?: return null
+    val year = getLong(AllowanceFields.YEAR)?.toInt() ?: return null
+    fun flag(field: String) = getBoolean(field) ?: false
+    fun units(field: String) = getLong(field)?.toInt() ?: 0
+    return LeaveAllowanceEntity(
+        id = id, coupleId = coupleId, uid = uid, year = year,
+        onAnnual = flag(AllowanceFields.ON_ANNUAL), onCasual = flag(AllowanceFields.ON_CASUAL), onSick = flag(AllowanceFields.ON_SICK),
+        onBereavement = flag(AllowanceFields.ON_BEREAVEMENT), onEarned = flag(AllowanceFields.ON_EARNED),
+        annual = units(AllowanceFields.ANNUAL), casual = units(AllowanceFields.CASUAL), sick = units(AllowanceFields.SICK),
+        bereavement = units(AllowanceFields.BEREAVEMENT),
+        earned = earnedText(AllowanceFields.EARNED_MONTHS.map { units(it) }),
+        updatedAtMs = millis(AllowanceFields.UPDATED_AT) ?: System.currentTimeMillis(),
         pendingSync = pending,
     )
 }

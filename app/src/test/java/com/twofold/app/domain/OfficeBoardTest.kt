@@ -88,7 +88,7 @@ class OfficeBoardTest {
             holidays = listOf(holiday(mon, by = "alice"), holiday(tue, by = "bob")),
             leaves = listOf(leave("alice", mon, mon.plusDays(2))),
         )
-        assertEquals(2, b.leaveUsed("alice", 2027)[LeaveKind.ANNUAL])
+        assertEquals(200, b.leaveUsed("alice", 2027)[LeaveKind.ANNUAL])
     }
 
     @Test
@@ -123,8 +123,8 @@ class OfficeBoardTest {
     fun leaveUsedCountsOnlyWorkingDaysOfThatPerson() {
         // Mon 1 - Sun 7 March: five weekdays of leave; Alice's Sat/Sun are off so they do not count.
         val b = board(leaves = listOf(leave("alice", mon, mon.plusDays(6)), leave("bob", mon, mon)))
-        assertEquals(5, b.leaveUsed("alice", 2027)[LeaveKind.ANNUAL])
-        assertEquals(1, b.leaveUsed("bob", 2027)[LeaveKind.ANNUAL])
+        assertEquals(500, b.leaveUsed("alice", 2027)[LeaveKind.ANNUAL])
+        assertEquals(100, b.leaveUsed("bob", 2027)[LeaveKind.ANNUAL])
         assertEquals(0, b.leaveUsed(null, 2027)[LeaveKind.ANNUAL])
     }
 

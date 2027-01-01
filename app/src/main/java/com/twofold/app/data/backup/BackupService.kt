@@ -68,6 +68,7 @@ private fun FirestorePaths.target(coupleId: String, entity: Any): Pair<DocumentR
     is OfficePatternEntity -> officePattern(coupleId, entity.uid) to entity.toFirestoreCreate()
     is OfficeExceptionEntity -> officeException(coupleId, entity.id) to entity.toFirestoreCreate()
     is LeaveEntity -> leave(coupleId, entity.id) to entity.toFirestoreCreate()
+    is com.twofold.app.data.local.LeaveAllowanceEntity -> leaveAllowance(coupleId, entity.id) to entity.toFirestoreCreate()
     is com.twofold.app.data.local.PeriodEntity -> periods(coupleId).document(entity.id) to entity.toFirestoreCreate()
     is com.twofold.app.data.local.CycleSettingsEntity -> cycleSettings(coupleId).document(entity.ownerUid) to entity.toFirestoreCreate()
     is com.twofold.app.data.local.WeightEntity -> weights(coupleId).document(entity.id) to entity.toFirestoreCreate()

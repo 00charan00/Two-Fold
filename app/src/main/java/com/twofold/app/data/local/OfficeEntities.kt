@@ -69,4 +69,31 @@ data class LeaveEntity(
     val pendingSync: Boolean,
     /** The custom name of an "other" leave. Added in database version 11; older leave has none. */
     @ColumnInfo(defaultValue = "''") val typeName: String = "",
+    /** `full`, `first` or `second` (a half day). Added in database version 22; older leave is a full-day leave. */
+    @ColumnInfo(defaultValue = "'full'") val part: String = "full",
+)
+
+/**
+ * Local copy of `couples/{coupleId}/leaveAllowances/{uid}_{year}`: one person's leave entitlement for one calendar year.
+ * Amounts are whole hundredths of a day (100 = one day, 50 = a half day). [earned] holds the twelve months of Earned leave
+ * credited, January first, as comma-separated amounts. The switches say which leave kinds the person's office has.
+ */
+@Entity(tableName = "leave_allowances", indices = [Index("coupleId"), Index("uid")])
+data class LeaveAllowanceEntity(
+    @PrimaryKey val id: String,
+    val coupleId: String,
+    val uid: String,
+    val year: Int,
+    val onAnnual: Boolean,
+    val onCasual: Boolean,
+    val onSick: Boolean,
+    val onBereavement: Boolean,
+    val onEarned: Boolean,
+    val annual: Int,
+    val casual: Int,
+    val sick: Int,
+    val bereavement: Int,
+    val earned: String,
+    val updatedAtMs: Long,
+    val pendingSync: Boolean,
 )

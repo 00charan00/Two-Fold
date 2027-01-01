@@ -4,6 +4,7 @@ import com.twofold.app.core.firestore.FirestorePaths
 import com.twofold.app.core.sync.ActiveSpace
 import com.twofold.app.core.sync.RemoteWrite
 import com.twofold.app.data.local.HolidayEntity
+import com.twofold.app.data.local.LeaveAllowanceEntity
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionEntity
 import com.twofold.app.data.local.OfficePatternEntity
@@ -29,6 +30,11 @@ interface OfficeRemote {
     fun createLeave(space: ActiveSpace, entity: LeaveEntity): RemoteWrite
     fun updateLeave(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite
     fun deleteLeave(space: ActiveSpace, id: String): RemoteWrite
+
+    fun createAllowance(space: ActiveSpace, entity: LeaveAllowanceEntity): RemoteWrite
+
+    /** [changes] holds only the fields that changed (see [allowanceChanges]). */
+    fun updateAllowance(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite
 }
 
 /**
@@ -93,6 +99,16 @@ class FirestoreOfficeRemote @Inject constructor(
 
     override fun deleteLeave(space: ActiveSpace, id: String): RemoteWrite {
         val task = paths.leave(space.coupleId, id).delete()
+        return RemoteWrite { task.await() }
+    }
+
+    override fun createAllowance(space: ActiveSpace, entity: LeaveAllowanceEntity): RemoteWrite {
+        val task = paths.leaveAllowance(space.coupleId, entity.id).set(entity.toFirestoreCreate())
+        return RemoteWrite { task.await() }
+    }
+
+    override fun updateAllowance(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite {
+        val task = paths.leaveAllowance(space.coupleId, id).update(changes.withServerUpdateTime())
         return RemoteWrite { task.await() }
     }
 }

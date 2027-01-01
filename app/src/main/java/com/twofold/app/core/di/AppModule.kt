@@ -98,6 +98,14 @@ object AppModule {
     fun provideLeaveDao(db: TwoFoldDatabase): LeaveDao = db.leaveDao()
 
     @Provides
+    fun provideLeaveAllowanceDao(db: TwoFoldDatabase): com.twofold.app.data.local.LeaveAllowanceDao = db.leaveAllowanceDao()
+
+    @Provides
+    @IntoSet
+    fun provideLeaveAllowancePendingSource(dao: com.twofold.app.data.local.LeaveAllowanceDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
     fun providePlaceDao(db: TwoFoldDatabase): PlaceDao = db.placeDao()
 
     @Provides

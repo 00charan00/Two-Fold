@@ -10,6 +10,7 @@ import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.HolidayValidationError
 import com.twofold.app.domain.model.Leave
 import com.twofold.app.domain.model.LeaveKind
+import com.twofold.app.domain.model.LeavePart
 import com.twofold.app.domain.model.LeaveValidationError
 import com.twofold.app.domain.model.OfficeLogic
 import com.twofold.app.domain.model.OfficeValidation
@@ -178,10 +179,10 @@ class OfficeModelTest {
     @Test
     fun leaveDoesNotUseUpWeekendsOrHolidays() {
         // Mon 1 Mar .. Mon 8 Mar: 6 weekdays (Mon-Fri + Mon), minus one holiday on Wednesday = 5.
-        val used = OfficeLogic.leaveDaysUsed(
+        val used = OfficeLogic.leaveUsed(
             2027, pattern, listOf(holiday(mon.plusDays(2))), listOf(leave(mon, mon.plusDays(7))),
         )
-        assertEquals(5, used[LeaveKind.ANNUAL])
+        assertEquals(500, used[LeaveKind.ANNUAL]) // amounts are hundredths of a day
         assertEquals(0, used[LeaveKind.SICK])
     }
 
@@ -191,15 +192,15 @@ class OfficeModelTest {
             leave(LocalDate.of(2026, 12, 30), LocalDate.of(2027, 1, 1), LeaveKind.ANNUAL), // Wed 30, Thu 31, Fri 1 Jan
             leave(mon, mon, LeaveKind.SICK),
         )
-        val used = OfficeLogic.leaveDaysUsed(2027, pattern, emptyList(), l)
-        assertEquals(1, used[LeaveKind.ANNUAL]) // only 1 Jan 2027 is in 2027
-        assertEquals(1, used[LeaveKind.SICK])
+        val used = OfficeLogic.leaveUsed(2027, pattern, emptyList(), l)
+        assertEquals(100, used[LeaveKind.ANNUAL]) // only 1 Jan 2027 is in 2027
+        assertEquals(100, used[LeaveKind.SICK])
     }
 
     @Test
     fun withoutAPatternEveryLeaveDayCounts() {
-        val used = OfficeLogic.leaveDaysUsed(2027, null, emptyList(), listOf(leave(sat, sat.plusDays(1))))
-        assertEquals(2, used[LeaveKind.ANNUAL])
+        val used = OfficeLogic.leaveUsed(2027, null, emptyList(), listOf(leave(sat, sat.plusDays(1))))
+        assertEquals(200, used[LeaveKind.ANNUAL])
     }
 
     @Test
@@ -258,14 +259,101 @@ class OfficeModelTest {
     @Test
     fun leaveKindKeys_matchTheSecurityRules() {
         // Mirrors `d.kind in [...]` in firestore.rules (the key is the lower-case name). Update the rules too if this fails.
-        assertEquals(setOf("annual", "sick", "casual", "other"), LeaveKind.entries.map { it.name.lowercase() }.toSet())
+        assertEquals(
+            setOf("annual", "sick", "casual", "other", "bereavement", "earned"),
+            LeaveKind.entries.map { it.name.lowercase() }.toSet(),
+        )
     }
 
     @Test
     fun casualLeave_usesWorkingDaysLikeAnyOtherKind() {
-        val used = OfficeLogic.leaveDaysUsed(2027, pattern, emptyList(), listOf(leave(mon, mon.plusDays(6), LeaveKind.CASUAL)))
-        assertEquals(5, used[LeaveKind.CASUAL]) // Mon-Fri; the weekend does not count
+        val used = OfficeLogic.leaveUsed(2027, pattern, emptyList(), listOf(leave(mon, mon.plusDays(6), LeaveKind.CASUAL)))
+        assertEquals(500, used[LeaveKind.CASUAL]) // Mon-Fri; the weekend does not count
         assertEquals(0, used[LeaveKind.ANNUAL])
+    }
+
+    @Test
+    fun bereavementAndEarnedLeave_areCountedLikeAnyOtherKind() {
+        val used = OfficeLogic.leaveUsed(
+            2027, pattern, emptyList(),
+            listOf(leave(mon, mon.plusDays(1), LeaveKind.BEREAVEMENT), leave(mon.plusDays(7), mon.plusDays(7), LeaveKind.EARNED)),
+        )
+        assertEquals(200, used[LeaveKind.BEREAVEMENT])
+        assertEquals(100, used[LeaveKind.EARNED])
+    }
+
+    // ---- half days --------------------------------------------------------------------------------------------
+
+    private fun halfDay(date: LocalDate, part: LeavePart = LeavePart.FIRST_HALF, kind: LeaveKind = LeaveKind.ANNUAL) =
+        Leave("half-$date-${part.key}", "me", date, date, kind, "", Instant.EPOCH, Instant.EPOCH, false, part = part)
+
+    @Test
+    fun aHalfDayCountsAsHalfADayOfLeave() {
+        val used = OfficeLogic.leaveUsed(2027, pattern, emptyList(), listOf(halfDay(mon), halfDay(mon.plusDays(1), LeavePart.SECOND_HALF, LeaveKind.CASUAL)))
+        assertEquals(50, used[LeaveKind.ANNUAL])
+        assertEquals(50, used[LeaveKind.CASUAL])
+    }
+
+    @Test
+    fun aHalfDayOnADayOffOrAHolidayUsesNothing() {
+        assertEquals(0, OfficeLogic.leaveUsed(2027, pattern, emptyList(), listOf(halfDay(sat)))[LeaveKind.ANNUAL]) // Saturday is off
+        assertEquals(0, OfficeLogic.leaveUsed(2027, pattern, listOf(holiday(mon)), listOf(halfDay(mon)))[LeaveKind.ANNUAL])
+    }
+
+    @Test
+    fun twoHalvesOfTheSameDayMakeAWholeDay() {
+        val used = OfficeLogic.leaveUsed(2027, pattern, emptyList(), listOf(halfDay(mon, LeavePart.FIRST_HALF), halfDay(mon, LeavePart.SECOND_HALF)))
+        assertEquals(100, used[LeaveKind.ANNUAL])
+    }
+
+    @Test
+    fun aHalfDayKeepsTheWorkingDayAWorkingDay_soItIsNotFreeTime() {
+        val s = status(mon, l = listOf(halfDay(mon, LeavePart.SECOND_HALF, LeaveKind.SICK)))
+        assertEquals(DayKind.OFFICE, s.kind) // the day is still an office day
+        assertFalse(s.isFree)
+        assertEquals(LeavePart.SECOND_HALF, s.halfLeave)
+        assertEquals(LeaveKind.SICK, s.leaveKind)
+    }
+
+    @Test
+    fun aHalfDayOnAHomeDayAlsoCarriesTheMark_butNotOnAnOffDayOrHoliday() {
+        val homeOnMonday = status(mon, e = listOf(exception(mon, WorkMode.HOME)), l = listOf(halfDay(mon)))
+        assertEquals(DayKind.HOME, homeOnMonday.kind)
+        assertEquals(LeavePart.FIRST_HALF, homeOnMonday.halfLeave)
+        assertNull(status(sat, l = listOf(halfDay(sat))).halfLeave)
+        assertNull(status(mon, h = listOf(holiday(mon)), l = listOf(halfDay(mon))).halfLeave)
+    }
+
+    @Test
+    fun aFullDayLeaveBeatsAHalfDayOnTheSameDay() {
+        val s = status(mon, l = listOf(halfDay(mon), leave(mon, mon)))
+        assertEquals(DayKind.LEAVE, s.kind)
+        assertNull(s.halfLeave)
+    }
+
+    @Test
+    fun differentHalvesOfOneDayDoNotOverlap_butTheSameHalfOrAWholeDayDoes() {
+        val first = halfDay(mon, LeavePart.FIRST_HALF)
+        assertFalse(OfficeLogic.overlaps(mon, mon, first, LeavePart.SECOND_HALF))
+        assertTrue(OfficeLogic.overlaps(mon, mon, first, LeavePart.FIRST_HALF))
+        assertTrue(OfficeLogic.overlaps(mon, mon, first, LeavePart.FULL))
+        assertTrue(OfficeLogic.overlaps(mon, mon.plusDays(2), first, LeavePart.FULL))
+        assertTrue(OfficeLogic.overlaps(mon, mon, leave(mon, mon), LeavePart.FIRST_HALF))
+    }
+
+    @Test
+    fun aHalfDayMustBeASingleDay() {
+        assertEquals(LeaveValidationError.HalfDayNeedsOneDay, OfficeValidation.validateLeave(mon, mon.plusDays(1), "", "", LeavePart.FIRST_HALF))
+        assertNull(OfficeValidation.validateLeave(mon, mon, "", "", LeavePart.SECOND_HALF))
+        assertNull(OfficeValidation.validateLeave(mon, mon.plusDays(3), "", "", LeavePart.FULL))
+    }
+
+    @Test
+    fun leavePartKeys_matchTheSecurityRules() {
+        assertEquals(setOf("full", "first", "second"), LeavePart.entries.map { it.key }.toSet())
+        assertEquals(LeavePart.SECOND_HALF, LeavePart.fromKey("second"))
+        assertNull(LeavePart.fromKey("third"))
+        assertEquals(listOf(100, 50, 50), LeavePart.entries.map { it.units })
     }
 
     @Test

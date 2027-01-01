@@ -3,6 +3,8 @@ package com.twofold.app.domain.repository
 import com.twofold.app.domain.model.DayException
 import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.Leave
+import com.twofold.app.domain.model.LeaveAllowance
+import com.twofold.app.domain.model.LeaveAllowanceEdit
 import com.twofold.app.domain.model.LeaveEdit
 import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
@@ -27,6 +29,9 @@ interface OfficeRepository {
 
     fun observeLeaves(): Flow<List<Leave>>
 
+    /** Everyone's yearly leave allowances (one per person per year). */
+    fun observeAllowances(): Flow<List<LeaveAllowance>>
+
     /** Saves the signed-in person's usual week. A no-op change writes nothing. */
     suspend fun savePattern(modes: Map<DayOfWeek, WorkMode>): Result<Unit>
 
@@ -49,4 +54,10 @@ interface OfficeRepository {
     suspend fun updateLeave(id: String, edit: LeaveEdit): Result<Unit>
 
     suspend fun deleteLeave(id: String): Result<Unit>
+
+    /**
+     * Saves the signed-in person's leave allowance for [year] (their switches, typed days and Earned months). A no-op change
+     * writes nothing. Nothing carries over from a previous year: each year's numbers are typed in.
+     */
+    suspend fun saveAllowance(year: Int, edit: LeaveAllowanceEdit): Result<Unit>
 }

@@ -270,16 +270,39 @@ A block of leave for one person, both end dates inclusive. Only the owner writes
 |---|---|---|
 | `uid` | string | the owner; immutable |
 | `startDate`, `endDate` | string | `YYYY-MM-DD`; the rules require `endDate >= startDate` |
-| `kind` | string | `annual`, `sick` or `other` |
+| `kind` | string | `annual`, `casual`, `sick`, `bereavement`, `earned` or `other` (`other` is the old custom kind: old records keep it, new leave cannot choose it) |
+| `typeName` | string | optional; the person's own name for an `other` leave, up to 30 characters |
+| `part` | string | optional: `full` (the default for older leave), `first` or `second`. A half day (`first` or `second`) must have `startDate == endDate` and counts as 0.5 of a day |
 | `note` | string | up to 200 characters, may be empty |
 | `createdAt` | timestamp | server time; immutable |
 | `updatedAt` | timestamp | server time on every write |
 
 App-side only (not security boundaries): the 366-day limit on one block, and refusing a block that overlaps the same
-person's other leave.
+person's other leave (two different halves of the same day do not overlap).
 
-How a day is worked out (in this order): the person's exception for that day, then a holiday, then leave, then their
-weekly pattern; with none of these the day is "not set".
+### `couples/{coupleId}/leaveAllowances/{uid}_{year}`
+
+One person's leave entitlement for one calendar year. **The id is `<uid>_<year>`** (the rules check it). Both partners
+read it; only the owner writes it; `uid` and `year` never change; the owner (or any member, if it is already gone) may
+delete it. **Nothing carries over between years**: each year's numbers are typed in by the person. Amounts are whole
+**hundredths of a day** (100 = one day, 50 = a half day, 125 = 1.25 days), so halves and decimals never drift.
+
+| Field | Type | Notes |
+|---|---|---|
+| `uid` | string | the owner |
+| `year` | int | 2000 to 2100 |
+| `onAnnual` `onCasual` `onSick` `onBereavement` `onEarned` | bool | which leave types the person's office has (the switches) |
+| `annual` `casual` `sick` `bereavement` | int | days allowed, 0 to 99999 (999.99 days) |
+| `earned01` to `earned12` | int | Earned leave the person credited for each month (January first), 0 to 99999; Earned starts at 0 every January and is the sum of these |
+| `updatedAt` | timestamp | server time on every write |
+
+The balance (allowed minus used) is never stored: it is worked out on each phone from the leave records, so editing or
+deleting leave gives the days back and nothing can drift. Used days count only working days that are not the person's
+own holidays or days off, and a half day counts 0.5. Room tables: `leaves.part` and `leave_allowances` (v22).
+
+How a day is worked out (in this order): the person's exception for that day, then their own holiday, then full-day
+leave, then their weekly pattern; with none of these the day is "not set". A half-day leave is added on top of an
+office or home day (the day stays a working day, so it is not "free").
 
 ## `couples/{coupleId}/places/{placeId}`
 

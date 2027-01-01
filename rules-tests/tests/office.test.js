@@ -53,6 +53,19 @@ const exRef = (db, id) => doc(db, 'couples', COUPLE, 'officeExceptions', id);
 const holRef = (db, id) => doc(db, 'couples', COUPLE, 'holidays', id);
 const leaveRef = (db, id) => doc(db, 'couples', COUPLE, 'leaves', id);
 const col = (db, name) => collection(db, 'couples', COUPLE, name);
+const allowRef = (db, id) => doc(db, 'couples', COUPLE, 'leaveAllowances', id);
+
+/** A valid yearly leave allowance exactly as the app writes it (amounts are hundredths of a day). */
+function allowance(uid, year = 2027, overrides = {}) {
+  const earned = {};
+  for (let m = 1; m <= 12; m++) earned[`earned${String(m).padStart(2, '0')}`] = 0;
+  return {
+    uid, year, onAnnual: true, onCasual: true, onSick: true, onBereavement: false, onEarned: false,
+    annual: 1800, casual: 800, sick: 1200, bereavement: 0, ...earned,
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  };
+}
 
 function pattern(overrides = {}) {
   return {
@@ -323,5 +336,97 @@ describe('leave', () => {
     await assertSucceeds(updateDoc(leaveRef(dbFor(ALICE), 'old'), { note: 'now noted', updatedAt: serverTimestamp() }));
     await assertSucceeds(updateDoc(leaveRef(dbFor(ALICE), 'old'), { typeName: 'Maternity', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(leaveRef(dbFor(BOB), 'old'), { typeName: 'Mine now', updatedAt: serverTimestamp() }));
+  });
+
+  it('accepts bereavement and earned leave', async () => {
+    const db = dbFor(ALICE);
+    await assertSucceeds(setDoc(leaveRef(db, 'b1'), leave(ALICE, { kind: 'bereavement' })));
+    await assertSucceeds(setDoc(leaveRef(db, 'e1'), leave(ALICE, { startDate: '2027-05-05', endDate: '2027-05-06', kind: 'earned' })));
+    await assertFails(setDoc(leaveRef(db, 'x1'), leave(ALICE, { startDate: '2027-06-05', endDate: '2027-06-06', kind: 'maternity' })));
+  });
+
+  it('accepts a half day only when it is a single day', async () => {
+    const db = dbFor(ALICE);
+    const oneDay = { startDate: '2027-04-05', endDate: '2027-04-05' };
+    await assertSucceeds(setDoc(leaveRef(db, 'h1'), leave(ALICE, { ...oneDay, part: 'first' })));
+    await assertSucceeds(setDoc(leaveRef(db, 'h2'), leave(ALICE, { ...oneDay, part: 'second' })));
+    await assertSucceeds(setDoc(leaveRef(db, 'h3'), leave(ALICE, { part: 'full' }))); // a whole block is fine
+    await assertFails(setDoc(leaveRef(db, 'h4'), leave(ALICE, { part: 'first' }))); // five days cannot be a half day
+    await assertFails(setDoc(leaveRef(db, 'h5'), leave(ALICE, { ...oneDay, part: 'third' })));
+    await assertFails(setDoc(leaveRef(db, 'h6'), leave(ALICE, { ...oneDay, part: 1 })));
+  });
+
+  it('lets the owner turn an older single-day leave into a half day, but not the partner', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(leaveRef(ctx.firestore(), 'old1'), {
+        uid: ALICE, startDate: '2027-04-05', endDate: '2027-04-05', kind: 'annual', note: '',
+        createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+      });
+    });
+    await assertFails(updateDoc(leaveRef(dbFor(BOB), 'old1'), { part: 'first', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(leaveRef(dbFor(ALICE), 'old1'), { part: 'first', updatedAt: serverTimestamp() }));
+    // ...and stretching it to several days while it is a half day is refused.
+    await assertFails(updateDoc(leaveRef(dbFor(ALICE), 'old1'), { endDate: '2027-04-08', updatedAt: serverTimestamp() }));
+  });
+});
+
+// -------------------------------------------------------------------------------------- leave allowances
+
+describe('leave allowances', () => {
+  it('lets a person create their own allowance for a year, and the partner read it', async () => {
+    await assertSucceeds(setDoc(allowRef(dbFor(ALICE), 'alice_2027'), allowance(ALICE)));
+    await assertSucceeds(getDoc(allowRef(dbFor(BOB), 'alice_2027')));
+    await assertSucceeds(getDocs(col(dbFor(BOB), 'leaveAllowances')));
+  });
+
+  it('requires the id to be uid_year, for the signer', async () => {
+    await assertFails(setDoc(allowRef(dbFor(ALICE), 'alice_2028'), allowance(ALICE, 2027)));
+    await assertFails(setDoc(allowRef(dbFor(ALICE), 'bob_2027'), allowance(BOB, 2027)));
+    await assertFails(setDoc(allowRef(dbFor(ALICE), 'alice_2027'), allowance(BOB, 2027)));
+    await assertSucceeds(setDoc(allowRef(dbFor(BOB), 'bob_2027'), allowance(BOB, 2027)));
+  });
+
+  it('accepts whole hundredths up to 999.99 days and rejects anything else', async () => {
+    const db = dbFor(ALICE);
+    await assertSucceeds(setDoc(allowRef(db, 'alice_2027'), allowance(ALICE, 2027, { annual: 1250, earned03: 125, sick: 99999 })));
+    for (const bad of [{ annual: -1 }, { annual: 100000 }, { annual: 12.5 }, { annual: '12' }, { earned07: -100 }, { earned12: 100000 }, { casual: null }]) {
+      await assertFails(setDoc(allowRef(db, 'alice_2028'), allowance(ALICE, 2028, bad)));
+    }
+  });
+
+  it('rejects unknown, missing and badly typed fields, and a client time', async () => {
+    const db = dbFor(ALICE);
+    await assertFails(setDoc(allowRef(db, 'alice_2027'), allowance(ALICE, 2027, { extra: 1 })));
+    await assertFails(setDoc(allowRef(db, 'alice_2027'), allowance(ALICE, 2027, { onEarned: 'yes' })));
+    await assertFails(setDoc(allowRef(db, 'alice_2027'), allowance(ALICE, 2027, { year: 1999 })));
+    await assertFails(setDoc(allowRef(db, 'alice_2027'), allowance(ALICE, 2027, { updatedAt: Timestamp.now() })));
+    const { sick, ...missing } = allowance(ALICE, 2027);
+    await assertFails(setDoc(allowRef(db, 'alice_2027'), missing));
+  });
+
+  it('lets the owner change it, and nobody else', async () => {
+    await seed(allowRef, 'alice_2027', allowance(ALICE, 2027, { updatedAt: Timestamp.now() }));
+    await assertSucceeds(updateDoc(allowRef(dbFor(ALICE), 'alice_2027'), { annual: 2000, earned03: 150, onEarned: true, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(allowRef(dbFor(BOB), 'alice_2027'), { annual: 2000, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(allowRef(dbFor(CAROL), 'alice_2027'), { annual: 2000, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(allowRef(dbFor(ALICE), 'alice_2027'), { uid: BOB, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(allowRef(dbFor(ALICE), 'alice_2027'), { year: 2028, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(allowRef(dbFor(ALICE), 'alice_2027'), { annual: 2000, updatedAt: Timestamp.now() }));
+  });
+
+  it('lets the owner delete it (or a missing one), not the partner or an outsider', async () => {
+    await seed(allowRef, 'alice_2027', allowance(ALICE, 2027, { updatedAt: Timestamp.now() }));
+    await assertFails(deleteDoc(allowRef(dbFor(BOB), 'alice_2027')));
+    await assertFails(deleteDoc(allowRef(dbFor(CAROL), 'alice_2027')));
+    await assertSucceeds(deleteDoc(allowRef(dbFor(ALICE), 'alice_2027')));
+    await assertSucceeds(deleteDoc(allowRef(dbFor(ALICE), 'alice_2099')));
+    await assertFails(deleteDoc(allowRef(dbFor(CAROL), 'alice_2099')));
+  });
+
+  it('keeps outsiders out', async () => {
+    await seed(allowRef, 'alice_2027', allowance(ALICE, 2027, { updatedAt: Timestamp.now() }));
+    await assertFails(getDoc(allowRef(dbFor(CAROL), 'alice_2027')));
+    await assertFails(getDocs(col(dbFor(CAROL), 'leaveAllowances')));
+    await assertFails(setDoc(allowRef(dbFor(CAROL), 'carol_2027'), allowance(CAROL, 2027)));
   });
 });

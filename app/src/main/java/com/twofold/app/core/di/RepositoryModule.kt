@@ -333,6 +333,10 @@ abstract class RepositoryModule {
     @IntoSet
     abstract fun bindLeaveSync(impl: FirestoreLeaveSync): SyncModule
 
+    @Binds
+    @IntoSet
+    abstract fun bindLeaveAllowanceSync(impl: com.twofold.app.data.office.FirestoreLeaveAllowanceSync): SyncModule
+
     // Periods and health records (Floralis integration).
     @Binds
     @Singleton

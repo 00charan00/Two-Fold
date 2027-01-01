@@ -88,6 +88,33 @@ interface HolidayDao {
 }
 
 @Dao
+interface LeaveAllowanceDao {
+    @Query("SELECT * FROM leave_allowances")
+    fun observeAll(): Flow<List<LeaveAllowanceEntity>>
+
+    @Query("SELECT * FROM leave_allowances WHERE id = :id")
+    suspend fun get(id: String): LeaveAllowanceEntity?
+
+    @Upsert
+    suspend fun upsert(entity: LeaveAllowanceEntity)
+
+    @Upsert
+    suspend fun upsertAll(entities: List<LeaveAllowanceEntity>)
+
+    @Query("DELETE FROM leave_allowances WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("DELETE FROM leave_allowances WHERE id IN (:ids)")
+    suspend fun deleteAll(ids: List<String>)
+
+    @Query("SELECT id FROM leave_allowances WHERE coupleId = :coupleId AND pendingSync = 0")
+    suspend fun confirmedIds(coupleId: String): List<String>
+
+    @Query("SELECT COUNT(*) FROM leave_allowances WHERE pendingSync = 1")
+    fun observePendingCount(): Flow<Int>
+}
+
+@Dao
 interface LeaveDao {
     @Query("SELECT * FROM leaves")
     fun observeAll(): Flow<List<LeaveEntity>>

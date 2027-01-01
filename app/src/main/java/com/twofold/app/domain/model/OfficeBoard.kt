@@ -16,6 +16,8 @@ class OfficeBoard(
     exceptions: List<DayException>,
     val holidays: List<Holiday>,
     val leaves: List<Leave>,
+    /** Both people's yearly leave allowances (one per person per year). */
+    val allowances: List<LeaveAllowance> = emptyList(),
 ) {
     private val exceptionsByUid = exceptions.groupBy { it.uid }
     private val leavesByUid = leaves.groupBy { it.uid }
@@ -51,9 +53,52 @@ class OfficeBoard(
 
     fun leavesOf(uid: String?): List<Leave> = leavesByUid[uid].orEmpty()
 
-    /** Working days of leave [uid] uses in [year], per kind (only [uid]'s own holidays are skipped). */
+    /**
+     * Leave [uid] uses in [year], per kind, in hundredths of a day (a half day is 50): only working days count, and only
+     * [uid]'s own holidays are skipped.
+     */
     fun leaveUsed(uid: String?, year: Int): Map<LeaveKind, Int> =
-        OfficeLogic.leaveDaysUsed(year, patternOf(uid), holidaysOf(uid), leavesOf(uid))
+        OfficeLogic.leaveUsed(year, patternOf(uid), holidaysOf(uid), leavesOf(uid))
+
+    private val allowancesByKey = allowances.associateBy { it.uid to it.year }
+
+    /** [uid]'s allowance for [year], or null when they have not set one. */
+    fun allowanceOf(uid: String?, year: Int): LeaveAllowance? = allowancesByKey[uid to year]
+
+    /** The latest allowance [uid] set for a year before [year]; its switches (which kinds the office has) carry forward. */
+    fun previousAllowance(uid: String?, year: Int): LeaveAllowance? =
+        allowances.filter { it.uid == uid && it.year < year }.maxByOrNull { it.year }
+
+    /** [uid]'s balance of every leave kind they have switched on in [year] (empty until they set an allowance). */
+    fun balancesOf(uid: String?, year: Int): List<LeaveBalance> =
+        LeaveBalances.of(allowanceOf(uid, year), leaveUsed(uid, year))
+
+    /**
+     * The kinds [uid] can choose when applying for leave in [year]: the ones their office has (their allowance for that
+     * year, else the previous year's switches, else the usual three).
+     */
+    fun applicableKinds(uid: String?, year: Int): List<LeaveKind> {
+        val enabled = allowanceOf(uid, year)?.enabled ?: previousAllowance(uid, year)?.enabled ?: LeaveAllowance.DEFAULT_ENABLED
+        return LeaveAllowance.BALANCE_KINDS.filter { it in enabled }
+    }
+
+    /**
+     * How far over their balance [uid] would be, in hundredths of a day, if [candidate] were saved (replacing the leave
+     * with id [ignoreId] when editing): 0 when within the balance, or when there is nothing to compare with (no allowance
+     * for that year, the kind is switched off, or an "other" leave). The worst year counts when the leave spans two years.
+     */
+    fun leaveOverBalance(uid: String?, candidate: Leave, ignoreId: String?): Int {
+        if (uid == null) return 0
+        val leavesAfter = leavesOf(uid).filter { it.id != ignoreId } + candidate
+        var worst = 0
+        for (year in candidate.startDate.year..candidate.endDate.year) {
+            val allowance = allowanceOf(uid, year) ?: continue
+            if (!allowance.isEnabled(candidate.kind)) continue
+            val used = OfficeLogic.leaveUsed(year, patternOf(uid), holidaysOf(uid), leavesAfter)[candidate.kind] ?: 0
+            worst = maxOf(worst, used - allowance.allowedFor(candidate.kind))
+        }
+        return worst
+    }
 
     /** Every one-day change [uid] has set. */
     fun exceptionsOf(uid: String?): List<DayException> = exceptionsByUid[uid].orEmpty()

@@ -244,6 +244,7 @@ internal fun BackupTable.labelRes(): Int = when (name) {
     "medications" -> R.string.backup_table_medications
     "medication_logs" -> R.string.backup_table_medication_logs
     "leaves" -> R.string.backup_table_leaves
+    "leave_allowances" -> R.string.backup_table_leave_allowances
     // A kind added later without a label here must never be shown under another kind's name.
     else -> R.string.backup_table_other
 }

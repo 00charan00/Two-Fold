@@ -7,15 +7,20 @@ import com.twofold.app.core.sync.SyncReporter
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.HolidayDao
 import com.twofold.app.data.local.HolidayEntity
+import com.twofold.app.data.local.LeaveAllowanceDao
+import com.twofold.app.data.local.LeaveAllowanceEntity
 import com.twofold.app.data.local.LeaveDao
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionDao
 import com.twofold.app.data.local.OfficeExceptionEntity
 import com.twofold.app.data.local.OfficePatternDao
 import com.twofold.app.data.local.OfficePatternEntity
+import com.twofold.app.domain.model.AllowanceValidationError
 import com.twofold.app.domain.model.HolidayValidationError
+import com.twofold.app.domain.model.LeaveAllowanceEdit
 import com.twofold.app.domain.model.LeaveEdit
 import com.twofold.app.domain.model.LeaveKind
+import com.twofold.app.domain.model.LeavePart
 import com.twofold.app.domain.model.LeaveValidationError
 import com.twofold.app.domain.model.OfficeException
 import com.twofold.app.domain.model.WorkMode
@@ -107,7 +112,26 @@ class OfficeRepositoryImplTest {
         override fun observePendingCount(): Flow<Int> = rows.map { m -> m.values.count { it.pendingSync } }
     }
 
+    private class FakeAllowanceDao : LeaveAllowanceDao {
+        val rows = MutableStateFlow<Map<String, LeaveAllowanceEntity>>(emptyMap())
+        override fun observeAll(): Flow<List<LeaveAllowanceEntity>> = rows.map { it.values.toList() }
+        override suspend fun get(id: String) = rows.value[id]
+        override suspend fun upsert(entity: LeaveAllowanceEntity) {
+            rows.value = rows.value + (entity.id to entity)
+        }
+        override suspend fun upsertAll(entities: List<LeaveAllowanceEntity>) = entities.forEach { upsert(it) }
+        override suspend fun delete(id: String) {
+            rows.value = rows.value - id
+        }
+        override suspend fun deleteAll(ids: List<String>) = ids.forEach { delete(it) }
+        override suspend fun confirmedIds(coupleId: String) =
+            rows.value.values.filter { it.coupleId == coupleId && !it.pendingSync }.map { it.id }
+        override fun observePendingCount(): Flow<Int> = rows.map { m -> m.values.count { it.pendingSync } }
+    }
+
     private class FakeRemote : OfficeRemote {
+        val allowanceCreates = mutableListOf<LeaveAllowanceEntity>()
+        val allowanceUpdates = mutableListOf<Pair<String, Map<String, Any?>>>()
         val patternCreates = mutableListOf<OfficePatternEntity>()
         val patternUpdates = mutableListOf<Pair<String, Map<String, Any?>>>()
         val exceptionCreates = mutableListOf<OfficeExceptionEntity>()
@@ -136,6 +160,9 @@ class OfficeRepositoryImplTest {
         override fun updateLeave(space: ActiveSpace, id: String, changes: Map<String, Any?>) =
             write().also { leaveUpdates += id to changes }
         override fun deleteLeave(space: ActiveSpace, id: String) = write().also { leaveDeletes += id }
+        override fun createAllowance(space: ActiveSpace, entity: LeaveAllowanceEntity) = write().also { allowanceCreates += entity }
+        override fun updateAllowance(space: ActiveSpace, id: String, changes: Map<String, Any?>) =
+            write().also { allowanceUpdates += id to changes }
     }
 
     private class FakeReporter : SyncReporter {
@@ -151,11 +178,12 @@ class OfficeRepositoryImplTest {
     private val exceptions = FakeExceptionDao()
     private val holidays = FakeHolidayDao()
     private val leaves = FakeLeaveDao()
+    private val allowances = FakeAllowanceDao()
     private val remote = FakeRemote()
     private val holder = ActiveSpaceHolder().also { it.set(space) }
 
     private fun TestScope.repo() = OfficeRepositoryImpl(
-        patterns, exceptions, holidays, leaves, remote, holder, WriteTracker(FakeReporter(), backgroundScope),
+        patterns, exceptions, holidays, leaves, allowances, remote, holder, WriteTracker(FakeReporter(), backgroundScope),
         Clock.fixed(now, ZoneId.of("UTC")),
     )
 
@@ -342,6 +370,89 @@ class OfficeRepositoryImplTest {
         assertEquals(1, remote.leaveUpdates.size)
     }
 
+    // ---- half days and the yearly allowance ----------------------------------------------------------------------
+
+    @Test
+    fun leave_halfDayIsStoredAsOneDayWithItsPart() = runTest {
+        val id = repo().addLeave(LeaveEdit(d, d, LeaveKind.CASUAL, "", "", LeavePart.SECOND_HALF)).getOrThrow()
+        assertEquals("second", leaves.rows.value.getValue(id).part)
+        assertEquals("second", remote.leaveCreates.single().part)
+    }
+
+    @Test
+    fun leave_aHalfDayMustBeASingleDay() = runTest {
+        val e = repo().addLeave(LeaveEdit(d, d.plusDays(1), LeaveKind.ANNUAL, "", "", LeavePart.FIRST_HALF)).exceptionOrNull() as OfficeException.InvalidLeave
+        assertEquals(LeaveValidationError.HalfDayNeedsOneDay, e.error)
+        assertTrue(leaves.rows.value.isEmpty())
+    }
+
+    @Test
+    fun leave_twoDifferentHalvesOfTheSameDayAreAllowed_butNotTheSameHalfOrAWholeDay() = runTest {
+        val r = repo()
+        r.addLeave(LeaveEdit(d, d, LeaveKind.ANNUAL, "", "", LeavePart.FIRST_HALF)).getOrThrow()
+        r.addLeave(LeaveEdit(d, d, LeaveKind.SICK, "", "", LeavePart.SECOND_HALF)).getOrThrow()
+        assertTrue(r.addLeave(LeaveEdit(d, d, LeaveKind.ANNUAL, "", "", LeavePart.FIRST_HALF)).exceptionOrNull() is OfficeException.LeaveOverlaps)
+        assertTrue(r.addLeave(leaveEdit(d, d)).exceptionOrNull() is OfficeException.LeaveOverlaps)
+    }
+
+    @Test
+    fun leave_changingAFullDayIntoAHalfDaySendsOnlyThePart() = runTest {
+        val r = repo()
+        val id = r.addLeave(leaveEdit(d, d)).getOrThrow()
+        r.updateLeave(id, LeaveEdit(d, d, LeaveKind.ANNUAL, " trip ", "", LeavePart.FIRST_HALF)).getOrThrow()
+        assertEquals(listOf(id to mapOf("part" to "first")), remote.leaveUpdates)
+    }
+
+    private fun allowanceEdit(annual: Int = 1800, earned: List<Int> = List(12) { 0 }) = LeaveAllowanceEdit(
+        enabled = setOf(LeaveKind.ANNUAL, LeaveKind.EARNED),
+        allowed = mapOf(LeaveKind.ANNUAL to annual),
+        earnedByMonth = earned,
+    )
+
+    @Test
+    fun allowance_firstSaveCreates_thenSendsOnlyTheChangedFields_thenNothingWhenSame() = runTest {
+        val r = repo()
+        r.saveAllowance(2027, allowanceEdit()).getOrThrow()
+        val created = allowances.rows.value.getValue("alice_2027")
+        assertTrue(created.pendingSync)
+        assertEquals(1800, created.annual)
+        assertTrue(created.onEarned)
+        assertFalse(created.onCasual)
+        assertEquals(listOf(created), remote.allowanceCreates)
+
+        r.saveAllowance(2027, allowanceEdit()).getOrThrow()
+        assertTrue(remote.allowanceUpdates.isEmpty())
+
+        r.saveAllowance(2027, allowanceEdit(annual = 2000, earned = List(12) { if (it == 2) 125 else 0 })).getOrThrow()
+        assertEquals(
+            listOf("alice_2027" to mapOf("annual" to 2000, "earned03" to 125)),
+            remote.allowanceUpdates,
+        )
+    }
+
+    @Test
+    fun allowance_isWrittenAsTheSignedInPerson_forTheYearGiven() = runTest {
+        val r = repo()
+        r.saveAllowance(2028, allowanceEdit()).getOrThrow()
+        val saved = allowances.rows.value.getValue("alice_2028")
+        assertEquals("alice", saved.uid)
+        assertEquals(2028, saved.year)
+        assertEquals(1, allowances.rows.value.size)
+    }
+
+    @Test
+    fun allowance_rejectsNegativeTooBigAndWrongMonthCount_andWritesNothing() = runTest {
+        val r = repo()
+        val negative = r.saveAllowance(2027, allowanceEdit(annual = -1)).exceptionOrNull() as OfficeException.InvalidAllowance
+        assertEquals(AllowanceValidationError.NegativeOrTooBig, negative.error)
+        val tooBig = r.saveAllowance(2027, allowanceEdit(earned = List(12) { 100_000 })).exceptionOrNull() as OfficeException.InvalidAllowance
+        assertEquals(AllowanceValidationError.NegativeOrTooBig, tooBig.error)
+        val months = r.saveAllowance(2027, allowanceEdit(earned = List(11) { 0 })).exceptionOrNull() as OfficeException.InvalidAllowance
+        assertEquals(AllowanceValidationError.WrongMonthCount, months.error)
+        assertTrue(allowances.rows.value.isEmpty())
+        assertTrue(remote.allowanceCreates.isEmpty())
+    }
+
     @Test
     fun leave_partnersLeaveCannotBeChangedOrDeleted() = runTest {
         val r = repo()
@@ -367,6 +478,7 @@ class OfficeRepositoryImplTest {
         assertTrue(r.clearException(d).exceptionOrNull() is OfficeException.NoActiveSpace)
         assertTrue(r.addHoliday(d, "x").exceptionOrNull() is OfficeException.NoActiveSpace)
         assertTrue(r.addLeave(leaveEdit(d, d)).exceptionOrNull() is OfficeException.NoActiveSpace)
+        assertTrue(r.saveAllowance(2027, allowanceEdit()).exceptionOrNull() is OfficeException.NoActiveSpace)
         assertFalse(patterns.rows.value.isNotEmpty() || exceptions.rows.value.isNotEmpty() || holidays.rows.value.isNotEmpty())
     }
 }

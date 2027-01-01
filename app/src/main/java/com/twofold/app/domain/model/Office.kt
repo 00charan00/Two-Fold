@@ -44,10 +44,26 @@ data class Holiday(
 )
 
 /**
- * The kind of leave. [OTHER] is the custom kind: the person gives it a name of their own ("Maternity", "Study leave"),
- * kept in [Leave.typeName]. The stored key is the lower-case name; never rename a constant.
+ * The kind of leave. [ANNUAL], [CASUAL], [SICK], [BEREAVEMENT] and [EARNED] are the kinds a person can apply for and keep a
+ * yearly balance of (see [LeaveAllowance]). [OTHER] is the old custom kind, kept only so leave saved before the five fixed
+ * kinds existed still shows: it has a name of the person's own in [Leave.typeName] and no balance, and it can no longer be
+ * chosen for new leave. The stored key is the lower-case name; never rename a constant.
  */
-enum class LeaveKind { ANNUAL, SICK, CASUAL, OTHER }
+enum class LeaveKind { ANNUAL, SICK, CASUAL, OTHER, BEREAVEMENT, EARNED }
+
+/**
+ * Which part of the day a leave covers. A half day ([FIRST_HALF] or [SECOND_HALF]) is always exactly one day and counts as
+ * half a day of leave; a leave that is [FULL] can run over several days. The stored key never changes.
+ */
+enum class LeavePart(val key: String, val units: Int) {
+    FULL("full", LeaveAmount.UNITS_PER_DAY),
+    FIRST_HALF("first", LeaveAmount.UNITS_PER_DAY / 2),
+    SECOND_HALF("second", LeaveAmount.UNITS_PER_DAY / 2);
+
+    companion object {
+        fun fromKey(key: String): LeavePart? = entries.firstOrNull { it.key == key }
+    }
+}
 
 /** A block of leave for one person, from [startDate] to [endDate] inclusive. */
 data class Leave(
@@ -62,6 +78,8 @@ data class Leave(
     val pendingSync: Boolean,
     /** The person's own name for the leave when [kind] is [LeaveKind.OTHER]; empty otherwise (and for older leave). */
     val typeName: String = "",
+    /** A half day is one day ([startDate] == [endDate]) that counts as half a day of leave. Older leave is [LeavePart.FULL]. */
+    val part: LeavePart = LeavePart.FULL,
 )
 
 /** What a person is doing on a given day, after combining everything we know. */
@@ -79,6 +97,11 @@ data class DayStatus(
     val leaveKind: LeaveKind? = null,
     /** The custom name of the leave when [leaveKind] is [LeaveKind.OTHER] and it has one. */
     val leaveName: String = "",
+    /**
+     * Set when half of this (working) day is leave: the day is still an office or home day, so it is not "free", but the
+     * screens say which half is leave. [leaveKind] then holds the kind of that half-day leave.
+     */
+    val halfLeave: LeavePart? = null,
 ) {
     /** True when this person is not working that day: weekend/day off, leave or a holiday. Working from home is working. */
     val isFree: Boolean get() = kind == DayKind.OFF || kind == DayKind.LEAVE || kind == DayKind.HOLIDAY
@@ -88,7 +111,9 @@ data class DayStatus(
 
 enum class HolidayValidationError { NameEmpty, NameTooLong }
 
-enum class LeaveValidationError { EndBeforeStart, TooLong, NoteTooLong, TypeNameTooLong }
+enum class LeaveValidationError { EndBeforeStart, TooLong, NoteTooLong, TypeNameTooLong, HalfDayNeedsOneDay }
+
+enum class AllowanceValidationError { NegativeOrTooBig, WrongMonthCount, UnknownKind }
 
 enum class ExceptionValidationError { NoteTooLong }
 
@@ -106,8 +131,15 @@ object OfficeValidation {
         else -> null
     }
 
-    fun validateLeave(start: LocalDate, end: LocalDate, note: String, typeName: String = ""): LeaveValidationError? = when {
+    fun validateLeave(
+        start: LocalDate,
+        end: LocalDate,
+        note: String,
+        typeName: String = "",
+        part: LeavePart = LeavePart.FULL,
+    ): LeaveValidationError? = when {
         end.isBefore(start) -> LeaveValidationError.EndBeforeStart
+        part != LeavePart.FULL && start != end -> LeaveValidationError.HalfDayNeedsOneDay
         java.time.temporal.ChronoUnit.DAYS.between(start, end) + 1 > MAX_LEAVE_DAYS -> LeaveValidationError.TooLong
         note.trim().length > MAX_NOTE -> LeaveValidationError.NoteTooLong
         typeName.trim().length > MAX_LEAVE_TYPE_NAME -> LeaveValidationError.TypeNameTooLong
@@ -119,6 +151,16 @@ object OfficeValidation {
 
     fun validateException(note: String): ExceptionValidationError? =
         if (note.trim().length > MAX_NOTE) ExceptionValidationError.NoteTooLong else null
+
+    /** A yearly allowance: every amount 0 to [LeaveAmount.MAX_UNITS], twelve Earned months, and only the five balance kinds. */
+    fun validateAllowance(edit: LeaveAllowanceEdit): AllowanceValidationError? = when {
+        edit.earnedByMonth.size != 12 -> AllowanceValidationError.WrongMonthCount
+        edit.enabled.any { it !in LeaveAllowance.BALANCE_KINDS } || edit.allowed.keys.any { it !in LeaveAllowance.BALANCE_KINDS } ->
+            AllowanceValidationError.UnknownKind
+        (edit.allowed.values + edit.earnedByMonth).any { it < 0 || it > LeaveAmount.MAX_UNITS } ->
+            AllowanceValidationError.NegativeOrTooBig
+        else -> null
+    }
 }
 
 /** The user-editable part of a leave block. */
@@ -129,6 +171,8 @@ data class LeaveEdit(
     val note: String = "",
     /** The person's own name for the leave; only used when [kind] is [LeaveKind.OTHER]. */
     val typeName: String = "",
+    /** [LeavePart.FIRST_HALF] or [LeavePart.SECOND_HALF] makes this a half day (one day, counting 0.5). */
+    val part: LeavePart = LeavePart.FULL,
 )
 
 sealed class OfficeException(message: String) : Exception(message) {
@@ -144,6 +188,7 @@ sealed class OfficeException(message: String) : Exception(message) {
     class InvalidHoliday(val error: HolidayValidationError) : OfficeException("Invalid holiday: $error")
     class InvalidLeave(val error: LeaveValidationError) : OfficeException("Invalid leave: $error")
     class InvalidException(val error: ExceptionValidationError) : OfficeException("Invalid exception: $error")
+    class InvalidAllowance(val error: AllowanceValidationError) : OfficeException("Invalid allowance: $error")
 }
 
 // ---- logic ----------------------------------------------------------------------------------------------------
@@ -171,14 +216,38 @@ object OfficeLogic {
      * What one person is doing on [date]. Order of precedence, strongest first:
      * 1. a one-off exception the person set for that exact day (they said so explicitly),
      * 2. a holiday (not counted as leave, so leave balances are not eaten by public holidays),
-     * 3. leave,
+     * 3. leave (a full day; a half day is added on top of the day's own status, see below),
      * 4. their weekly pattern,
      * 5. nothing known ([DayKind.UNSET]) when they have no pattern.
+     * A half-day leave never turns a working day into a day off: the day stays an office or home day and only carries
+     * [DayStatus.halfLeave], so it is not counted as "free" for the two of you.
      * [leaves] and [exceptions] must already be filtered to this person.
      */
     fun statusOn(
         date: LocalDate,
         pattern: WeeklyPattern?,
+        exceptions: Collection<DayException>,
+        holidays: Collection<Holiday>,
+        leaves: Collection<Leave>,
+    ): DayStatus = statusOnBy(date, pattern?.let { p -> { d: LocalDate -> p.modeOn(d.dayOfWeek) } }, exceptions, holidays, leaves)
+
+    /** Same as [statusOn], for any way of knowing the person's usual mode on a date ([modeOn] is null when nothing is known). */
+    fun statusOnBy(
+        date: LocalDate,
+        modeOn: ((LocalDate) -> WorkMode)?,
+        exceptions: Collection<DayException>,
+        holidays: Collection<Holiday>,
+        leaves: Collection<Leave>,
+    ): DayStatus {
+        val base = baseStatus(date, modeOn, exceptions, holidays, leaves)
+        if (base.kind != DayKind.OFFICE && base.kind != DayKind.HOME) return base
+        val half = leaves.firstOrNull { it.part != LeavePart.FULL && it.startDate == date } ?: return base
+        return base.copy(leaveKind = half.kind, leaveName = half.typeName, halfLeave = half.part)
+    }
+
+    private fun baseStatus(
+        date: LocalDate,
+        modeOn: ((LocalDate) -> WorkMode)?,
         exceptions: Collection<DayException>,
         holidays: Collection<Holiday>,
         leaves: Collection<Leave>,
@@ -189,11 +258,11 @@ object OfficeLogic {
         holidays.firstOrNull { it.date == date }?.let {
             return DayStatus(date, DayKind.HOLIDAY, DaySource.HOLIDAY, it.name)
         }
-        leaves.firstOrNull { !date.isBefore(it.startDate) && !date.isAfter(it.endDate) }?.let {
+        leaves.firstOrNull { it.part == LeavePart.FULL && !date.isBefore(it.startDate) && !date.isAfter(it.endDate) }?.let {
             return DayStatus(date, DayKind.LEAVE, DaySource.LEAVE, it.note, it.kind, it.typeName)
         }
-        if (pattern != null) {
-            return DayStatus(date, pattern.modeOn(date.dayOfWeek).toKind(), DaySource.PATTERN)
+        if (modeOn != null) {
+            return DayStatus(date, modeOn(date).toKind(), DaySource.PATTERN)
         }
         return DayStatus(date, DayKind.UNSET, DaySource.NONE)
     }
@@ -236,12 +305,21 @@ object OfficeLogic {
     }
 
     /**
-     * How many leave days [leaves] use inside [year]: only days that were actually working days (a weekend or a
-     * holiday inside a leave block does not use up leave), counted per [LeaveKind].
+     * How much leave [leaves] use inside [year], in hundredths of a day (see [LeaveAmount]), per [LeaveKind]: only days that
+     * were actually working days count (a weekend, the person's own day off or one of their holidays inside a leave block does
+     * not use up leave), and a half day counts as half. [pattern] null means "not known": every day then counts.
      */
-    fun leaveDaysUsed(
+    fun leaveUsed(
         year: Int,
         pattern: WeeklyPattern?,
+        holidays: Collection<Holiday>,
+        leaves: Collection<Leave>,
+    ): Map<LeaveKind, Int> = leaveUsedBy(year, pattern?.let { p -> { d: LocalDate -> p.modeOn(d.dayOfWeek) } }, holidays, leaves)
+
+    /** Same as [leaveUsed], for any way of knowing the person's usual mode on a date ([modeOn] null = not known). */
+    fun leaveUsedBy(
+        year: Int,
+        modeOn: ((LocalDate) -> WorkMode)?,
         holidays: Collection<Holiday>,
         leaves: Collection<Leave>,
     ): Map<LeaveKind, Int> {
@@ -254,14 +332,25 @@ object OfficeLogic {
             val to = minOf(leave.endDate, yearEnd)
             for (d in datesBetween(from, to)) {
                 if (d in holidayDates) continue
-                if (pattern != null && pattern.modeOn(d.dayOfWeek) == WorkMode.OFF) continue
-                result[leave.kind] = (result[leave.kind] ?: 0) + 1
+                if (modeOn != null && modeOn(d) == WorkMode.OFF) continue
+                result[leave.kind] = (result[leave.kind] ?: 0) + leave.part.units
             }
         }
         return result
     }
 
-    /** True when [other] leave (same person) overlaps [candidate]; used to warn before double-booking leave. */
-    fun overlaps(candidateStart: LocalDate, candidateEnd: LocalDate, other: Leave): Boolean =
-        !candidateStart.isAfter(other.endDate) && !candidateEnd.isBefore(other.startDate)
+    /**
+     * True when [other] leave (same person) overlaps a leave from [candidateStart] to [candidateEnd]; used to refuse
+     * double-booking leave. Two half days on the same day do not clash when they are different halves.
+     */
+    fun overlaps(
+        candidateStart: LocalDate,
+        candidateEnd: LocalDate,
+        other: Leave,
+        candidatePart: LeavePart = LeavePart.FULL,
+    ): Boolean {
+        if (candidateStart.isAfter(other.endDate) || candidateEnd.isBefore(other.startDate)) return false
+        if (candidatePart != LeavePart.FULL && other.part != LeavePart.FULL && candidatePart != other.part) return false
+        return true
+    }
 }

@@ -93,7 +93,10 @@ document id must be their uid), their own exceptions (the id must be `<uid>_<dat
 their own leave (`uid` must be the signer on create and is immutable). The partner can see them, not change or delete
 them. Holidays are per person too (you work at different offices): a holiday belongs to its creator (`createdBy`, which
 must be the signer on create and never changes), the partner can read it but only the creator edits or deletes it. Every field is validated, dates are date-only text,
-`endDate >= startDate` for leave, and `updatedAt` is the server's time. Covered by `rules-tests/tests/office.test.js`.
+`endDate >= startDate` for leave, and `updatedAt` is the server's time. Leave kinds are `annual`, `casual`, `sick`, `bereavement`, `earned`
+and the old `other`; a half day (`part` = `first` or `second`) must be a single day. The yearly leave allowance
+(`leaveAllowances`, id `<uid>_<year>`) is readable by both partners but written only by its owner: every amount must be
+a whole number from 0 to 99999 (hundredths of a day), and `uid` and `year` never change. Covered by `rules-tests/tests/office.test.js`.
 Not enforced by the rules (app-side only): the 366-day limit on one block of leave and the no-overlap check.
 
 **Places** (`places`) are `shared` or `personal` like the bucket list: a shared place can be read, edited and deleted by

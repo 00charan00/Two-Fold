@@ -1007,8 +1007,10 @@ service cloud.firestore {
       match /leaves/{leaveId} {
         function validLeave(d) {
           // `typeName` (the person's own name for an 'other' leave) is optional so older leave stays editable.
-        return d.keys().hasOnly(['uid', 'startDate', 'endDate', 'kind', 'typeName', 'note', 'createdAt', 'updatedAt'])
+        return d.keys().hasOnly(['uid', 'startDate', 'endDate', 'kind', 'typeName', 'part', 'note', 'createdAt', 'updatedAt'])
           && (!d.keys().hasAny(['typeName']) || (d.typeName is string && d.typeName.size() <= 30))
+          // `part` is optional so older leave stays editable. A half day ('first' or 'second') is exactly one day.
+          && (!d.keys().hasAny(['part']) || d.part == 'full' || (d.part in ['first', 'second'] && d.startDate == d.endDate))
             && d.keys().hasAll(['uid', 'startDate', 'endDate', 'kind', 'note', 'createdAt', 'updatedAt'])
             && d.uid is string
             && d.startDate is string
@@ -1016,7 +1018,7 @@ service cloud.firestore {
             && d.endDate is string
             && d.endDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
             && d.endDate >= d.startDate
-            && d.kind in ['annual', 'sick', 'casual', 'other']
+            && d.kind in ['annual', 'sick', 'casual', 'other', 'bereavement', 'earned']
             && d.note is string && d.note.size() <= 200;
         }
 
@@ -1036,6 +1038,52 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
 
         // Same reasoning as for exceptions: removing a missing document is a harmless no-op.
+        allow delete: if isMember(coupleId) && (resource == null || resource.data.uid == request.auth.uid);
+      }
+
+      // One person's leave entitlement for one calendar year: which leave types their office has, the days allowed for
+      // each, and the Earned leave credited for each month. Amounts are whole hundredths of a day (100 = one day).
+      // The id is `<uid>_<year>`. Both partners read it; only the owner writes it. Nothing carries over between years.
+      match /leaveAllowances/{allowanceId} {
+        function allowanceKeys() {
+          return ['uid', 'year', 'onAnnual', 'onCasual', 'onSick', 'onBereavement', 'onEarned',
+            'annual', 'casual', 'sick', 'bereavement',
+            'earned01', 'earned02', 'earned03', 'earned04', 'earned05', 'earned06',
+            'earned07', 'earned08', 'earned09', 'earned10', 'earned11', 'earned12', 'updatedAt'];
+        }
+
+        function validUnits(v) {
+          return v is int && v >= 0 && v <= 99999;
+        }
+
+        function validAllowance(d) {
+          return d.keys().hasOnly(allowanceKeys())
+            && d.keys().hasAll(allowanceKeys())
+            && d.uid is string
+            && d.year is int && d.year >= 2000 && d.year <= 2100
+            && allowanceId == d.uid + '_' + string(d.year)
+            && d.onAnnual is bool && d.onCasual is bool && d.onSick is bool
+            && d.onBereavement is bool && d.onEarned is bool
+            && validUnits(d.annual) && validUnits(d.casual) && validUnits(d.sick) && validUnits(d.bereavement)
+            && validUnits(d.earned01) && validUnits(d.earned02) && validUnits(d.earned03) && validUnits(d.earned04)
+            && validUnits(d.earned05) && validUnits(d.earned06) && validUnits(d.earned07) && validUnits(d.earned08)
+            && validUnits(d.earned09) && validUnits(d.earned10) && validUnits(d.earned11) && validUnits(d.earned12);
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validAllowance(request.resource.data)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isMember(coupleId)
+          && resource.data.uid == request.auth.uid
+          && validAllowance(request.resource.data)
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.year == resource.data.year
+          && request.resource.data.updatedAt == request.time;
+
         allow delete: if isMember(coupleId) && (resource == null || resource.data.uid == request.auth.uid);
       }
 
