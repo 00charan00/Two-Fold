@@ -16,6 +16,7 @@ import com.twofold.app.R
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -161,6 +162,13 @@ private object ExploreRoutes {
         if (id == null) "explore/watchlist/item" else "explore/watchlist/item?${WatchEditViewModel.ARG_ITEM_ID}=$id"
 }
 
+/** The screen a tab opens on: Planner and Explore have a start page inside their own graph. */
+private fun TopLevelDestination.startRoute(): String = when (this) {
+    TopLevelDestination.Planner -> PlannerRoutes.HUB
+    TopLevelDestination.Explore -> ExploreRoutes.HUB
+    else -> route
+}
+
 /** App shell for a fully paired couple: sync status, bottom navigation and the top-level NavHost. */
 @Composable
 fun TwoFoldApp(
@@ -172,6 +180,8 @@ fun TwoFoldApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    // Counts taps on the Home tab that should scroll Home back to the top.
+    var homeScrollToTop by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
 
     val snackbarHost = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -193,13 +203,36 @@ fun TwoFoldApp(
             NavigationBar {
                 TopLevelDestination.entries.forEach { destination ->
                     val label = stringResource(destination.labelRes)
+                    // The Home calendar and special-days screens belong to Home, so Home stays highlighted there.
+                    val isSelected = currentDestination?.hierarchy?.any { it.route == destination.route } == true ||
+                        (destination == TopLevelDestination.Home &&
+                            (currentDestination?.route == CALENDAR_ROUTE || currentDestination?.route == DATES_ROUTE))
                     NavigationBarItem(
-                        selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true,
+                        selected = isSelected,
                         onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+                            val startRoute = destination.startRoute()
+                            val action = TabNavigation.actionFor(
+                                tab = destination,
+                                isSelected = isSelected,
+                                atStartView = currentDestination?.route == startRoute,
+                            )
+                            when (action) {
+                                // Every tab opens its default view: nothing that was open there before is brought back.
+                                TabAction.OPEN_DEFAULT -> navController.navigate(destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = false }
+                                    launchSingleTop = true
+                                    restoreState = false
+                                }
+                                TabAction.SCROLL_HOME_TO_TOP -> homeScrollToTop++
+                                TabAction.POP_TO_START -> {
+                                    navController.popBackStack(startRoute, inclusive = false)
+                                    if (destination == TopLevelDestination.Home) homeScrollToTop++
+                                }
+                                TabAction.RESET_SCREEN -> navController.navigate(destination.route) {
+                                    popUpTo(destination.route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                                TabAction.NOTHING -> Unit
                             }
                         },
                         icon = { Icon(destination.icon, contentDescription = null) },
@@ -223,6 +256,7 @@ fun TwoFoldApp(
             ) {
                 composable(TopLevelDestination.Home.route) {
                     HomeScreen(
+                        scrollToTopSignal = homeScrollToTop,
                         navigation = HomeNavigation(
                             onOpenReminders = { navController.navigate(PlannerRoutes.REMINDERS) },
                             onOpenTrips = { navController.navigate(PlannerRoutes.TRIPS) },
@@ -236,9 +270,9 @@ fun TwoFoldApp(
                     onAddPlace = { navController.navigate(ExploreRoutes.placeEdit(null)) },
                     onOpenHealth = {
                         navController.navigate(TopLevelDestination.Health.route) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = false }
                             launchSingleTop = true
-                            restoreState = true
+                            restoreState = false
                         }
                     },
                         ),

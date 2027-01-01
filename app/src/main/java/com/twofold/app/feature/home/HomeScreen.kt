@@ -23,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +72,8 @@ data class HomeNavigation(
 @Composable
 fun HomeScreen(
     navigation: HomeNavigation,
+    /** Goes up by one each time the selected Home tab is tapped again: Home then scrolls back to the top. */
+    scrollToTopSignal: Int = 0,
     viewModel: HomeViewModel = hiltViewModel(),
     todayViewModel: HomeTodayViewModel = hiltViewModel(),
     calendarViewModel: HomeCalendarViewModel = hiltViewModel(),
@@ -82,6 +85,11 @@ fun HomeScreen(
     // Sending a heart back gets a little shower of hearts.
     var heartBurst by remember { mutableStateOf<Long?>(null) }
 
+    val scrollState = rememberScrollState()
+    LaunchedEffect(scrollToTopSignal) {
+        if (scrollToTopSignal > 0) scrollState.animateScrollTo(0)
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             contentWindowInsets = WindowInsets(0), // the app shell already applies the system-bar insets
@@ -90,7 +98,7 @@ fun HomeScreen(
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
