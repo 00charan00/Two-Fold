@@ -1697,7 +1697,22 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <string name="ins_days_none">Not enough data</string>
+    <string name="ins_days_none">Not enough data yet</string>
+    <plurals name="ins_periods">
+        <item quantity="one">%1$d period</item>
+        <item quantity="other">%1$d periods</item>
+    </plurals>
+    <string name="ins_group_cycle">Cycle</string>
+    <string name="ins_group_period">Period</string>
+    <string name="ins_group_year_averages">Averages for the year</string>
+    <string name="ins_meaning_avg_cycle">The usual number of days from the first day of one period to the first day of the next.</string>
+    <string name="ins_meaning_shortest">The shortest gap between two period starts in this time range.</string>
+    <string name="ins_meaning_longest">The longest gap between two period starts in this time range.</string>
+    <string name="ins_meaning_avg_period">How many days the bleeding usually lasts.</string>
+    <string name="ins_chart_cycles_hint">One bar for each cycle, oldest on the left. A taller bar means a longer cycle.</string>
+    <string name="ins_chart_periods_hint">One bar for each period, showing how many days it lasted.</string>
+    <string name="ins_chart_months_hint">One bar for each month, showing how many periods started in it.</string>
+    <string name="ins_chart_flow_hint">How many periods had each flow as their usual flow.</string>
     <string name="ins_chart_cycles">Cycle length (days)</string>
     <string name="ins_chart_periods">Period length (days)</string>
     <string name="ins_chart_flow">Flow of each period</string>

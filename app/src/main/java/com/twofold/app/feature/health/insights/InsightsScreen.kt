@@ -77,18 +77,18 @@ fun InsightsScreen(modifier: Modifier = Modifier, viewModel: InsightsViewModel =
                 state.trends?.let { t ->
                     t.notes.forEach { NoteCard(it) }
                     if (t.avgCycle != null || t.avgPeriod != null) {
-                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Stat(R.string.ins_stat_avg_cycle, t.avgCycle)
-                                Stat(R.string.ins_stat_avg_period, t.avgPeriod)
-                                Stat(R.string.ins_stat_shortest, t.shortest)
-                                Stat(R.string.ins_stat_longest, t.longest)
-                            }
+                        StatGroup(R.string.ins_group_cycle) {
+                            StatLine(R.string.ins_stat_avg_cycle, R.string.ins_meaning_avg_cycle, t.avgCycle)
+                            StatLine(R.string.ins_stat_shortest, R.string.ins_meaning_shortest, t.shortest)
+                            StatLine(R.string.ins_stat_longest, R.string.ins_meaning_longest, t.longest)
+                        }
+                        StatGroup(R.string.ins_group_period) {
+                            StatLine(R.string.ins_stat_avg_period, R.string.ins_meaning_avg_period, t.avgPeriod)
                         }
                     }
-                    BarChart(R.string.ins_chart_cycles, t.cycleLengths)
-                    BarChart(R.string.ins_chart_periods, t.periodDurations)
-                    BarChart(R.string.ins_chart_months, t.monthlyActivity)
+                    BarChart(R.string.ins_chart_cycles, R.string.ins_chart_cycles_hint, t.cycleLengths, ChartUnit.DAYS)
+                    BarChart(R.string.ins_chart_periods, R.string.ins_chart_periods_hint, t.periodDurations, ChartUnit.DAYS)
+                    BarChart(R.string.ins_chart_months, R.string.ins_chart_months_hint, t.monthlyActivity, ChartUnit.PERIODS)
                     FlowCard(t.flowPattern)
                 }
                 Text(stringResource(R.string.ins_estimate_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -138,31 +138,63 @@ private fun NoteCard(note: InsightNote) {
     }
 }
 
+/** A titled card that holds a few [StatLine]s. */
 @Composable
-private fun Stat(labelRes: Int, days: Int?) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(stringResource(labelRes), style = MaterialTheme.typography.bodyMedium)
-        Text(
-            if (days == null) stringResource(R.string.ins_days_none) else pluralStringResource(R.plurals.ins_days, days, days),
-            style = MaterialTheme.typography.titleSmall,
-        )
+private fun StatGroup(titleRes: Int, content: @Composable () -> Unit) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(titleRes), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            content()
+        }
     }
 }
 
+/**
+ * One statistic that explains itself: the name, the value with its unit ("28 days") and, underneath, one plain sentence
+ * saying what the number means.
+ */
+@Composable
+private fun StatLine(labelRes: Int, meaningRes: Int, days: Int?) {
+    val value = if (days == null) stringResource(R.string.ins_days_none) else pluralStringResource(R.plurals.ins_days, days, days)
+    val label = stringResource(labelRes)
+    val meaning = stringResource(meaningRes)
+    Column(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "$label: $value. $meaning" },
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(value, style = MaterialTheme.typography.titleMedium)
+        }
+        Text(meaning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** What a chart's bars count, so the words under the chart carry a unit. */
+private enum class ChartUnit { DAYS, PERIODS }
+
 /** A simple bar chart drawn on a canvas, with a text description for screen readers. */
 @Composable
-private fun BarChart(titleRes: Int, points: List<SeriesPoint>) {
+private fun BarChart(titleRes: Int, hintRes: Int, points: List<SeriesPoint>, unit: ChartUnit) {
     val title = stringResource(titleRes)
     val bar = MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
+            // What each bar stands for, in one sentence.
+            Text(stringResource(hintRes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (points.isEmpty()) {
                 Text(stringResource(R.string.ins_chart_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 return@Column
             }
-            val description = points.joinToString { "${it.label}: ${it.value.toInt()}" }
+            // Every value carries its unit ("28 days", "2 periods") so no number stands alone.
+            val resources = androidx.compose.ui.platform.LocalResources.current
+            val description = points.joinToString { point ->
+                val n = point.value.toInt()
+                val amount = resources.getQuantityString(if (unit == ChartUnit.DAYS) R.plurals.ins_days else R.plurals.ins_periods, n, n)
+                "${point.label}: $amount"
+            }
             val max = points.maxOf { it.value }.coerceAtLeast(1f)
             Canvas(Modifier.fillMaxWidth().height(110.dp).semantics { contentDescription = "$title. $description" }) {
                 val slot = size.width / points.size
@@ -185,6 +217,7 @@ private fun FlowCard(flows: List<Pair<String, Int>>) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.ins_chart_flow), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.ins_chart_flow_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (flows.isEmpty()) {
                 Text(stringResource(R.string.ins_chart_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -192,7 +225,7 @@ private fun FlowCard(flows: List<Pair<String, Int>>) {
                 val flow = flowOfName(name)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(if (flow != null) stringResource(flow.labelRes()) else name)
-                    Text(count.toString(), style = MaterialTheme.typography.titleSmall)
+                    Text(pluralStringResource(R.plurals.ins_periods, count, count), style = MaterialTheme.typography.titleSmall)
                 }
             }
         }
@@ -219,12 +252,16 @@ private fun YearlyCard(data: YearlyReportData) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            Stat(R.string.ins_stat_avg_cycle, data.avgCycle)
-            Stat(R.string.ins_stat_avg_period, data.avgPeriod)
         }
+    }
+    StatGroup(R.string.ins_group_year_averages) {
+        StatLine(R.string.ins_stat_avg_cycle, R.string.ins_meaning_avg_cycle, data.avgCycle)
+        StatLine(R.string.ins_stat_avg_period, R.string.ins_meaning_avg_period, data.avgPeriod)
     }
     BarChart(
         R.string.ins_chart_months,
+        R.string.ins_chart_months_hint,
         data.monthlyOverview.map { SeriesPoint(Month.of(it.month).getDisplayName(MonthStyle.SHORT, locale), it.count.toFloat()) },
+        ChartUnit.PERIODS,
     )
 }
