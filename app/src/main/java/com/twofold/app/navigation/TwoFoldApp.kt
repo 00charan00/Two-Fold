@@ -73,7 +73,7 @@ import com.twofold.app.feature.trips.TripDetailViewModel
 import com.twofold.app.feature.trips.TripEditScreen
 import com.twofold.app.feature.trips.TripEditViewModel
 import com.twofold.app.feature.trips.TripsScreen
-import com.twofold.app.ui.components.SyncStatusBar
+import com.twofold.app.ui.components.SyncIndicatorStrip
 
 /** Routes inside the Planner tab (a nested graph whose route is [TopLevelDestination.Planner]). */
 private object PlannerRoutes {
@@ -248,7 +248,8 @@ fun TwoFoldApp(
         },
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
-            SyncStatusBar(status = syncStatus, onDismissFailure = shellViewModel::dismissSyncFailure)
+            // The sync state is a small indicator at the top right of every screen (tap it for the details).
+            SyncIndicatorStrip(status = syncStatus, onDismissFailure = shellViewModel::dismissSyncFailure)
             NavHost(
                 navController = navController,
                 startDestination = TopLevelDestination.Home.route,
