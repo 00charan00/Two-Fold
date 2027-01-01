@@ -12,7 +12,7 @@ calendar integration, no analytics or ads, and no paid service is required.
 | **Reminders** | Personal ("Just me", visible to the partner but only changeable by its owner) or shared; repeating; local alarms |
 | **Bucket list & wishlist** | Categories, priorities, date-only targets, progress |
 | **Travel planner** | Trips, day-by-day itinerary (reorderable), packing lists with templates and categories, budget and shared expenses with a who-owes-whom balance |
-| **Office schedule & leave** | Usual week, one-day changes, holidays, annual/sick/casual/custom leave, free days together, month/week/agenda views, notifications. Fully manual |
+| **Office schedule & leave** | Usual week (plus quarter schedules that repeat over 1 to 4 weeks, for example 3 office days then 2), one-day changes, each person's own holidays (you work at different offices), leave types Annual, Casual, Sick, Bereavement and Earned with a typed yearly allowance, half-day leave, both balances visible to both, free days together, month/week/agenda views, notifications. Fully manual |
 | **Places** | Want to go / been there, ratings, favourites, filters, optional Google Maps link |
 | **Watchlist** | Movies, series and more with filters, ordering, random picker |
 | **Subscriptions** | Amounts, billing cycles, who pays, upcoming renewals, renewal reminders (amounts are in rupees) |

@@ -79,6 +79,13 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.Month
 
+/** "1 day" for exactly one day, otherwise "12.5 days" (amounts are hundredths of a day). */
+@Composable
+internal fun daysText(units: Int): String = stringResource(
+    if (units == 100) R.string.office_days_one else R.string.office_days_many,
+    LeaveAmount.format(units),
+)
+
 private fun messageText(context: Context, messageRes: Int): String = context.getString(messageRes)
 
 private sealed interface LeaveDialogTarget {
@@ -305,7 +312,7 @@ private fun BalanceCard(
                 val other = used[LeaveKind.OTHER] ?: 0
                 if (other > 0) {
                     Text(
-                        stringResource(R.string.office_leave_other_used, LeaveAmount.format(other)),
+                        stringResource(R.string.office_leave_other_used, daysText(other)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
@@ -537,7 +544,7 @@ private fun LeaveDialog(
                 // A warning only: the leave can still be saved, the balance just goes negative (red).
                 if (overBalance > 0) {
                     Text(
-                        stringResource(R.string.office_leave_over_balance, LeaveAmount.format(overBalance), stringResource(kind.labelRes())),
+                        stringResource(R.string.office_leave_over_balance, daysText(overBalance), stringResource(kind.labelRes())),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -677,7 +684,7 @@ private fun EarnedMonthsDialog(year: Int, months: List<Int>, today: LocalDate, o
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(stringResource(R.string.office_earned_total, LeaveAmount.format(total)), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.office_earned_total, daysText(total)), style = MaterialTheme.typography.titleSmall)
                 (1..12).forEach { month ->
                     val state = typed[month - 1]
                     val open = LeaveBalances.canEnterEarned(year, month, today)

@@ -644,7 +644,7 @@
     <string name="office_leave_kind_label">Kind of leave</string>
     <string name="office_first_half_leave">%1$s, first half on leave (%2$s)</string>
     <string name="office_second_half_leave">%1$s, second half on leave (%2$s)</string>
-    <string name="office_leave_over_balance">This takes you %1$s days over your %2$s balance. You can still save it.</string>
+    <string name="office_leave_over_balance">This takes you %1$s over your %2$s balance. You can still save it.</string>
     <string name="office_leave_year_prev">Previous year</string>
     <string name="office_leave_year_next">Next year</string>
     <string name="office_leave_balance_mine">Your leave in %1$d</string>
@@ -658,7 +658,9 @@
     <string name="office_leave_balance_line_earned">Earned so far %1$s &#183; Used %2$s</string>
     <string name="office_leave_left">%1$s left</string>
     <string name="office_leave_over">%1$s over</string>
-    <string name="office_leave_other_used">Other leave used: %1$s days</string>
+    <string name="office_leave_other_used">Other leave used: %1$s</string>
+    <string name="office_days_one">%1$s day</string>
+    <string name="office_days_many">%1$s days</string>
     <string name="office_leave_none_on">No leave types are switched on for this year.</string>
     <string name="office_leave_earned_missing">%1$s isn&#8217;t filled in yet.</string>
     <string name="office_leave_earned_enter">Enter it</string>
@@ -670,7 +672,7 @@
     <string name="office_allow_bad">Use a number like 12 or 7.5.</string>
     <string name="office_earned_title">Earned leave in %1$d</string>
     <string name="office_earned_hint">Enter the days you earned in each month. A month can be filled in once it has ended, or on its last day.</string>
-    <string name="office_earned_total">Earned so far: %1$s days</string>
+    <string name="office_earned_total">Earned so far: %1$s</string>
     <string name="office_earned_not_yet">Not yet</string>
     <string name="office_earned_days">Days earned</string>
     <string name="backup_table_leave_allowances">Leave days</string>

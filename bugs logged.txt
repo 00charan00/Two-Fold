@@ -48,6 +48,18 @@ BUG-08  [LOW]  FIXED
         More tab, automatic backup: the folder was shown as the raw Android name "primary:Documents".
         Fix: it now reads "Internal storage / Documents".
 
+BUG-09  [LOW]  FIXED   (task 59, office leave)
+        The Leave screen said "Other leave used: 1 days", "over your Casual balance by 1 days" and "Earned so far: 1 days".
+        Fix: one helper (`daysText`) now writes "1 day" for exactly one day and "12.5 days" otherwise, used in all three places.
+
+TASK 59 (office changes: per-person holidays, leave balances, half days, Earned, quarter schedules) - checked on both phones, no other bug:
+   Holiday added on Sharu's phone appears read-only on testc1's phone; the calendar day shows "Holiday" for its owner and "Home" for the other.
+   Allowance 18/8/12.5: used and left update when leave is added; half day = 0.5; 10 working days of Casual over an 8-day balance shows the
+   warning, still saves, and shows "2 over" in red. The partner's phone shows the same balances, read-only. Only switched-on types are offered.
+   Earned: comma and dot decimals both accepted, total is the sum of the months, months that have not ended are locked, switches carry over to the next year.
+   Quarter schedule (2 weeks repeating, 3 and 2 office days): shown as "In use now", the calendar and "Free days together" follow it; the partner sees it.
+   Installing over the old database (version 21) kept all data and both phones kept syncing.
+
 NOTE (not a bug): while testing I accidentally tapped "Period started today" on Sharu's phone, which logged a one-day period on 1 Jan.
 I deleted it again; that also tested period delete. The test data on the server also still contains your old test items
 (for example the waiting delete request for "Zindagi Na Milegi Dobara").
