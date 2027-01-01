@@ -2,7 +2,9 @@
 
 Rewritten 2027-01-01 after the password vault; **revised 2027-01-01 (later) with the user's new change list (emoji, custom values, navigation, period
 fixes, sync indicator, delete icons, logo, and more). AWAITING THE USER'S APPROVAL: nothing in tasks 39 to 54 is started.**
-This is the one table to look at to see where the project stands. Weights are points (a rough effort estimate, not exact). **Total 238 points.**
+This is the one table to look at to see where the project stands. Weights are points (a rough effort estimate, not exact). **Total 256 points** (238 original plan + 3 for task 55 + 15 for the new Office tasks 56 to 59).
+
+**NEW (2027-01-01, later): Office schedule changes, tasks 56 to 59 (holidays per person, leave balance per year with half days and Earned leave, a usual week that changes every quarter and can alternate). PLANNED, AWAITING THE USER'S ANSWERS TO THE OPEN QUESTIONS AND APPROVAL: nothing in 56 to 59 is started.**
 Update the Status column in the same commit as any change.
 Details: `SPEC_CHECKLIST.md` (what was asked), `TEST_STATUS.md` (what is proven on a phone), `CLAUDE.md` (where we stopped,
 how to work), `CYCLE_INTEGRATION_PLAN.md` (Floralis details).
@@ -70,9 +72,13 @@ Items 1 to 38 are unchanged.
 | **53** | **Fix everything task 52 finds** (was 37d) | 52 | 3 | 100% | Done: Calendar tab label, hidden summary cards (Bucket, Places, Watchlist, Packing), one-day period wording, dark-theme drops, backup folder name |
 | **54** | **Docs:** README, ARCHITECTURE, SECURITY, FIRESTORE_SCHEMA, BACKUP_FORMAT, TEST_STATUS, this plan (was 37e) | 53 | 1 | 100% | Done |
 | **55** | **App visits (user's extra request, More tab):** both partners see when the other opened the app today and a count, always on, no setting to disable. `appVisits` (Room v21), rules + 6 tests, `AppVisitCoordinator` (logs on foreground, self-purges after the retention window) | - | 3 | 100% | Done and seen live on both emulators (rules published 2027-01-01): a cold start, and a brief background/foreground, both logged and synced to the partner's "X's app activity" card within seconds, counts and times matched on both sides. Found and fixed one bug first: a cold start raced the session restoring, so the very first open after launching the app was silently dropped; `logVisit()` now waits briefly for the session before giving up. Not yet seen: an entry actually expiring (would need a day to pass) |
-| | **WHOLE PROJECT** | | **241** | **100%** | **Everything built and live-tested, including task 55.** Not seen on a phone: emoji typed in a field, the orange and red sync indicators, real fingerprint, notification timing, an app-visit entry expiring after a day |
+| **56** | **Holidays per person** (we work at different offices): each holiday belongs to one person; you add, change and delete only your own; both see both lists; calendar, leave counting, free days together and office notifications use each person's own holidays. Room v22, rules + tests, backup | - | 2 | 0% | Planned |
+| **57** | **Leave types, yearly allowance and balance:** Annual, Casual, Sick, Bereavement, Earned (each person switches types on or off for their office); allowance typed per calendar year per type; half-day leave; Earned adds up every month (monthly amount + opening balance typed by the person); balance = allowed minus used, goes down when leave is applied and back up when it is edited or deleted; over balance = warning, still saved, red negative; **both people's balances are shown to both**. Room v23, new `leaveAllowances` collection, rules + tests, backup | 56 | 6 | 0% | Planned (open questions 1 to 4) |
+| **58** | **Usual week that changes every quarter and can alternate:** a usual week starts from a date, repeats over 1 to 4 weeks (for example one week 3 office days, next week 2), and a new one is added each quarter; older dates keep their old pattern; used by the calendar, free days together, leave counting and notifications. Room v24, rules + tests, backup | 56 | 4 | 0% | Planned |
+| **59** | **Test on both emulators, fix what it finds, docs** for tasks 56 to 58 (different holidays per person, both balances visible, half day, Earned on and off, 3-day and 2-day alternating weeks across a week and a quarter boundary, leave across a year end, negative balance, upgrade over the old database) | 56-58 | 3 | 0% | Planned |
+| | **WHOLE PROJECT** | | **256** | **94%** | **241 done (94%), 15 to do (6%)**: tasks 56 to 59. Not seen on a phone: emoji typed in a field, the orange and red sync indicators, real fingerprint, notification timing, an app-visit entry expiring after a day |
 
-Order of work: 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54. One task at a time. Each task is one commit (pushed, no co-author lines).
+Order of work: 39 to 55 are done. Next: 56, 57, 58, 59. One task at a time. Each task is one commit (pushed, no co-author lines). **Rules:** tasks 56, 57 and 58 each change `firestore.rules`; to keep it simple for the user, all three are built and tested first and the user publishes the rules **once**, after 58 and before the live test in 59.
 Tasks 39 to 51 are all implementation; **no end-to-end testing is left for the end of those tasks except their own quick checks; the full test is 52.**
 
 ## Tasks in detail (what, acceptance criteria)
@@ -190,7 +196,42 @@ Record every result honestly in `TEST_STATUS.md`.
 ### 53 Fix findings; 54 Docs
 Fix what 52 finds, re-test the fixed parts; then docs; commit and push with no co-author lines.
 
+### 56 Holidays per person
+- **Depends on:** nothing (Office module, already built). **Why:** the two of you work at different offices, so holidays are not the same.
+- Every holiday gets an owner (`ownerUid`). You add, change and delete only your own; your partner sees them (labelled with the name) but cannot change them. The screen shows two lists: yours and your partner's.
+- The calendar, leave-day counting, "free days together" and the office reminders use each person's OWN holidays. A partner's holiday no longer marks a day as a holiday for you.
+- Holidays already saved stay with the person who added them (`createdBy`). Room v22 (adds `ownerUid`, filled from `createdBy`); rules: create must set `ownerUid` = the caller, only the owner updates or deletes (deleting a missing document stays harmless); rules tests; backup table `holidays` gains `ownerUid` and a restore brings back only your own.
+- **Acceptance:** two people with different holidays each see their own marked on their own row only; the partner cannot edit or delete the other's; free days together use both; old holidays still show under the right person after the upgrade; build, unit tests, rules tests and lint pass.
+
+### 57 Leave types, yearly allowance and balance
+- **Depends on:** 56 (holidays decide which days are charged).
+- **Types:** Annual, Casual, Sick, Bereavement, Earned. The old custom "Other" is removed from the add form; old "Other" leave stays visible and counts toward no balance. New stored keys `bereavement` and `earned` (rules still accept `other` so old records stay editable).
+- **Per person, per office:** a switch for each type (proposed defaults: Annual, Casual, Sick on; Bereavement and Earned off). A type that is off is not shown and has no balance.
+- **Allowance:** typed by the person for each calendar year and type (for example Annual 18). Stored as whole hundredths of a day (so 7.5 or 1.25 never drift). New collection `leaveAllowances/{uid}_{year}`. **No carry-over:** to carry days over, type them into that year's number.
+- **Earned (when on):** the person types "days earned each month" and an "opening balance" for the year; the available Earned days grow by the monthly amount every month (credited at the month boundary, see open question 1).
+- **Balance** = allowed (or earned so far) minus used. It is worked out from the leave records every time, so editing or deleting leave gives the days back and nothing can drift.
+- **Half day:** one single day, first half or second half, counts 0.5 of a day. Multi-day blocks stay whole days. The calendar marks a half-day leave; the other half of that day follows the usual week.
+- **Over the balance:** the app warns and still saves; the balance shows negative in red.
+- **Charged days:** only working days (Office or Home in that person's usual week) that are not that person's holidays; Off days and holidays are not charged; a block that crosses 31 Dec / 1 Jan is split between the two years.
+- **Shown to both:** the Leave screen shows your balances and your partner's balances (read-only), with a year switcher.
+- Room v23, rules for `leaveAllowances` (owner writes, both read) and the new `kind` values, rules tests, backup table `leave_allowances`, unit tests for the balance maths (half days, year split, Earned growth, negative).
+- **Acceptance:** applying 3 Annual days lowers Annual by 3; deleting them restores it; a half day lowers it by 0.5; going over shows a warning, saves, and shows red negative; the partner's balances are visible; Earned appears only when switched on and grows each month; build, unit tests, rules tests and lint pass.
+
+### 58 Usual week that changes every quarter and can alternate
+- **Depends on:** 56 (leave counting and free days use both).
+- A usual week becomes a **schedule period**: a start date, a repeat length of 1 to 4 weeks, and for each of those weeks Office / Home / Off for Monday to Sunday, plus which week of the repeat the start date falls in. Example: 2-week repeat, week 1 = Mon, Tue, Wed at the office, week 2 = Mon, Tue at the office.
+- A new period is added each quarter when the office gives the new days. For any date, the latest period that starts on or before it applies, so **past days keep their old pattern**.
+- Your current single usual week becomes your first period (1-week repeat, applies from the earliest date), so nothing is lost.
+- Weeks count from Monday; the rotation continues by calendar week regardless of holidays or leave.
+- The calendar, today's status, "free days together", leave-day counting and office reminders all follow it. The partner can view yours (read-only).
+- New collection for the periods (final name decided in the design), Room v24 with a migration that keeps the old week, rules + tests, backup table, unit tests (alternating weeks, a quarter boundary, a year boundary, the migrated week).
+- **Acceptance:** with a 2-week repeat of 3 days then 2 days, the calendar shows 3 office days one week and 2 the next, repeating; adding a new quarter's pattern changes only dates from its start date on; free days together and leave counting follow it; build, unit tests, rules tests and lint pass.
+
+### 59 Test, fix, docs (tasks 56 to 58)
+- The user publishes `firestore.rules` once (after 58). Then test on both emulators: different holidays per person; both balances visible to both; half day; Earned on and off; an alternating 3-day / 2-day week across a week boundary and a quarter boundary; leave across a year end; negative balance warning; installing over the old (v21) database keeps all data. Log results honestly in `TEST_STATUS.md` (and bugs in `bugs logged.txt`), fix what is found, update README, ARCHITECTURE, SECURITY, FIRESTORE_SCHEMA, BACKUP_FORMAT.
+
 ## Decisions from the user's review (2027-01-01)
+- **Office changes (tasks 56 to 58), decided by the user:** holidays are per person; leave types are Annual, Casual, Sick, Bereavement and Earned; allowance typed per year with **no carry-over** (carried days are typed into that year's allowance); going over the balance only warns and is still saved (negative in red); the custom "Other" type goes away (old Other leave stays visible, counts toward no balance); **half-day leave is wanted**; **both people see both balances**; **Earned leave adds up every month and some offices have it and some do not**; the usual week comes from the office every quarter and can alternate (one week 3 days, the next 2).
 - **Task 40:** no emoji anywhere, vault included, restored backups included. (Written into task 40.)
 - **Task 47:** personal items ask "Are you sure?" only; shared items also ask the partner. Confirmed.
 - **Task 51:** use the supplied image as the logo. (Written into task 51.)
@@ -198,8 +239,11 @@ Fix what 52 finds, re-test the fixed parts; then docs; commit and push with no c
 
 - **Task 46:** safe days show for both when she turns the switch on; Health tab calendar only. The switch becomes a synced setting (rules re-publish needed). Weight raised from 2 to 3 points.
 
-## Still open
-Nothing. Waiting only for the user's approval of the plan.
+## Still open (questions for the user about tasks 56 to 58)
+1. **Earned, when is the month's day added?** At the start of the month or at the end of it? (Proposed: the end of the month, the usual office rule, so in March after the 31st you have 3 months of Earned.)
+2. **Earned opening balance:** Earned normally carries over. Proposed: you type an "opening balance" for Earned for each year (the same idea as no carry-over for the other types). OK?
+3. **Which types can be switched off for an office?** Proposed: every type has a switch; Annual, Casual and Sick start on, Bereavement and Earned start off. OK, or should some types always be on?
+4. **Half day:** proposed as one single day, first half or second half, counting 0.5, with the rest of the day following the usual week; multi-day blocks stay whole days. Is that enough, or do you need a half day at the start or end of a longer block?
 
 ## Reporting rule (user's standing request)
 After each task: (1) what was done in plain words; (2) the FULL table above with updated status and done/to-do totals in %; (3) exactly what the user must do next, as beginner-friendly
@@ -210,4 +254,4 @@ step-by-step instructions (or "nothing"); (4) ask whether to start the next task
 - Hard constraints: Firebase Spark only (Auth + Firestore), no Cloud Functions, no Storage, no user images, no paid APIs, no analytics/ads, no external calendar. Kotlin stays 2.4.0, kotlinx-serialization stays 1.7.3.
 - Never write passwords into the repo, docs, commits or chat. Do not edit files through shell commands (use the IDE tools).
 - Test on emulators 5554/5556 without asking. Commit and push after each logical step to `00charan00/Two-Fold` branch `main`.
-- **Do not start tasks 39 to 54 until the user approves this plan.** Then execute strictly one at a time.
+- Tasks 39 to 55 are done. **Do not start tasks 56 to 59 until the user answers the open questions above and approves the plan.** Then execute strictly one at a time.
