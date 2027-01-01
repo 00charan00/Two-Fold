@@ -7,7 +7,6 @@ import com.twofold.app.data.local.HolidayEntity
 import com.twofold.app.data.local.LeaveAllowanceEntity
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionEntity
-import com.twofold.app.data.local.OfficePatternEntity
 import com.twofold.app.data.local.OfficeScheduleEntity
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -15,11 +14,6 @@ import javax.inject.Singleton
 
 /** Remote side of office-schedule writes. An interface so repository logic can be tested without Firebase. */
 interface OfficeRemote {
-    fun createPattern(space: ActiveSpace, entity: OfficePatternEntity): RemoteWrite
-
-    /** [changes] holds only the days that changed (see [patternChanges]). */
-    fun updatePattern(space: ActiveSpace, uid: String, changes: Map<String, Any?>): RemoteWrite
-
     fun createException(space: ActiveSpace, entity: OfficeExceptionEntity): RemoteWrite
     fun updateException(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite
     fun deleteException(space: ActiveSpace, id: String): RemoteWrite
@@ -42,6 +36,7 @@ interface OfficeRemote {
 
     /** [changes] holds only the fields that changed (see [allowanceChanges]). */
     fun updateAllowance(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite
+    fun deleteAllowance(space: ActiveSpace, id: String): RemoteWrite
 }
 
 /**
@@ -53,16 +48,6 @@ interface OfficeRemote {
 class FirestoreOfficeRemote @Inject constructor(
     private val paths: FirestorePaths,
 ) : OfficeRemote {
-
-    override fun createPattern(space: ActiveSpace, entity: OfficePatternEntity): RemoteWrite {
-        val task = paths.officePattern(space.coupleId, entity.uid).set(entity.toFirestoreCreate())
-        return RemoteWrite { task.await() }
-    }
-
-    override fun updatePattern(space: ActiveSpace, uid: String, changes: Map<String, Any?>): RemoteWrite {
-        val task = paths.officePattern(space.coupleId, uid).update(changes.withServerUpdateTime())
-        return RemoteWrite { task.await() }
-    }
 
     override fun createException(space: ActiveSpace, entity: OfficeExceptionEntity): RemoteWrite {
         val task = paths.officeException(space.coupleId, entity.id).set(entity.toFirestoreCreate())
@@ -131,6 +116,11 @@ class FirestoreOfficeRemote @Inject constructor(
 
     override fun updateAllowance(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite {
         val task = paths.leaveAllowance(space.coupleId, id).update(changes.withServerUpdateTime())
+        return RemoteWrite { task.await() }
+    }
+
+    override fun deleteAllowance(space: ActiveSpace, id: String): RemoteWrite {
+        val task = paths.leaveAllowance(space.coupleId, id).delete()
         return RemoteWrite { task.await() }
     }
 }

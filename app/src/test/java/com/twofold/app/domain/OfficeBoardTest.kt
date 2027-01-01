@@ -7,7 +7,6 @@ import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.Leave
 import com.twofold.app.domain.model.LeaveKind
 import com.twofold.app.domain.model.OfficeBoard
-import com.twofold.app.domain.model.OfficeLogic
 import com.twofold.app.domain.model.WorkMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,17 +23,17 @@ class OfficeBoardTest {
     private val sat = LocalDate.of(2027, 3, 6)
 
     private fun board(
-        partnerPattern: Boolean = true,
+        partnerSchedule: Boolean = true,
         exceptions: List<DayException> = emptyList(),
         holidays: List<Holiday> = emptyList(),
         leaves: List<Leave> = emptyList(),
         partnerUid: String? = "bob",
     ): OfficeBoard {
-        val patterns = buildMap {
-            put("alice", OfficeLogic.defaultPattern("alice"))
-            if (partnerPattern) put("bob", OfficeLogic.defaultPattern("bob"))
+        val periods = buildList {
+            add(weeklyPeriod("alice"))
+            if (partnerSchedule) add(weeklyPeriod("bob"))
         }
-        return OfficeBoard("alice", partnerUid, "Alice", "Bob", patterns, exceptions, holidays, leaves)
+        return OfficeBoard("alice", partnerUid, "Alice", "Bob", exceptions, holidays, leaves, periods = periods)
     }
 
     private fun exception(uid: String, date: LocalDate, mode: WorkMode) =
@@ -67,17 +66,15 @@ class OfficeBoardTest {
         val b = board(holidays = listOf(holiday(mon, by = "alice")))
         assertEquals(DayKind.HOLIDAY, b.mine(mon).kind)
         assertEquals(DayKind.OFFICE, b.partners(mon).kind)
-        assertTrue(b.sharedFreeDays(mon, mon).isEmpty()) // only one of them is free
         assertEquals(1, b.holidaysOf("alice").size)
         assertTrue(b.holidaysOf("bob").isEmpty())
     }
 
     @Test
-    fun bothHolidaysOnTheSameDayMakeItAFreeDayTogether() {
+    fun bothCanHaveAHolidayOnTheSameDay() {
         val b = board(holidays = listOf(holiday(mon, by = "alice"), holiday(mon, by = "bob")))
         assertEquals(DayKind.HOLIDAY, b.mine(mon).kind)
         assertEquals(DayKind.HOLIDAY, b.partners(mon).kind)
-        assertEquals(listOf(mon), b.sharedFreeDays(mon, mon))
     }
 
     @Test
@@ -92,21 +89,22 @@ class OfficeBoardTest {
     }
 
     @Test
-    fun unknownPersonOrMissingPatternIsNotSetAndNeverFree() {
+    fun unknownPersonOrMissingScheduleStaysBlank() {
         val noPartner = board(partnerUid = null)
         assertEquals(DayKind.UNSET, noPartner.partners(sat).kind)
-        assertTrue(noPartner.sharedFreeDays(sat, sat.plusDays(1)).isEmpty())
 
-        val noPattern = board(partnerPattern = false)
-        assertFalse(noPattern.hasPattern("bob"))
-        assertEquals(DayKind.UNSET, noPattern.partners(mon).kind)
-        assertTrue(noPattern.sharedFreeDays(sat, sat.plusDays(1)).isEmpty())
+        val noSchedule = board(partnerSchedule = false)
+        assertFalse(noSchedule.hasSchedule("bob"))
+        assertTrue(noSchedule.hasSchedule("alice"))
+        assertEquals(DayKind.UNSET, noSchedule.partners(mon).kind)
+        assertFalse(noSchedule.partners(mon).isFree)
     }
 
     @Test
-    fun sharedFreeDaysFindTheWeekend() {
-        val b = board()
-        assertEquals(listOf(sat, sat.plusDays(1)), b.sharedFreeDays(mon, mon.plusDays(6)))
+    fun leaveWithoutAScheduleSkipsTheWeekendButCountsWeekdays() {
+        // Bob has no schedule: a Monday to Sunday leave still uses five days, not seven.
+        val b = board(partnerSchedule = false, leaves = listOf(leave("bob", mon, mon.plusDays(6))))
+        assertEquals(500, b.leaveUsed("bob", 2027)[LeaveKind.ANNUAL])
     }
 
     @Test

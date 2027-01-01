@@ -63,8 +63,6 @@ data class OfficeSummary(
     val me: DayStatus,
     val partner: DayStatus,
     val partnerName: String?,
-    /** The next day (today included) when both are free, within [HomeViewModel.FREE_DAY_LOOKAHEAD_DAYS], or null. */
-    val nextFreeDay: LocalDate?,
     /** The leave starting or running soonest, either partner's, or null. */
     val nextLeave: Leave?,
     val nextLeaveOwnerName: String?,
@@ -207,7 +205,7 @@ class HomeViewModel @Inject constructor(
             .take(MAX_TRIPS)
 
         val board = p2.board
-        val hasSchedule = board.hasPattern(board.meUid) || board.hasPattern(board.partnerUid)
+        val hasSchedule = board.hasSchedule(board.meUid) || board.hasSchedule(board.partnerUid)
         val nextLeave = board.leaves
             .filter { !it.endDate.isBefore(today) }
             .minWithOrNull(compareBy<Leave> { it.startDate }.thenBy { it.id })
@@ -215,7 +213,6 @@ class HomeViewModel @Inject constructor(
             me = board.mine(today),
             partner = board.partners(today),
             partnerName = board.partnerName,
-            nextFreeDay = board.sharedFreeDays(today, today.plusDays(FREE_DAY_LOOKAHEAD_DAYS.toLong())).firstOrNull(),
             nextLeave = nextLeave,
             nextLeaveOwnerName = nextLeave?.let { if (it.uid == board.meUid) null else board.partnerName },
             hasAnySchedule = hasSchedule,
@@ -328,6 +325,5 @@ class HomeViewModel @Inject constructor(
         const val DATES_DAYS = 60
         const val MAX_RECENT = 6
         const val RENEWAL_DAYS = 30
-        const val FREE_DAY_LOOKAHEAD_DAYS = 60
     }
 }

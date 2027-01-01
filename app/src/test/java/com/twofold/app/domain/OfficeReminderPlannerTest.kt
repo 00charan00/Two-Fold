@@ -6,7 +6,6 @@ import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.Leave
 import com.twofold.app.domain.model.LeaveKind
 import com.twofold.app.domain.model.OfficeBoard
-import com.twofold.app.domain.model.OfficeLogic
 import com.twofold.app.domain.model.WorkMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,7 +20,7 @@ import java.time.ZoneOffset
 class OfficeReminderPlannerTest {
     private val utc: ZoneId = ZoneOffset.UTC
 
-    // 2027-03-01 is a Monday; the default pattern is Mon-Fri office, Sat/Sun off.
+    // 2027-03-01 is a Monday; the test schedule is Mon-Fri office, Sat/Sun off.
     private val mon = LocalDate.of(2027, 3, 1)
     private val tue = mon.plusDays(1)
     private val wed = mon.plusDays(2)
@@ -33,13 +32,13 @@ class OfficeReminderPlannerTest {
         exceptions: List<DayException> = emptyList(),
         holidays: List<Holiday> = emptyList(),
         leaves: List<Leave> = emptyList(),
-        partnerPattern: Boolean = true,
+        partnerSchedule: Boolean = true,
     ): OfficeBoard {
-        val patterns = buildMap {
-            put("me", OfficeLogic.defaultPattern("me"))
-            if (partnerPattern) put("bob", OfficeLogic.defaultPattern("bob"))
+        val periods = buildList {
+            add(weeklyPeriod("me"))
+            if (partnerSchedule) add(weeklyPeriod("bob"))
         }
-        return OfficeBoard(me, "bob", "Me", "Bob", patterns, exceptions, holidays, leaves)
+        return OfficeBoard(me, "bob", "Me", "Bob", exceptions, holidays, leaves, periods = periods)
     }
 
     private fun leave(
@@ -258,7 +257,7 @@ class OfficeReminderPlannerTest {
 
     @Test
     fun morning_omitsPartnerWhenTheirStatusIsUnknown() {
-        val result = plan(board(partnerPattern = false), morningOnly, "2027-03-01T08:30:00Z")
+        val result = plan(board(partnerSchedule = false), morningOnly, "2027-03-01T08:30:00Z")
         assertNull((result.due.single() as OfficeNotice.Morning).partner)
     }
 

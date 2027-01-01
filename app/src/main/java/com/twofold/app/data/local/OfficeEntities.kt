@@ -6,28 +6,8 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Local copy of `couples/{coupleId}/officePatterns/{uid}`: one person's usual week. The document id is the owner's uid,
- * so [uid] is the primary key. Each day holds `office`, `home` or `off`. [pendingSync] is true from a local write until
- * the server confirms it.
- */
-@Entity(tableName = "office_patterns", indices = [Index("coupleId")])
-data class OfficePatternEntity(
-    @PrimaryKey val uid: String,
-    val coupleId: String,
-    val mon: String,
-    val tue: String,
-    val wed: String,
-    val thu: String,
-    val fri: String,
-    val sat: String,
-    val sun: String,
-    val updatedAtMs: Long,
-    val pendingSync: Boolean,
-)
-
-/**
- * Local copy of `couples/{coupleId}/officeSchedules/{uid}_{startDate}`: a usual week that starts on [startDate] and can repeat
- * over [repeatWeeks] weeks (1 to 4; the office gives new days every quarter, and one week can have 3 office days, the next 2).
+ * Local copy of `couples/{coupleId}/officeSchedules/{uid}_{startDate}`: a week pattern that runs from [startDate] to [endDate]
+ * and can repeat over [repeatWeeks] weeks (1 to 4; the office gives new days every quarter, and one week can have 3 office days, the next 2).
  * [anchorWeek] says which week of the repeat the week containing [startDate] is (0 = the first). Each week is seven letters,
  * Monday first: `o` office, `h` home, `x` off. Weeks after [repeatWeeks] are kept as `xxxxxxx` and ignored.
  */
@@ -37,6 +17,8 @@ data class OfficeScheduleEntity(
     val coupleId: String,
     val uid: String,
     val startDate: String,
+    /** Last day the schedule applies (inclusive), `YYYY-MM-DD`. */
+    val endDate: String,
     val repeatWeeks: Int,
     val anchorWeek: Int,
     val w1: String,

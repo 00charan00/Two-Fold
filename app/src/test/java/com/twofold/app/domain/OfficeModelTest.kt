@@ -5,7 +5,6 @@ import com.twofold.app.domain.model.DayKind
 import com.twofold.app.domain.model.DaySource
 import com.twofold.app.domain.model.DayStatus
 import com.twofold.app.domain.model.ExceptionValidationError
-import com.twofold.app.domain.model.FreeStretch
 import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.HolidayValidationError
 import com.twofold.app.domain.model.Leave
@@ -14,14 +13,12 @@ import com.twofold.app.domain.model.LeavePart
 import com.twofold.app.domain.model.LeaveValidationError
 import com.twofold.app.domain.model.OfficeLogic
 import com.twofold.app.domain.model.OfficeValidation
-import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 
@@ -30,7 +27,8 @@ class OfficeModelTest {
     private val mon = LocalDate.of(2027, 3, 1)
     private val sat = LocalDate.of(2027, 3, 6)
 
-    private val pattern = OfficeLogic.defaultPattern("me") // Mon-Fri office, Sat/Sun off
+    /** Mon-Fri office, Sat/Sun off, for every date (what a schedule covering the date says). */
+    private val pattern: (LocalDate) -> WorkMode? = { d -> OFFICE_WEEK[d.dayOfWeek] }
 
     private fun exception(date: LocalDate, mode: WorkMode, note: String = "") =
         DayException("me", date, mode, note, Instant.EPOCH, false)
@@ -43,11 +41,11 @@ class OfficeModelTest {
 
     private fun status(
         date: LocalDate,
-        p: WeeklyPattern? = pattern,
+        p: (LocalDate) -> WorkMode? = pattern,
         e: List<DayException> = emptyList(),
         h: List<Holiday> = emptyList(),
         l: List<Leave> = emptyList(),
-    ) = OfficeLogic.statusOn(date, p, e, h, l)
+    ) = OfficeLogic.statusOnBy(date, p, e, h, l)
 
     // ---- single-day status --------------------------------------------------------------------
 
@@ -59,8 +57,8 @@ class OfficeModelTest {
     }
 
     @Test
-    fun noPatternMeansUnknownNotInvented() {
-        val s = status(mon, p = null)
+    fun noScheduleMeansUnknownNotInvented() {
+        val s = status(mon, p = { null })
         assertEquals(DayKind.UNSET, s.kind)
         assertEquals(DaySource.NONE, s.source)
         assertFalse(s.isFree)
@@ -112,66 +110,9 @@ class OfficeModelTest {
     }
 
     @Test
-    fun patternDefaultsToOffForAMissingDay() {
-        val p = WeeklyPattern("me", emptyMap(), Instant.EPOCH, false)
-        assertEquals(WorkMode.OFF, p.modeOn(DayOfWeek.MONDAY))
-    }
-
-    // ---- shared free days -----------------------------------------------------------------------
-
-    @Test
-    fun sharedFreeDaysNeedBothPeopleFree() {
-        val mine = { d: LocalDate -> status(d) }
-        val partnerPattern = pattern.copy(
-            uid = "p",
-            modes = pattern.modes + (DayOfWeek.FRIDAY to WorkMode.OFF),
-        )
-        val partners = { d: LocalDate -> OfficeLogic.statusOn(d, partnerPattern, emptyList(), emptyList(), emptyList()) }
-        val free = OfficeLogic.sharedFreeDays(mon, mon.plusDays(6), mine, partners)
-        // Mon..Fri: I work every weekday, so Friday is NOT shared free; only Sat and Sun are.
-        assertEquals(listOf(sat, sat.plusDays(1)), free)
-    }
-
-    @Test
-    fun aWeekdayHolidayForBothCountsAsFree() {
-        val h = listOf(holiday(mon))
-        val free = OfficeLogic.sharedFreeDays(
-            mon, mon,
-            { d -> status(d, h = h) },
-            { d -> status(d, h = h) },
-        )
-        assertEquals(listOf(mon), free)
-    }
-
-    @Test
-    fun unknownPartnerScheduleIsNeverReportedAsFree() {
-        val free = OfficeLogic.sharedFreeDays(
-            sat, sat.plusDays(1),
-            { d -> status(d) },
-            { d -> status(d, p = null) },
-        )
-        assertTrue(free.isEmpty())
-    }
-
-    @Test
     fun emptyRangeGivesNoDays() {
         assertTrue(OfficeLogic.datesBetween(mon, mon.minusDays(1)).isEmpty())
         assertEquals(listOf(mon), OfficeLogic.datesBetween(mon, mon))
-    }
-
-    @Test
-    fun stretchesGroupConsecutiveDays() {
-        val dates = listOf(sat.plusDays(1), sat, mon.plusDays(10), sat, mon.plusDays(11), mon.plusDays(20))
-        assertEquals(
-            listOf(
-                FreeStretch(sat, sat.plusDays(1)),
-                FreeStretch(mon.plusDays(10), mon.plusDays(11)),
-                FreeStretch(mon.plusDays(20), mon.plusDays(20)),
-            ),
-            OfficeLogic.stretches(dates),
-        )
-        assertEquals(2, FreeStretch(sat, sat.plusDays(1)).days)
-        assertTrue(OfficeLogic.stretches(emptyList()).isEmpty())
     }
 
     // ---- leave counting ---------------------------------------------------------------------------
@@ -179,7 +120,7 @@ class OfficeModelTest {
     @Test
     fun leaveDoesNotUseUpWeekendsOrHolidays() {
         // Mon 1 Mar .. Mon 8 Mar: 6 weekdays (Mon-Fri + Mon), minus one holiday on Wednesday = 5.
-        val used = OfficeLogic.leaveUsed(
+        val used = OfficeLogic.leaveUsedBy(
             2027, pattern, listOf(holiday(mon.plusDays(2))), listOf(leave(mon, mon.plusDays(7))),
         )
         assertEquals(500, used[LeaveKind.ANNUAL]) // amounts are hundredths of a day
@@ -192,15 +133,16 @@ class OfficeModelTest {
             leave(LocalDate.of(2026, 12, 30), LocalDate.of(2027, 1, 1), LeaveKind.ANNUAL), // Wed 30, Thu 31, Fri 1 Jan
             leave(mon, mon, LeaveKind.SICK),
         )
-        val used = OfficeLogic.leaveUsed(2027, pattern, emptyList(), l)
+        val used = OfficeLogic.leaveUsedBy(2027, pattern, emptyList(), l)
         assertEquals(100, used[LeaveKind.ANNUAL]) // only 1 Jan 2027 is in 2027
         assertEquals(100, used[LeaveKind.SICK])
     }
 
     @Test
-    fun withoutAPatternEveryLeaveDayCounts() {
-        val used = OfficeLogic.leaveUsed(2027, null, emptyList(), listOf(leave(sat, sat.plusDays(1))))
-        assertEquals(200, used[LeaveKind.ANNUAL])
+    fun withoutAScheduleWeekdaysCountButAWeekendDoesNot() {
+        // Fri 5 Mar to Tue 9 Mar: Fri, Mon and Tue count; Sat and Sun are never leave days.
+        val used = OfficeLogic.leaveUsedBy(2027, { null }, emptyList(), listOf(leave(mon.plusDays(4), mon.plusDays(8))))
+        assertEquals(300, used[LeaveKind.ANNUAL])
     }
 
     @Test
@@ -267,14 +209,14 @@ class OfficeModelTest {
 
     @Test
     fun casualLeave_usesWorkingDaysLikeAnyOtherKind() {
-        val used = OfficeLogic.leaveUsed(2027, pattern, emptyList(), listOf(leave(mon, mon.plusDays(6), LeaveKind.CASUAL)))
+        val used = OfficeLogic.leaveUsedBy(2027, pattern, emptyList(), listOf(leave(mon, mon.plusDays(6), LeaveKind.CASUAL)))
         assertEquals(500, used[LeaveKind.CASUAL]) // Mon-Fri; the weekend does not count
         assertEquals(0, used[LeaveKind.ANNUAL])
     }
 
     @Test
     fun bereavementAndEarnedLeave_areCountedLikeAnyOtherKind() {
-        val used = OfficeLogic.leaveUsed(
+        val used = OfficeLogic.leaveUsedBy(
             2027, pattern, emptyList(),
             listOf(leave(mon, mon.plusDays(1), LeaveKind.BEREAVEMENT), leave(mon.plusDays(7), mon.plusDays(7), LeaveKind.EARNED)),
         )
@@ -289,20 +231,20 @@ class OfficeModelTest {
 
     @Test
     fun aHalfDayCountsAsHalfADayOfLeave() {
-        val used = OfficeLogic.leaveUsed(2027, pattern, emptyList(), listOf(halfDay(mon), halfDay(mon.plusDays(1), LeavePart.SECOND_HALF, LeaveKind.CASUAL)))
+        val used = OfficeLogic.leaveUsedBy(2027, pattern, emptyList(), listOf(halfDay(mon), halfDay(mon.plusDays(1), LeavePart.SECOND_HALF, LeaveKind.CASUAL)))
         assertEquals(50, used[LeaveKind.ANNUAL])
         assertEquals(50, used[LeaveKind.CASUAL])
     }
 
     @Test
     fun aHalfDayOnADayOffOrAHolidayUsesNothing() {
-        assertEquals(0, OfficeLogic.leaveUsed(2027, pattern, emptyList(), listOf(halfDay(sat)))[LeaveKind.ANNUAL]) // Saturday is off
-        assertEquals(0, OfficeLogic.leaveUsed(2027, pattern, listOf(holiday(mon)), listOf(halfDay(mon)))[LeaveKind.ANNUAL])
+        assertEquals(0, OfficeLogic.leaveUsedBy(2027, pattern, emptyList(), listOf(halfDay(sat)))[LeaveKind.ANNUAL]) // Saturday is off
+        assertEquals(0, OfficeLogic.leaveUsedBy(2027, pattern, listOf(holiday(mon)), listOf(halfDay(mon)))[LeaveKind.ANNUAL])
     }
 
     @Test
     fun twoHalvesOfTheSameDayMakeAWholeDay() {
-        val used = OfficeLogic.leaveUsed(2027, pattern, emptyList(), listOf(halfDay(mon, LeavePart.FIRST_HALF), halfDay(mon, LeavePart.SECOND_HALF)))
+        val used = OfficeLogic.leaveUsedBy(2027, pattern, emptyList(), listOf(halfDay(mon, LeavePart.FIRST_HALF), halfDay(mon, LeavePart.SECOND_HALF)))
         assertEquals(100, used[LeaveKind.ANNUAL])
     }
 

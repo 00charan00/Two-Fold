@@ -232,7 +232,6 @@ internal fun BackupTable.labelRes(): Int = when (name) {
     "packing_items" -> R.string.backup_table_packing_items
     "expenses" -> R.string.backup_table_expenses
     "trip_budgets" -> R.string.backup_table_trip_budgets
-    "office_patterns" -> R.string.backup_table_office_patterns
     "office_exceptions" -> R.string.backup_table_office_exceptions
     "important_dates" -> R.string.backup_table_important_dates
     "love_notes" -> R.string.backup_table_love_notes

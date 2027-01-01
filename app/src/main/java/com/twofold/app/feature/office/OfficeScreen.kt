@@ -77,7 +77,6 @@ import com.twofold.app.domain.model.CalendarView
 import com.twofold.app.domain.model.DayKind
 import com.twofold.app.domain.model.DayStatus
 import com.twofold.app.domain.model.DaySource
-import com.twofold.app.domain.model.FreeStretch
 import com.twofold.app.domain.model.OfficeBoard
 import com.twofold.app.domain.model.OfficeValidation
 import com.twofold.app.domain.model.WorkMode
@@ -93,8 +92,8 @@ import java.util.Locale
 private fun messageText(context: Context, messageRes: Int): String = context.getString(messageRes)
 
 /**
- * The combined office calendar: a month grid where each day shows my status (top) and my partner's (bottom), a card
- * with the days we are both free, and links to the usual week, holidays and leave.
+ * The combined office calendar: a month grid where each day shows my status (top) and my partner's (bottom), and links to
+ * my schedule, holidays and leave.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -139,7 +138,7 @@ fun OfficeScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (!board.hasPattern(board.meUid)) {
+            if (!board.hasSchedule(board.meUid)) {
                 item(key = "setup") { SetupCard(onOpenPattern) }
             }
             item(key = "controls") {
@@ -174,7 +173,6 @@ fun OfficeScreen(
                     )
                 }
             }
-            item(key = "free") { FreeTogetherCard(board, state.freeStretches) }
             item(key = "links") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onOpenPattern, modifier = Modifier.fillMaxWidth()) {
@@ -393,47 +391,6 @@ private fun Legend(board: OfficeBoard) {
         CalendarKey(OfficeMarkerKinds)
     }
 }
-
-// ----------------------------------------------------------------------------------------- free together
-
-@Composable
-private fun FreeTogetherCard(board: OfficeBoard, stretches: List<FreeStretch>) {
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.office_free_title), style = MaterialTheme.typography.titleMedium)
-            when {
-                !board.hasPattern(board.meUid) ->
-                    FreeNote(stringResource(R.string.office_free_need_mine))
-                !board.hasPattern(board.partnerUid) ->
-                    FreeNote(stringResource(R.string.office_free_need_partner, board.partnerLabel()))
-                stretches.isEmpty() -> FreeNote(stringResource(R.string.office_free_none))
-                else -> {
-                    stretches.take(MAX_STRETCHES).forEach { stretch ->
-                        val range = if (stretch.start == stretch.end) {
-                            stretch.start.formatDayLabel()
-                        } else {
-                            stringResource(R.string.office_free_range, stretch.start.formatDayLabel(), stretch.end.formatDayLabel())
-                        }
-                        Text(range, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            pluralStringResource(R.plurals.office_free_days, stretch.days, stretch.days),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    FreeNote(stringResource(R.string.office_free_footer))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FreeNote(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-private const val MAX_STRETCHES = 5
 
 // ------------------------------------------------------------------------------------------------ day dialog
 

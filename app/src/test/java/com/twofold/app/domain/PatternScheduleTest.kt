@@ -11,7 +11,6 @@ import com.twofold.app.domain.model.PatternPeriodEdit
 import com.twofold.app.domain.model.PatternSchedule
 import com.twofold.app.domain.model.PeriodValidationError
 import com.twofold.app.domain.model.WeekLetters
-import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +26,7 @@ class PatternScheduleTest {
     private val thu1Apr = LocalDate.of(2027, 4, 1)
     private val mon5Apr = LocalDate.of(2027, 4, 5)
     private val mon12Apr = LocalDate.of(2027, 4, 12)
+    private val end30Jun = LocalDate.of(2027, 6, 30)
 
     private fun week(vararg office: DayOfWeek): Map<DayOfWeek, WorkMode> = DayOfWeek.entries.associateWith { day ->
         when {
@@ -44,10 +44,11 @@ class PatternScheduleTest {
 
     private fun period(
         start: LocalDate = thu1Apr,
+        end: LocalDate = end30Jun,
         weeks: List<Map<DayOfWeek, WorkMode>> = listOf(threeDays, twoDays),
         anchor: Int = 0,
         uid: String = "alice",
-    ) = PatternPeriod(uid, start, weeks, anchor, Instant.EPOCH, false)
+    ) = PatternPeriod(uid, start, weeks, anchor, Instant.EPOCH, false, endDate = end)
 
     private fun officeDaysIn(p: PatternPeriod, weekStart: LocalDate) =
         OfficeLogic.datesBetween(weekStart, weekStart.plusDays(6)).count { p.modeOn(it) == WorkMode.OFFICE }
@@ -97,7 +98,7 @@ class PatternScheduleTest {
 
     @Test
     fun theRotationGoesOnAcrossAYearChange() {
-        val p = period(start = LocalDate.of(2027, 12, 20), weeks = listOf(threeDays, twoDays)) // Monday 20 Dec
+        val p = period(start = LocalDate.of(2027, 12, 20), end = LocalDate.of(2028, 3, 31), weeks = listOf(threeDays, twoDays)) // Monday 20 Dec
         assertEquals(3, officeDaysIn(p, LocalDate.of(2027, 12, 20)))
         assertEquals(2, officeDaysIn(p, LocalDate.of(2027, 12, 27)))
         assertEquals(3, officeDaysIn(p, LocalDate.of(2028, 1, 3)))
@@ -113,67 +114,87 @@ class PatternScheduleTest {
         assertEquals(2, officeDaysIn(p, mon5Apr))
     }
 
+    // ---- start and end dates -------------------------------------------------------------------------------------
+
+    @Test
+    fun aScheduleCoversItsFirstAndLastDayAndNothingOutside() {
+        val p = period()
+        assertFalse(p.covers(thu1Apr.minusDays(1)))
+        assertTrue(p.covers(thu1Apr))
+        assertTrue(p.covers(end30Jun))
+        assertFalse(p.covers(end30Jun.plusDays(1)))
+    }
+
+    @Test
+    fun aDayAfterTheEndStaysBlankUntilTheNextScheduleStarts() {
+        val s = PatternSchedule(listOf(period()))
+        assertEquals(WorkMode.OFFICE, s.modeOn(LocalDate.of(2027, 6, 28))) // a Monday, inside
+        assertNull(s.modeOn(LocalDate.of(2027, 7, 5))) // a Monday after the end: blank
+        assertNull(s.modeOn(LocalDate.of(2027, 3, 29))) // and before the start
+    }
+
+    @Test
+    fun overlapsIsTrueWhenEvenOneDayIsShared() {
+        val p = period() // 1 Apr - 30 Jun
+        assertTrue(p.overlaps(end30Jun, LocalDate.of(2027, 9, 30))) // shares 30 Jun
+        assertTrue(p.overlaps(LocalDate.of(2027, 1, 1), thu1Apr)) // shares 1 Apr
+        assertTrue(p.overlaps(LocalDate.of(2027, 5, 1), LocalDate.of(2027, 5, 2))) // inside
+        assertFalse(p.overlaps(LocalDate.of(2027, 7, 1), LocalDate.of(2027, 9, 30))) // starts the day after
+        assertFalse(p.overlaps(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 3, 31))) // ends the day before
+    }
+
+    @Test
+    fun aScheduleSavedWithoutAnEndDateRunsAboutAQuarter() {
+        val p = PatternPeriod("alice", thu1Apr, listOf(threeDays), 0, Instant.EPOCH, false)
+        assertEquals(thu1Apr.plusDays(89), p.endDate)
+    }
+
     // ---- which schedule applies on a date ------------------------------------------------------------------------------
 
     @Test
-    fun theLatestScheduleThatHasStartedApplies_andPastDaysKeepTheirOldPattern() {
-        val april = period(start = thu1Apr, weeks = listOf(threeDays))
-        val july = period(start = LocalDate.of(2027, 7, 1), weeks = listOf(twoDays))
-        val both = PatternSchedule(null, listOf(july, april)) // the order given does not matter
+    fun eachScheduleAppliesOnlyBetweenItsOwnDates_andTheOtherQuartersAreUntouched() {
+        val april = period(start = thu1Apr, end = end30Jun, weeks = listOf(threeDays))
+        val july = period(start = LocalDate.of(2027, 7, 1), end = LocalDate.of(2027, 9, 30), weeks = listOf(twoDays))
+        val both = PatternSchedule(listOf(july, april)) // the order given does not matter
         assertEquals(listOf(april, july), both.periods)
         assertNull(both.periodOn(LocalDate.of(2027, 3, 31)))
         assertEquals(april, both.periodOn(thu1Apr))
-        assertEquals(april, both.periodOn(LocalDate.of(2027, 6, 30)))
+        assertEquals(april, both.periodOn(end30Jun))
         assertEquals(july, both.periodOn(LocalDate.of(2027, 7, 1)))
-        // Adding the July schedule did not change a single day of June.
-        val aprilOnly = PatternSchedule(null, listOf(april))
-        for (d in OfficeLogic.datesBetween(thu1Apr, LocalDate.of(2027, 6, 30))) assertEquals(aprilOnly.modeOn(d), both.modeOn(d))
-        assertEquals(WorkMode.HOME, aprilOnly.modeOn(LocalDate.of(2027, 7, 8))) // Thursday: at home either way...
-        assertEquals(WorkMode.OFFICE, aprilOnly.modeOn(LocalDate.of(2027, 7, 7))) // ...but Wednesday 7 July: office until July's schedule
+        assertNull(both.periodOn(LocalDate.of(2027, 10, 1)))
+        // Adding the July schedule did not change a single day of April to June.
+        val aprilOnly = PatternSchedule(listOf(april))
+        for (d in OfficeLogic.datesBetween(thu1Apr, end30Jun)) assertEquals(aprilOnly.modeOn(d), both.modeOn(d))
         assertEquals(WorkMode.HOME, both.modeOn(LocalDate.of(2027, 7, 7))) // July's schedule has Wednesday at home
     }
 
     @Test
-    fun thePlainUsualWeekIsUsedBeforeTheFirstScheduleAndWhenThereIsNone() {
-        val base = OfficeLogic.defaultPattern("alice") // Mon-Fri office, weekend off
-        val withBase = PatternSchedule(base, listOf(period(weeks = listOf(twoDays))))
-        assertEquals(WorkMode.OFFICE, withBase.modeOn(LocalDate.of(2027, 3, 31))) // before the schedule: Wednesday at the office
-        assertEquals(WorkMode.HOME, withBase.modeOn(LocalDate.of(2027, 4, 7))) // from the schedule on: Wednesday at home
-        assertEquals(WorkMode.OFF, PatternSchedule(base, emptyList()).modeOn(LocalDate.of(2027, 4, 3))) // Saturday
-    }
-
-    @Test
-    fun withNoPlainWeekNothingIsKnownBeforeTheFirstSchedule() {
-        val s = PatternSchedule(null, listOf(period()))
+    fun withNoScheduleNothingIsKnown() {
+        val s = PatternSchedule(listOf(period()))
         assertNull(s.modeOn(LocalDate.of(2027, 3, 31)))
         assertFalse(s.isEmpty)
-        assertTrue(PatternSchedule(null, emptyList()).isEmpty)
-        assertNull(PatternSchedule(null, emptyList()).modeOn(thu1Apr))
+        assertTrue(PatternSchedule(emptyList()).isEmpty)
+        assertNull(PatternSchedule(emptyList()).modeOn(thu1Apr))
     }
 
     // ---- the board, calendar and leave use the schedule --------------------------------------------------------------
 
     private fun board(
         periods: List<PatternPeriod> = emptyList(),
-        base: WeeklyPattern? = null,
         leaves: List<Leave> = emptyList(),
-    ) = OfficeBoard(
-        "alice", "bob", "Alice", "Bob",
-        buildMap { base?.let { put("alice", it) } },
-        emptyList(), emptyList(), leaves, emptyList(), periods,
-    )
+    ) = OfficeBoard("alice", "bob", "Alice", "Bob", emptyList(), emptyList(), leaves, emptyList(), periods)
 
     @Test
-    fun aPersonWithOnlyAScheduleHasAUsualWeek_andTheirDaysFollowIt() {
+    fun aPersonWithASchedule_hasTheirDaysFollowIt_andOtherDaysStayBlank() {
         val b = board(periods = listOf(period()))
-        assertTrue(b.hasPattern("alice"))
-        assertFalse(b.hasPattern("bob"))
-        assertNull(b.patternOf("alice")) // no plain week was saved
+        assertTrue(b.hasSchedule("alice"))
+        assertFalse(b.hasSchedule("bob"))
         assertEquals(DayKind.OFFICE, b.statusOf("alice", mon5Apr).kind) // Monday of the 2-day week
         assertEquals(DayKind.HOME, b.statusOf("alice", mon5Apr.plusDays(2)).kind) // Wednesday of the 2-day week
         assertEquals(DayKind.OFFICE, b.statusOf("alice", mon12Apr.plusDays(2)).kind) // Wednesday of the 3-day week
         assertEquals(DayKind.OFF, b.statusOf("alice", mon5Apr.plusDays(5)).kind)
-        assertEquals(DayKind.UNSET, b.statusOf("alice", LocalDate.of(2027, 3, 30)).kind) // before the schedule, no plain week
+        assertEquals(DayKind.UNSET, b.statusOf("alice", LocalDate.of(2027, 3, 30)).kind) // before the schedule
+        assertEquals(DayKind.UNSET, b.statusOf("alice", LocalDate.of(2027, 7, 6)).kind) // after its end
         assertEquals(1, b.periodsOf("alice").size)
         assertTrue(b.periodsOf("bob").isEmpty())
     }
@@ -185,18 +206,6 @@ class PatternScheduleTest {
         val p = period(start = LocalDate.of(2027, 3, 29), weeks = listOf(withWednesdayOff), anchor = 0)
         val leave = Leave("l1", "alice", LocalDate.of(2027, 3, 29), LocalDate.of(2027, 4, 2), LeaveKind.ANNUAL, "", Instant.EPOCH, Instant.EPOCH, false)
         assertEquals(400, board(periods = listOf(p), leaves = listOf(leave)).leaveUsed("alice", 2027)[LeaveKind.ANNUAL])
-    }
-
-    @Test
-    fun theAlternatingWeeksDecideWhenBothAreFree() {
-        val alice = period(weeks = listOf(threeDays, twoDays))
-        val bob = period(weeks = listOf(week(DayOfWeek.MONDAY), week(DayOfWeek.MONDAY)), uid = "bob")
-        val b = OfficeBoard("alice", "bob", "Alice", "Bob", emptyMap(), emptyList(), emptyList(), emptyList(), emptyList(), listOf(alice, bob))
-        // Both have the weekend off; on a weekday only someone not working is free, and nobody is off on weekdays here.
-        assertEquals(
-            listOf(LocalDate.of(2027, 4, 10), LocalDate.of(2027, 4, 11)),
-            b.sharedFreeDays(mon5Apr, mon5Apr.plusDays(6)),
-        )
     }
 
     // ---- storage format and validation -----------------------------------------------------------------------------------
@@ -217,7 +226,11 @@ class PatternScheduleTest {
 
     @Test
     fun scheduleValidation() {
-        fun edit(weeks: List<Map<DayOfWeek, WorkMode>> = listOf(threeDays), anchor: Int = 0) = PatternPeriodEdit(thu1Apr, weeks, anchor)
+        fun edit(
+            weeks: List<Map<DayOfWeek, WorkMode>> = listOf(threeDays),
+            anchor: Int = 0,
+            end: LocalDate = end30Jun,
+        ) = PatternPeriodEdit(thu1Apr, weeks, anchor, end)
         assertNull(OfficeValidation.validatePeriod(edit()))
         assertNull(OfficeValidation.validatePeriod(edit(List(4) { threeDays }, anchor = 3)))
         assertEquals(PeriodValidationError.BadRepeat, OfficeValidation.validatePeriod(edit(emptyList())))
@@ -228,17 +241,25 @@ class PatternScheduleTest {
     }
 
     @Test
+    fun theEndDateMustNotBeBeforeTheStart_andTheScheduleCannotRunMoreThanAYear() {
+        fun edit(end: LocalDate) = PatternPeriodEdit(thu1Apr, listOf(threeDays), 0, end)
+        assertNull(OfficeValidation.validatePeriod(edit(thu1Apr))) // a single day is fine
+        assertEquals(PeriodValidationError.EndBeforeStart, OfficeValidation.validatePeriod(edit(thu1Apr.minusDays(1))))
+        assertNull(OfficeValidation.validatePeriod(edit(thu1Apr.plusDays(365)))) // 366 days
+        assertEquals(PeriodValidationError.TooLong, OfficeValidation.validatePeriod(edit(thu1Apr.plusDays(366))))
+    }
+
+    @Test
     fun scheduleId_matchesTheSecurityRules() {
         // Mirrors `scheduleId == d.uid + '_' + d.startDate` in firestore.rules.
         assertEquals("alice_2027-04-01", PatternPeriod.id("alice", thu1Apr))
     }
 
-    // ---- telling the partner their usual week changed -----------------------------------------------------------------------
+    // ---- telling the partner their schedule changed -----------------------------------------------------------------------
 
     @Test
-    fun aNewOrChangedScheduleOfThePartnerIsReportedAsTheirUsualWeekChanging() {
-        fun bobBoard(periods: List<PatternPeriod>) =
-            OfficeBoard("alice", "bob", "Alice", "Bob", emptyMap(), emptyList(), emptyList(), emptyList(), emptyList(), periods)
+    fun aNewOrChangedScheduleOfThePartnerIsReported() {
+        fun bobBoard(periods: List<PatternPeriod>) = board(periods)
         val today = LocalDate.of(2027, 3, 1)
         val before = OfficeChangeDetector.snapshotOf(bobBoard(emptyList()), today)
         val added = OfficeChangeDetector.detect(before, bobBoard(listOf(period(uid = "bob"))), today)

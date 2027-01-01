@@ -7,10 +7,9 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
 /**
- * A "usual week" that starts on a date and can repeat over several weeks. Offices give new days every quarter, and the
- * days can alternate: one week 3 days in the office, the next week 2. A person has as many of these as they like; for any
- * date the latest one that started on or before it applies, so **past days keep their old pattern** when a new quarter is
- * added.
+ * A schedule: a week pattern that runs from a start date to an end date and can repeat over several weeks. Offices give
+ * new days every quarter, and the days can alternate: one week 3 days in the office, the next week 2. A person has as many
+ * of these as they like, but never two that share a day; a date that no schedule covers stays blank.
  *
  * The weeks count from Monday. [weeks] holds one week per step of the repeat (1 to [MAX_WEEKS]); [anchorWeek] says which of
  * them the week containing [startDate] is (0 = the first). The rotation goes on by calendar week, whatever holidays or leave
@@ -23,8 +22,16 @@ data class PatternPeriod(
     val anchorWeek: Int,
     val updatedAt: Instant,
     val pendingSync: Boolean,
+    /** The last day this schedule applies (inclusive). Typed by the person; never before [startDate]. */
+    val endDate: LocalDate = startDate.plusDays(DEFAULT_LENGTH_DAYS - 1),
 ) {
     val repeatWeeks: Int get() = weeks.size
+
+    /** True when [date] falls from [startDate] to [endDate], both included. */
+    fun covers(date: LocalDate): Boolean = !date.isBefore(startDate) && !date.isAfter(endDate)
+
+    /** True when this schedule and the dates [from]..[to] share at least one day. */
+    fun overlaps(from: LocalDate, to: LocalDate): Boolean = !from.isAfter(endDate) && !to.isBefore(startDate)
 
     /** Which of the [weeks] (0-based) the week containing [date] is. */
     fun weekIndexOn(date: LocalDate): Int {
@@ -36,6 +43,12 @@ data class PatternPeriod(
 
     companion object {
         const val MAX_WEEKS = 4
+
+        /** Longest a schedule may run, in days (a quarter plus some room). */
+        const val MAX_LENGTH_DAYS = 366L
+
+        /** Length given to a schedule that was saved before end dates existed (about a quarter). */
+        const val DEFAULT_LENGTH_DAYS = 90L
 
         /** The id of a person's schedule that starts on [startDate]. Matches the `scheduleId == uid_startDate` rule. */
         fun id(uid: String, startDate: LocalDate): String = "${uid}_$startDate"
@@ -81,20 +94,22 @@ data class PatternPeriodEdit(
     val startDate: LocalDate,
     val weeks: List<Map<DayOfWeek, WorkMode>>,
     val anchorWeek: Int,
+    /** The last day the schedule applies (inclusive). */
+    val endDate: LocalDate = startDate.plusDays(PatternPeriod.DEFAULT_LENGTH_DAYS - 1),
 )
 
 /**
- * Everything that says what one person usually does on a date: their quarter schedules ([periods]) and, for dates before the
- * first of them (or when they have none), their plain usual week ([base]). [modeOn] is null when nothing is known.
+ * Everything that says what one person usually does on a date: their schedules ([periods]). [modeOn] is null when no schedule
+ * covers the date, and the day then stays blank.
  */
-class PatternSchedule(val base: WeeklyPattern?, periods: List<PatternPeriod>) {
+class PatternSchedule(periods: List<PatternPeriod>) {
     val periods: List<PatternPeriod> = periods.sortedBy { it.startDate }
 
-    /** True when the person has set nothing at all. */
-    val isEmpty: Boolean get() = base == null && periods.isEmpty()
+    /** True when the person has no schedule at all. */
+    val isEmpty: Boolean get() = periods.isEmpty()
 
-    /** The quarter schedule in force on [date]: the latest one that started on or before it. */
-    fun periodOn(date: LocalDate): PatternPeriod? = periods.lastOrNull { !it.startDate.isAfter(date) }
+    /** The quarter schedule in force on [date]: the one whose start and end dates include it (the latest start wins). */
+    fun periodOn(date: LocalDate): PatternPeriod? = periods.lastOrNull { it.covers(date) }
 
-    fun modeOn(date: LocalDate): WorkMode? = periodOn(date)?.modeOn(date) ?: base?.modeOn(date.dayOfWeek)
+    fun modeOn(date: LocalDate): WorkMode? = periodOn(date)?.modeOn(date)
 }

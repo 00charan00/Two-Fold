@@ -7,20 +7,7 @@ import java.time.LocalDate
 /** Where a person works on a normal day. OFF means not working at all (weekend, regular day off). */
 enum class WorkMode { OFFICE, HOME, OFF }
 
-/**
- * One person's usual week. Every weekday has a mode, so a pattern is never half-filled. A person who has not saved a
- * pattern yet has none (null in the logic below) and their days show as [DayKind.UNSET] rather than made-up data.
- */
-data class WeeklyPattern(
-    val uid: String,
-    val modes: Map<DayOfWeek, WorkMode>,
-    val updatedAt: Instant,
-    val pendingSync: Boolean,
-) {
-    fun modeOn(day: DayOfWeek): WorkMode = modes[day] ?: WorkMode.OFF
-}
-
-/** A one-off change to a single day that beats the weekly pattern ("office on a Wednesday I usually work from home"). */
+/** A one-off change to a single day that beats the schedule ("office on a Wednesday I usually work from home"). */
 data class DayException(
     val uid: String,
     val date: LocalDate,
@@ -115,7 +102,7 @@ enum class LeaveValidationError { EndBeforeStart, TooLong, NoteTooLong, TypeName
 
 enum class AllowanceValidationError { NegativeOrTooBig, WrongMonthCount, UnknownKind }
 
-enum class PeriodValidationError { BadRepeat, IncompleteWeek, BadAnchor }
+enum class PeriodValidationError { BadRepeat, IncompleteWeek, BadAnchor, EndBeforeStart, TooLong }
 
 enum class ExceptionValidationError { NoteTooLong }
 
@@ -159,6 +146,9 @@ object OfficeValidation {
         edit.weeks.size !in 1..PatternPeriod.MAX_WEEKS -> PeriodValidationError.BadRepeat
         edit.weeks.any { week -> DayOfWeek.entries.any { it !in week.keys } } -> PeriodValidationError.IncompleteWeek
         edit.anchorWeek !in edit.weeks.indices -> PeriodValidationError.BadAnchor
+        edit.endDate.isBefore(edit.startDate) -> PeriodValidationError.EndBeforeStart
+        java.time.temporal.ChronoUnit.DAYS.between(edit.startDate, edit.endDate) + 1 > PatternPeriod.MAX_LENGTH_DAYS ->
+            PeriodValidationError.TooLong
         else -> null
     }
 
@@ -203,23 +193,14 @@ sealed class OfficeException(message: String) : Exception(message) {
 
     /** Another of the person's quarter schedules already starts on that date. */
     class ScheduleStartTaken : OfficeException("A schedule already starts on that date")
+
+    /** The new schedule's dates overlap another of the person's schedules ([with]). */
+    class ScheduleOverlaps(val with: PatternPeriod) : OfficeException("Overlaps another schedule")
 }
 
 // ---- logic ----------------------------------------------------------------------------------------------------
 
-/** A run of consecutive days that both partners are free. */
-data class FreeStretch(val start: LocalDate, val end: LocalDate) {
-    val days: Int get() = java.time.temporal.ChronoUnit.DAYS.between(start, end).toInt() + 1
-}
-
 object OfficeLogic {
-    fun defaultPattern(uid: String): WeeklyPattern = WeeklyPattern(
-        uid = uid,
-        modes = DayOfWeek.entries.associateWith { if (it == DayOfWeek.SATURDAY || it == DayOfWeek.SUNDAY) WorkMode.OFF else WorkMode.OFFICE },
-        updatedAt = Instant.EPOCH,
-        pendingSync = false,
-    )
-
     private fun WorkMode.toKind() = when (this) {
         WorkMode.OFFICE -> DayKind.OFFICE
         WorkMode.HOME -> DayKind.HOME
@@ -231,23 +212,12 @@ object OfficeLogic {
      * 1. a one-off exception the person set for that exact day (they said so explicitly),
      * 2. a holiday (not counted as leave, so leave balances are not eaten by public holidays),
      * 3. leave (a full day; a half day is added on top of the day's own status, see below),
-     * 4. their weekly pattern,
-     * 5. nothing known ([DayKind.UNSET]) when they have no pattern.
+     * 4. their schedule (the one whose start and end dates include the day),
+     * 5. nothing known ([DayKind.UNSET], shown blank) when no schedule covers the day.
      * A half-day leave never turns a working day into a day off: the day stays an office or home day and only carries
      * [DayStatus.halfLeave], so it is not counted as "free" for the two of you.
-     * [leaves] and [exceptions] must already be filtered to this person.
-     */
-    fun statusOn(
-        date: LocalDate,
-        pattern: WeeklyPattern?,
-        exceptions: Collection<DayException>,
-        holidays: Collection<Holiday>,
-        leaves: Collection<Leave>,
-    ): DayStatus = statusOnBy(date, { d -> pattern?.modeOn(d.dayOfWeek) }, exceptions, holidays, leaves)
-
-    /**
-     * Same as [statusOn], for any way of knowing the person's usual mode on a date ([modeOn] returns null for a date where
-     * nothing is known, which then shows as "not set").
+     * [leaves] and [exceptions] must already be filtered to this person. [modeOn] is the person's usual mode on a date from
+     * their schedules (null for a date no schedule covers, which then stays blank).
      */
     fun statusOnBy(
         date: LocalDate,
@@ -289,49 +259,12 @@ object OfficeLogic {
     }
 
     /**
-     * Days in [from]..[toInclusive] when both partners are free at once. A day where either person's status is not
-     * known ([DayKind.UNSET]) is never reported as free: better to miss a day than to promise one that is not real.
-     */
-    fun sharedFreeDays(
-        from: LocalDate,
-        toInclusive: LocalDate,
-        mine: (LocalDate) -> DayStatus,
-        partners: (LocalDate) -> DayStatus,
-    ): List<LocalDate> = datesBetween(from, toInclusive).filter { mine(it).isFree && partners(it).isFree }
-
-    /** Groups sorted, distinct [dates] into runs of consecutive days. */
-    fun stretches(dates: List<LocalDate>): List<FreeStretch> {
-        val sorted = dates.distinct().sorted()
-        if (sorted.isEmpty()) return emptyList()
-        val result = ArrayList<FreeStretch>()
-        var start = sorted.first()
-        var prev = start
-        for (d in sorted.drop(1)) {
-            if (d == prev.plusDays(1)) {
-                prev = d
-            } else {
-                result += FreeStretch(start, prev)
-                start = d
-                prev = d
-            }
-        }
-        result += FreeStretch(start, prev)
-        return result
-    }
-
-    /**
      * How much leave [leaves] use inside [year], in hundredths of a day (see [LeaveAmount]), per [LeaveKind]: only days that
      * were actually working days count (a weekend, the person's own day off or one of their holidays inside a leave block does
-     * not use up leave), and a half day counts as half. [pattern] null means "not known": every day then counts.
+     * not use up leave), and a half day counts as half.
+     * [modeOn] is how the person's usual mode on a date is known (null when no schedule covers it): on such a day only a
+     * Saturday or a Sunday is skipped, because leave is taken on working days.
      */
-    fun leaveUsed(
-        year: Int,
-        pattern: WeeklyPattern?,
-        holidays: Collection<Holiday>,
-        leaves: Collection<Leave>,
-    ): Map<LeaveKind, Int> = leaveUsedBy(year, { d -> pattern?.modeOn(d.dayOfWeek) }, holidays, leaves)
-
-    /** Same as [leaveUsed], for any way of knowing the person's usual mode on a date ([modeOn] null = not known, so it counts). */
     fun leaveUsedBy(
         year: Int,
         modeOn: (LocalDate) -> WorkMode?,
@@ -347,7 +280,9 @@ object OfficeLogic {
             val to = minOf(leave.endDate, yearEnd)
             for (d in datesBetween(from, to)) {
                 if (d in holidayDates) continue
-                if (modeOn(d) == WorkMode.OFF) continue
+                val mode = modeOn(d)
+                if (mode == WorkMode.OFF) continue
+                if (mode == null && (d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.SUNDAY)) continue
                 result[leave.kind] = (result[leave.kind] ?: 0) + leave.part.units
             }
         }

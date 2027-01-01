@@ -29,7 +29,6 @@ import androidx.room.RoomDatabase
         PackingTemplateEntity::class,
         ExpenseEntity::class,
         TripBudgetEntity::class,
-        OfficePatternEntity::class,
         OfficeExceptionEntity::class,
         HolidayEntity::class,
         LeaveEntity::class,
@@ -51,7 +50,7 @@ import androidx.room.RoomDatabase
         LeaveAllowanceEntity::class,
         OfficeScheduleEntity::class,
     ],
-    version = 23,
+    version = 24,
     exportSchema = true,
 )
 abstract class TwoFoldDatabase : RoomDatabase() {
@@ -63,7 +62,6 @@ abstract class TwoFoldDatabase : RoomDatabase() {
     abstract fun packingTemplateDao(): PackingTemplateDao
     abstract fun expenseDao(): ExpenseDao
     abstract fun tripBudgetDao(): TripBudgetDao
-    abstract fun officePatternDao(): OfficePatternDao
     abstract fun officeExceptionDao(): OfficeExceptionDao
     abstract fun holidayDao(): HolidayDao
     abstract fun leaveDao(): LeaveDao

@@ -6,40 +6,15 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface OfficePatternDao {
-    @Query("SELECT * FROM office_patterns")
-    fun observeAll(): Flow<List<OfficePatternEntity>>
-
-    @Query("SELECT * FROM office_patterns WHERE uid = :uid")
-    suspend fun get(uid: String): OfficePatternEntity?
-
-    @Upsert
-    suspend fun upsert(entity: OfficePatternEntity)
-
-    @Upsert
-    suspend fun upsertAll(entities: List<OfficePatternEntity>)
-
-    @Query("DELETE FROM office_patterns WHERE uid = :uid")
-    suspend fun delete(uid: String)
-
-    /** The document id of a pattern is its owner's uid, so "ids" here are uids. */
-    @Query("DELETE FROM office_patterns WHERE uid IN (:uids)")
-    suspend fun deleteAll(uids: List<String>)
-
-    @Query("SELECT uid FROM office_patterns WHERE coupleId = :coupleId AND pendingSync = 0")
-    suspend fun confirmedIds(coupleId: String): List<String>
-
-    @Query("SELECT COUNT(*) FROM office_patterns WHERE pendingSync = 1")
-    fun observePendingCount(): Flow<Int>
-}
-
-@Dao
 interface OfficeScheduleDao {
     @Query("SELECT * FROM office_schedules")
     fun observeAll(): Flow<List<OfficeScheduleEntity>>
 
     @Query("SELECT * FROM office_schedules WHERE id = :id")
     suspend fun get(id: String): OfficeScheduleEntity?
+
+    @Query("SELECT * FROM office_schedules WHERE uid = :uid")
+    suspend fun ofUid(uid: String): List<OfficeScheduleEntity>
 
     @Upsert
     suspend fun upsert(entity: OfficeScheduleEntity)

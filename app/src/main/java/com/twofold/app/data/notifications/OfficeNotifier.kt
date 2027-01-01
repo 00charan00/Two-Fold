@@ -72,7 +72,7 @@ class OfficeNotifier @Inject constructor(
         ChangeTopic.LEAVE -> {
             val start = change.date ?: LocalDate.now()
             val end = change.endDate ?: start
-            val range = if (start == end) date(start) else context.getString(R.string.office_free_range, date(start), date(end))
+            val range = if (start == end) date(start) else context.getString(R.string.office_schedule_range, date(start), date(end))
             val what = leaveTitle(change.leaveKind ?: LeaveKind.OTHER, change.detail)
             context.getString(
                 when (change.action) {
@@ -121,7 +121,7 @@ class OfficeNotifier @Inject constructor(
         val range = if (notice.start == notice.end) {
             date(notice.start)
         } else {
-            context.getString(R.string.office_free_range, date(notice.start), date(notice.end))
+            context.getString(R.string.office_schedule_range, date(notice.start), date(notice.end))
         }
         val first = context.getString(R.string.office_notif_leave_body, kind, range)
         val body = if (notice.note.isBlank()) first else first + "\n" + notice.note

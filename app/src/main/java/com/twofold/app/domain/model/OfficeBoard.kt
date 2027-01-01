@@ -12,13 +12,12 @@ class OfficeBoard(
     val partnerUid: String?,
     val meName: String?,
     val partnerName: String?,
-    private val patterns: Map<String, WeeklyPattern>,
     exceptions: List<DayException>,
     val holidays: List<Holiday>,
     val leaves: List<Leave>,
     /** Both people's yearly leave allowances (one per person per year). */
     val allowances: List<LeaveAllowance> = emptyList(),
-    /** Both people's quarter schedules (a usual week that starts on a date and can alternate over several weeks). */
+    /** Both people's schedules (a week pattern between a start and an end date, can alternate over several weeks). */
     val periods: List<PatternPeriod> = emptyList(),
 ) {
     private val exceptionsByUid = exceptions.groupBy { it.uid }
@@ -32,21 +31,17 @@ class OfficeBoard(
 
     private val periodsByUid = periods.groupBy { it.uid }
 
-    /** Each person's whole usual-week picture (their plain week plus their quarter schedules), built once. */
-    private val schedules: Map<String, PatternSchedule> =
-        (patterns.keys + periodsByUid.keys).associateWith { PatternSchedule(patterns[it], periodsByUid[it].orEmpty()) }
+    /** Each person's schedules, built once. */
+    private val schedules: Map<String, PatternSchedule> = periodsByUid.mapValues { PatternSchedule(it.value) }
 
-    /** The plain usual week [uid] saved (used before their first quarter schedule, or when they have none). */
-    fun patternOf(uid: String?): WeeklyPattern? = uid?.let { patterns[it] }
-
-    /** [uid]'s quarter schedules, earliest first. */
+    /** [uid]'s schedules, earliest first. */
     fun periodsOf(uid: String?): List<PatternPeriod> = schedules[uid]?.periods.orEmpty()
 
-    /** What [uid] usually does on each date: their quarter schedules and plain week together; null when they set nothing. */
+    /** What [uid] usually does on each date: their schedules; null when they have none. */
     fun scheduleOf(uid: String?): PatternSchedule? = schedules[uid]
 
-    /** True when [uid] has set any usual week at all (a plain one or a quarter schedule). */
-    fun hasPattern(uid: String?): Boolean = scheduleOf(uid) != null
+    /** True when [uid] has added at least one schedule. */
+    fun hasSchedule(uid: String?): Boolean = scheduleOf(uid) != null
 
     private fun modeFunction(uid: String?): (LocalDate) -> WorkMode? {
         val schedule = scheduleOf(uid)
@@ -67,10 +62,6 @@ class OfficeBoard(
     fun mine(date: LocalDate): DayStatus = statusOf(meUid, date)
 
     fun partners(date: LocalDate): DayStatus = statusOf(partnerUid, date)
-
-    /** Days in the range when both partners are free at once (see [OfficeLogic.sharedFreeDays]). */
-    fun sharedFreeDays(from: LocalDate, toInclusive: LocalDate): List<LocalDate> =
-        OfficeLogic.sharedFreeDays(from, toInclusive, ::mine, ::partners)
 
     fun leavesOf(uid: String?): List<Leave> = leavesByUid[uid].orEmpty()
 
@@ -129,6 +120,6 @@ class OfficeBoard(
         exceptionsByUid[uid].orEmpty().firstOrNull { it.date == date }
 
     companion object {
-        val EMPTY = OfficeBoard(null, null, null, null, emptyMap(), emptyList(), emptyList(), emptyList())
+        val EMPTY = OfficeBoard(null, null, null, null, emptyList(), emptyList(), emptyList())
     }
 }

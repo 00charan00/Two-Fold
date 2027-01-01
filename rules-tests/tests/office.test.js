@@ -106,40 +106,23 @@ const seedTs = { createdAt: Timestamp.now(), updatedAt: Timestamp.now() };
 
 // ------------------------------------------------------------------------------------------ patterns
 
-describe('weekly patterns', () => {
-  it('lets a person write their own pattern, and read the partner\'s', async () => {
-    await assertSucceeds(setDoc(patRef(dbFor(ALICE), ALICE), pattern()));
-    await assertSucceeds(setDoc(patRef(dbFor(BOB), BOB), pattern({ mon: 'off' })));
-    await assertSucceeds(getDoc(patRef(dbFor(ALICE), BOB)));
-    await assertSucceeds(getDocs(col(dbFor(BOB), 'officePatterns')));
-  });
-
-  it('does not let anyone write the partner\'s pattern', async () => {
-    await assertFails(setDoc(patRef(dbFor(ALICE), BOB), pattern()));
-    await seed(patRef, BOB, pattern({ updatedAt: Timestamp.now() }));
-    await assertFails(updateDoc(patRef(dbFor(ALICE), BOB), { mon: 'off', updatedAt: serverTimestamp() }));
-    await assertFails(deleteDoc(patRef(dbFor(ALICE), BOB)));
-  });
-
-  it('lets the owner change one day and delete the pattern', async () => {
+describe('the removed usual week (officePatterns)', () => {
+  it('can no longer be written or read by anyone', async () => {
+    await assertFails(setDoc(patRef(dbFor(ALICE), ALICE), pattern()));
     await seed(patRef, ALICE, pattern({ updatedAt: Timestamp.now() }));
-    await assertSucceeds(updateDoc(patRef(dbFor(ALICE), ALICE), { fri: 'office', updatedAt: serverTimestamp() }));
+    await assertFails(getDoc(patRef(dbFor(ALICE), ALICE)));
+    await assertFails(getDoc(patRef(dbFor(BOB), ALICE)));
+    await assertFails(getDocs(col(dbFor(ALICE), 'officePatterns')));
+    await assertFails(updateDoc(patRef(dbFor(ALICE), ALICE), { fri: 'office', updatedAt: serverTimestamp() }));
+  });
+
+  it('lets the owner delete their old document (and a missing one), nobody else', async () => {
+    await seed(patRef, ALICE, pattern({ updatedAt: Timestamp.now() }));
+    await assertFails(deleteDoc(patRef(dbFor(BOB), ALICE)));
+    await assertFails(deleteDoc(patRef(dbFor(CAROL), ALICE)));
     await assertSucceeds(deleteDoc(patRef(dbFor(ALICE), ALICE)));
-  });
-
-  it('rejects an unknown mode, a missing day, an extra field and a stale updatedAt', async () => {
-    await assertFails(setDoc(patRef(dbFor(ALICE), ALICE), pattern({ mon: 'beach' })));
-    const { sun, ...missing } = pattern();
-    await assertFails(setDoc(patRef(dbFor(ALICE), ALICE), missing));
-    await assertFails(setDoc(patRef(dbFor(ALICE), ALICE), pattern({ extra: 1 })));
-    await assertFails(setDoc(patRef(dbFor(ALICE), ALICE), pattern({ updatedAt: Timestamp.fromMillis(1000) })));
-  });
-
-  it('keeps outsiders out entirely', async () => {
-    await seed(patRef, ALICE, pattern({ updatedAt: Timestamp.now() }));
-    await assertFails(getDoc(patRef(dbFor(CAROL), ALICE)));
-    await assertFails(getDocs(col(dbFor(CAROL), 'officePatterns')));
-    await assertFails(setDoc(patRef(dbFor(CAROL), CAROL), pattern()));
+    await assertSucceeds(deleteDoc(patRef(dbFor(ALICE), ALICE))); // already gone: still fine
+    await assertFails(deleteDoc(patRef(dbFor(CAROL), CAROL)));
   });
 });
 
@@ -374,10 +357,10 @@ describe('leave', () => {
 
 const schedRef = (db, id) => doc(db, 'couples', COUPLE, 'officeSchedules', id);
 
-/** A valid quarter schedule exactly as the app writes it (weeks are seven letters, Monday first: o office, h home, x off). */
+/** A valid schedule exactly as the app writes it (weeks are seven letters, Monday first: o office, h home, x off). */
 function schedule(uid, startDate = '2027-04-01', overrides = {}) {
   return {
-    uid, startDate, repeat: 2, anchor: 0,
+    uid, startDate, endDate: '2027-06-30', repeat: 2, anchor: 0,
     w1: 'oooohxx', w2: 'ooxhhxx', w3: 'xxxxxxx', w4: 'xxxxxxx',
     updatedAt: serverTimestamp(),
     ...overrides,
@@ -407,6 +390,23 @@ describe('quarter schedules', () => {
     }
   });
 
+  it('requires an end date that is a real date and not before the start', async () => {
+    const db = dbFor(ALICE);
+    await assertSucceeds(setDoc(schedRef(db, 'alice_2027-04-01'), schedule(ALICE, '2027-04-01', { endDate: '2027-04-01' }))); // one day
+    await assertFails(setDoc(schedRef(db, 'alice_2027-05-01'), schedule(ALICE, '2027-05-01', { endDate: '2027-04-30' })));
+    await assertFails(setDoc(schedRef(db, 'alice_2027-06-01'), schedule(ALICE, '2027-06-01', { endDate: '30-06-2027' })));
+    await assertFails(setDoc(schedRef(db, 'alice_2027-07-01'), schedule(ALICE, '2027-07-01', { endDate: 20270930 })));
+    await assertFails(setDoc(schedRef(db, 'alice_2027-08-01'), schedule(ALICE, '2027-08-01', { endDate: null })));
+  });
+
+  it('still lets a schedule saved before end dates existed be read and edited', async () => {
+    const { endDate, ...legacy } = schedule(ALICE, '2027-01-04', { updatedAt: Timestamp.now() });
+    await seed(schedRef, 'alice_2027-01-04', legacy);
+    await assertSucceeds(getDoc(schedRef(dbFor(BOB), 'alice_2027-01-04')));
+    await assertSucceeds(updateDoc(schedRef(dbFor(ALICE), 'alice_2027-01-04'), { anchor: 1, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(schedRef(dbFor(ALICE), 'alice_2027-01-04'), { endDate: '2027-03-31', updatedAt: serverTimestamp() }));
+  });
+
   it('requires every week to be exactly seven of the letters o, h and x', async () => {
     const db = dbFor(ALICE);
     for (const [i, bad] of [{ w1: 'ooooo' }, { w2: 'oooooxxx' }, { w3: 'ooooozz' }, { w4: 'OOOOOXX' }, { w1: 5 }, { w2: null }].entries()) {
@@ -426,6 +426,8 @@ describe('quarter schedules', () => {
   it('lets the owner change the weeks, and nobody else; who and when never change', async () => {
     await seed(schedRef, 'alice_2027-04-01', schedule(ALICE, '2027-04-01', { updatedAt: Timestamp.now() }));
     await assertSucceeds(updateDoc(schedRef(dbFor(ALICE), 'alice_2027-04-01'), { w2: 'oooxxxx', anchor: 1, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(schedRef(dbFor(ALICE), 'alice_2027-04-01'), { endDate: '2027-06-15', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(schedRef(dbFor(ALICE), 'alice_2027-04-01'), { endDate: '2027-03-31', updatedAt: serverTimestamp() })); // before the start
     await assertFails(updateDoc(schedRef(dbFor(BOB), 'alice_2027-04-01'), { w2: 'oooxxxx', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(schedRef(dbFor(CAROL), 'alice_2027-04-01'), { w2: 'oooxxxx', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(schedRef(dbFor(ALICE), 'alice_2027-04-01'), { uid: BOB, updatedAt: serverTimestamp() }));

@@ -8,7 +8,6 @@ import com.twofold.app.domain.model.DayKind
 import com.twofold.app.domain.model.HomeCalendarLogic
 import com.twofold.app.domain.model.OfficeBoard
 import com.twofold.app.domain.model.PeriodRecord
-import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -55,9 +54,11 @@ class HomeCalendarPeriodOfficeTest {
             DayOfWeek.MONDAY to WorkMode.OFFICE, DayOfWeek.TUESDAY to WorkMode.HOME, DayOfWeek.WEDNESDAY to WorkMode.OFF,
             DayOfWeek.THURSDAY to WorkMode.OFF, DayOfWeek.FRIDAY to WorkMode.OFF, DayOfWeek.SATURDAY to WorkMode.OFF, DayOfWeek.SUNDAY to WorkMode.OFF,
         )
-        val pattern = { uid: String -> WeeklyPattern(uid, week, Instant.EPOCH, false) }
         val oneOff = DayException("partner", LocalDate.of(2026, 6, 3), WorkMode.OFF, "", Instant.EPOCH, false)
-        val board = OfficeBoard("me", "partner", "Sharu", "Boy", mapOf("me" to pattern("me"), "partner" to pattern("partner")), listOf(oneOff), emptyList(), emptyList())
+        val board = OfficeBoard(
+            "me", "partner", "Sharu", "Boy", listOf(oneOff), emptyList(), emptyList(),
+            periods = listOf(weeklyPeriod("me", week), weeklyPeriod("partner", week)),
+        )
         val events = HomeCalendarLogic.events(CalendarInputs("me", board = board), LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 7), zone)
             .filter { it.source == CalendarSource.OFFICE }
         // Mon 1 office, Tue 2 home (both people), Wed 3 only the partner's one-day Off.

@@ -13,8 +13,6 @@ import com.twofold.app.data.local.LeaveDao
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionDao
 import com.twofold.app.data.local.OfficeExceptionEntity
-import com.twofold.app.data.local.OfficePatternDao
-import com.twofold.app.data.local.OfficePatternEntity
 import com.twofold.app.data.local.OfficeScheduleDao
 import com.twofold.app.data.local.OfficeScheduleEntity
 import com.twofold.app.domain.model.AllowanceValidationError
@@ -31,7 +29,6 @@ import com.twofold.app.domain.model.WorkMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -47,23 +44,6 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OfficeRepositoryImplTest {
-
-    private class FakePatternDao : OfficePatternDao {
-        val rows = MutableStateFlow<Map<String, OfficePatternEntity>>(emptyMap())
-        override fun observeAll(): Flow<List<OfficePatternEntity>> = rows.map { it.values.toList() }
-        override suspend fun get(uid: String) = rows.value[uid]
-        override suspend fun upsert(entity: OfficePatternEntity) {
-            rows.value = rows.value + (entity.uid to entity)
-        }
-        override suspend fun upsertAll(entities: List<OfficePatternEntity>) = entities.forEach { upsert(it) }
-        override suspend fun delete(uid: String) {
-            rows.value = rows.value - uid
-        }
-        override suspend fun deleteAll(uids: List<String>) = uids.forEach { delete(it) }
-        override suspend fun confirmedIds(coupleId: String) =
-            rows.value.values.filter { it.coupleId == coupleId && !it.pendingSync }.map { it.uid }
-        override fun observePendingCount(): Flow<Int> = rows.map { m -> m.values.count { it.pendingSync } }
-    }
 
     private class FakeExceptionDao : OfficeExceptionDao {
         val rows = MutableStateFlow<Map<String, OfficeExceptionEntity>>(emptyMap())
@@ -120,6 +100,7 @@ class OfficeRepositoryImplTest {
         val rows = MutableStateFlow<Map<String, OfficeScheduleEntity>>(emptyMap())
         override fun observeAll(): Flow<List<OfficeScheduleEntity>> = rows.map { it.values.toList() }
         override suspend fun get(id: String) = rows.value[id]
+        override suspend fun ofUid(uid: String) = rows.value.values.filter { it.uid == uid }
         override suspend fun upsert(entity: OfficeScheduleEntity) {
             rows.value = rows.value + (entity.id to entity)
         }
@@ -156,8 +137,7 @@ class OfficeRepositoryImplTest {
         val scheduleDeletes = mutableListOf<String>()
         val allowanceCreates = mutableListOf<LeaveAllowanceEntity>()
         val allowanceUpdates = mutableListOf<Pair<String, Map<String, Any?>>>()
-        val patternCreates = mutableListOf<OfficePatternEntity>()
-        val patternUpdates = mutableListOf<Pair<String, Map<String, Any?>>>()
+        val allowanceDeletes = mutableListOf<String>()
         val exceptionCreates = mutableListOf<OfficeExceptionEntity>()
         val exceptionUpdates = mutableListOf<Pair<String, Map<String, Any?>>>()
         val exceptionDeletes = mutableListOf<String>()
@@ -169,9 +149,6 @@ class OfficeRepositoryImplTest {
         val leaveDeletes = mutableListOf<String>()
         private fun write() = RemoteWrite { }
 
-        override fun createPattern(space: ActiveSpace, entity: OfficePatternEntity) = write().also { patternCreates += entity }
-        override fun updatePattern(space: ActiveSpace, uid: String, changes: Map<String, Any?>) =
-            write().also { patternUpdates += uid to changes }
         override fun createException(space: ActiveSpace, entity: OfficeExceptionEntity) = write().also { exceptionCreates += entity }
         override fun updateException(space: ActiveSpace, id: String, changes: Map<String, Any?>) =
             write().also { exceptionUpdates += id to changes }
@@ -191,6 +168,7 @@ class OfficeRepositoryImplTest {
         override fun createAllowance(space: ActiveSpace, entity: LeaveAllowanceEntity) = write().also { allowanceCreates += entity }
         override fun updateAllowance(space: ActiveSpace, id: String, changes: Map<String, Any?>) =
             write().also { allowanceUpdates += id to changes }
+        override fun deleteAllowance(space: ActiveSpace, id: String) = write().also { allowanceDeletes += id }
     }
 
     private class FakeReporter : SyncReporter {
@@ -202,7 +180,6 @@ class OfficeRepositoryImplTest {
 
     private val now = Instant.parse("2027-01-01T08:00:00Z")
     private val space = ActiveSpace("couple1", "alice")
-    private val patterns = FakePatternDao()
     private val exceptions = FakeExceptionDao()
     private val holidays = FakeHolidayDao()
     private val leaves = FakeLeaveDao()
@@ -212,47 +189,14 @@ class OfficeRepositoryImplTest {
     private val holder = ActiveSpaceHolder().also { it.set(space) }
 
     private fun TestScope.repo() = OfficeRepositoryImpl(
-        patterns, exceptions, holidays, leaves, allowances, schedules, remote, holder, WriteTracker(FakeReporter(), backgroundScope),
+        exceptions, holidays, leaves, allowances, schedules, remote, holder, WriteTracker(FakeReporter(), backgroundScope),
         Clock.fixed(now, ZoneId.of("UTC")),
     )
 
-    private val weekdays = DayOfWeek.entries.associateWith {
-        if (it == DayOfWeek.SATURDAY || it == DayOfWeek.SUNDAY) WorkMode.OFF else WorkMode.OFFICE
-    }
     private val d = LocalDate.of(2027, 3, 10)
 
     private fun leaveEdit(start: LocalDate, end: LocalDate, kind: LeaveKind = LeaveKind.ANNUAL) =
         LeaveEdit(start, end, kind, " trip ")
-
-    // ---- pattern -------------------------------------------------------------------------------------------
-
-    @Test
-    fun savePattern_firstTimeCreates_thenSendsOnlyChangedDays_thenNothingWhenSame() = runTest {
-        val r = repo()
-        r.savePattern(weekdays).getOrThrow()
-        val saved = patterns.rows.value.getValue("alice")
-        assertEquals("office", saved.mon)
-        assertEquals("off", saved.sun)
-        assertTrue(saved.pendingSync)
-        assertEquals(listOf(saved), remote.patternCreates)
-
-        r.savePattern(weekdays + (DayOfWeek.WEDNESDAY to WorkMode.HOME)).getOrThrow()
-        assertEquals(listOf("alice" to mapOf("wed" to "home")), remote.patternUpdates)
-        assertEquals("home", patterns.rows.value.getValue("alice").wed)
-
-        r.savePattern(weekdays + (DayOfWeek.WEDNESDAY to WorkMode.HOME)).getOrThrow()
-        assertEquals(1, remote.patternUpdates.size)
-    }
-
-    @Test
-    fun observePatterns_isKeyedByOwner_andSkipsUnreadableRows() = runTest {
-        val r = repo()
-        r.savePattern(weekdays).getOrThrow()
-        patterns.upsert(patterns.rows.value.getValue("alice").copy(uid = "bob", mon = "garbage"))
-        val seen = r.observePatterns().first()
-        assertEquals(setOf("alice"), seen.keys)
-        assertEquals(WorkMode.OFFICE, seen.getValue("alice").modeOn(DayOfWeek.MONDAY))
-    }
 
     // ---- exceptions ------------------------------------------------------------------------------------------
 
@@ -399,7 +343,7 @@ class OfficeRepositoryImplTest {
         assertEquals(1, remote.leaveUpdates.size)
     }
 
-    // ---- quarter schedules -------------------------------------------------------------------------------------------
+    // ---- schedules -------------------------------------------------------------------------------------------
 
     private val threeDays = mapOf(
         DayOfWeek.MONDAY to WorkMode.OFFICE, DayOfWeek.TUESDAY to WorkMode.OFFICE, DayOfWeek.WEDNESDAY to WorkMode.OFFICE,
@@ -408,8 +352,12 @@ class OfficeRepositoryImplTest {
     )
     private val twoDays = threeDays + (DayOfWeek.WEDNESDAY to WorkMode.HOME)
     private val quarterStart = LocalDate.of(2027, 4, 1)
-    private fun scheduleEdit(start: LocalDate = quarterStart, anchor: Int = 0, weeks: List<Map<DayOfWeek, WorkMode>> = listOf(threeDays, twoDays)) =
-        PatternPeriodEdit(start, weeks, anchor)
+    private fun scheduleEdit(
+        start: LocalDate = quarterStart,
+        anchor: Int = 0,
+        weeks: List<Map<DayOfWeek, WorkMode>> = listOf(threeDays, twoDays),
+        end: LocalDate = start.plusDays(89),
+    ) = PatternPeriodEdit(start, weeks, anchor, end)
 
     @Test
     fun schedule_firstSaveCreates_thenSendsOnlyTheChangedFields_thenNothingWhenSame() = runTest {
@@ -420,6 +368,7 @@ class OfficeRepositoryImplTest {
         assertEquals("ooohhxx", created.w1) // Mon-Wed office, Thu-Fri home, weekend off
         assertEquals("oohhhxx", created.w2) // the second week has Wednesday at home
         assertEquals("xxxxxxx", created.w3) // weeks past the repeat are stored as all off
+        assertEquals("2027-06-29", created.endDate)
         assertTrue(created.pendingSync)
         assertEquals(listOf(created), remote.scheduleCreates)
 
@@ -436,6 +385,54 @@ class OfficeRepositoryImplTest {
         r.saveSchedule(scheduleEdit(weeks = listOf(threeDays))).getOrThrow()
         r.saveSchedule(scheduleEdit(weeks = listOf(threeDays, twoDays, twoDays)), replacing = quarterStart).getOrThrow()
         assertEquals(mapOf("repeat" to 3, "w2" to "oohhhxx", "w3" to "oohhhxx"), remote.scheduleUpdates.single().second)
+    }
+
+    @Test
+    fun schedule_changingTheEndDateSendsOnlyTheEndDate() = runTest {
+        val r = repo()
+        r.saveSchedule(scheduleEdit()).getOrThrow()
+        r.saveSchedule(scheduleEdit(end = LocalDate.of(2027, 6, 30)), replacing = quarterStart).getOrThrow()
+        assertEquals(listOf("alice_2027-04-01" to mapOf("endDate" to "2027-06-30")), remote.scheduleUpdates)
+        assertEquals("2027-06-30", schedules.rows.value.getValue("alice_2027-04-01").endDate)
+    }
+
+    @Test
+    fun schedule_anEndBeforeTheStartOrOverAYearLongIsRefused() = runTest {
+        val r = repo()
+        suspend fun errorOf(edit: PatternPeriodEdit) = (r.saveSchedule(edit).exceptionOrNull() as OfficeException.InvalidPeriod).error
+        assertEquals(PeriodValidationError.EndBeforeStart, errorOf(scheduleEdit(end = quarterStart.minusDays(1))))
+        assertEquals(PeriodValidationError.TooLong, errorOf(scheduleEdit(end = quarterStart.plusDays(366))))
+        assertTrue(schedules.rows.value.isEmpty())
+    }
+
+    @Test
+    fun schedule_datesThatShareADayWithAnotherOfMyScheduleAreRefused() = runTest {
+        val r = repo()
+        r.saveSchedule(scheduleEdit(end = LocalDate.of(2027, 6, 30))).getOrThrow() // 1 Apr - 30 Jun
+        // Starting on its last day overlaps; starting the day after does not.
+        val clash = r.saveSchedule(scheduleEdit(start = LocalDate.of(2027, 6, 30))).exceptionOrNull() as OfficeException.ScheduleOverlaps
+        assertEquals(quarterStart, clash.with.startDate)
+        r.saveSchedule(scheduleEdit(start = LocalDate.of(2027, 7, 1), end = LocalDate.of(2027, 9, 30))).getOrThrow()
+        assertEquals(2, schedules.rows.value.size)
+        // Stretching the first one to run into the second is refused too, and changes nothing.
+        val stretch = r.saveSchedule(scheduleEdit(end = LocalDate.of(2027, 7, 15)), replacing = quarterStart).exceptionOrNull()
+        assertTrue(stretch is OfficeException.ScheduleOverlaps)
+        assertEquals("2027-06-30", schedules.rows.value.getValue("alice_2027-04-01").endDate)
+    }
+
+    @Test
+    fun schedule_aSchedulePlusItsOwnEditIsNotAnOverlap_andAPartnersScheduleNeverCounts() = runTest {
+        val r = repo()
+        schedules.upsert(
+            OfficeScheduleEntity(
+                id = "bob_2027-04-01", coupleId = "couple1", uid = "bob", startDate = "2027-04-01", endDate = "2027-06-30",
+                repeatWeeks = 1, anchorWeek = 0, w1 = "oooooxx", w2 = "xxxxxxx", w3 = "xxxxxxx", w4 = "xxxxxxx",
+                updatedAtMs = 1L, pendingSync = false,
+            ),
+        )
+        r.saveSchedule(scheduleEdit(end = LocalDate.of(2027, 6, 30))).getOrThrow() // same dates as Bob's: fine
+        r.saveSchedule(scheduleEdit(end = LocalDate.of(2027, 6, 1)), replacing = quarterStart).getOrThrow() // shorter: fine
+        assertEquals(2, schedules.rows.value.size)
     }
 
     @Test
@@ -583,11 +580,71 @@ class OfficeRepositoryImplTest {
         assertTrue(r.deleteLeave(mine).exceptionOrNull() is OfficeException.NotFound)
     }
 
+    // ---- tidying old records ---------------------------------------------------------------------------------------
+
+    private fun bobHoliday(date: String) = HolidayEntity(
+        id = "h-bob-$date", coupleId = "couple1", date = date, name = "Theirs", createdBy = "bob",
+        createdAtMs = 1L, updatedAtMs = 1L, pendingSync = false,
+    )
+
+    @Test
+    fun purgeExpired_removesOnlyMyOldRecords_locallyAndOnTheServer() = runTest {
+        val r = repo()
+        // Mine: an old schedule (Jan-Mar 2027), an old one-day change, an old holiday, old leave and an old allowance.
+        r.saveSchedule(scheduleEdit(start = LocalDate.of(2027, 1, 4), end = LocalDate.of(2027, 3, 31))).getOrThrow()
+        r.setException(LocalDate.of(2027, 2, 2), WorkMode.HOME, "").getOrThrow()
+        val oldHoliday = r.addHoliday(LocalDate.of(2027, 1, 26), "Republic Day").getOrThrow()
+        val oldLeave = r.addLeave(leaveEdit(LocalDate.of(2027, 5, 5), LocalDate.of(2027, 5, 7))).getOrThrow()
+        r.saveAllowance(2027, allowanceEdit()).getOrThrow()
+        // The partner's old records are never mine to remove.
+        holidays.upsert(bobHoliday("2027-01-26"))
+        schedules.upsert(
+            OfficeScheduleEntity(
+                "bob_2027-01-04", "couple1", "bob", "2027-01-04", "2027-03-31", 1, 0,
+                "oooooxx", "xxxxxxx", "xxxxxxx", "xxxxxxx", 1L, false,
+            ),
+        )
+
+        // On 1 July 2027 the quarter rule has passed for the schedule and the change; the year rule has not for the rest.
+        val first = r.purgeExpired(LocalDate.of(2027, 7, 1))
+        assertEquals(2, first) // the schedule and the one-day change
+        assertTrue(schedules.rows.value.keys == setOf("bob_2027-01-04"))
+        assertTrue(exceptions.rows.value.isEmpty())
+        assertEquals(listOf("alice_2027-01-04"), remote.scheduleDeletes)
+        assertEquals(listOf("alice_2027-02-02"), remote.exceptionDeletes)
+        assertTrue(holidays.rows.value.containsKey(oldHoliday))
+        assertTrue(leaves.rows.value.containsKey(oldLeave))
+        assertEquals(1, allowances.rows.value.size)
+
+        // On 1 January 2029 the 2027 holiday, leave and allowance go too; the partner's holiday and schedule still stay.
+        val second = r.purgeExpired(LocalDate.of(2029, 1, 1))
+        assertEquals(3, second)
+        assertEquals(setOf("h-bob-2027-01-26"), holidays.rows.value.keys)
+        assertTrue(leaves.rows.value.isEmpty())
+        assertTrue(allowances.rows.value.isEmpty())
+        assertEquals(listOf(oldHoliday), remote.holidayDeletes)
+        assertEquals(listOf(oldLeave), remote.leaveDeletes)
+        assertEquals(listOf("alice_2027"), remote.allowanceDeletes)
+        assertEquals(setOf("bob_2027-01-04"), schedules.rows.value.keys)
+    }
+
+    @Test
+    fun purgeExpired_keepsRecordsThatAreStillInsideTheirTime_andDoesNothingWithoutASpace() = runTest {
+        val r = repo()
+        r.saveSchedule(scheduleEdit(start = LocalDate.of(2027, 4, 1), end = LocalDate.of(2027, 6, 30))).getOrThrow()
+        r.addLeave(leaveEdit(LocalDate.of(2027, 5, 5), LocalDate.of(2027, 5, 7))).getOrThrow()
+        assertEquals(0, r.purgeExpired(LocalDate.of(2027, 9, 30))) // the last day the schedule is kept
+        assertEquals(1, schedules.rows.value.size)
+        assertEquals(1, leaves.rows.value.size)
+        holder.set(null)
+        assertEquals(0, r.purgeExpired(LocalDate.of(2040, 1, 1)))
+        assertEquals(1, schedules.rows.value.size)
+    }
+
     @Test
     fun withoutAnActiveSpace_everyWriteFailsCleanly() = runTest {
         val r = repo()
         holder.set(null)
-        assertTrue(r.savePattern(weekdays).exceptionOrNull() is OfficeException.NoActiveSpace)
         assertTrue(r.setException(d, WorkMode.HOME, "").exceptionOrNull() is OfficeException.NoActiveSpace)
         assertTrue(r.clearException(d).exceptionOrNull() is OfficeException.NoActiveSpace)
         assertTrue(r.addHoliday(d, "x").exceptionOrNull() is OfficeException.NoActiveSpace)
@@ -595,6 +652,6 @@ class OfficeRepositoryImplTest {
         assertTrue(r.saveAllowance(2027, allowanceEdit()).exceptionOrNull() is OfficeException.NoActiveSpace)
         assertTrue(r.saveSchedule(scheduleEdit()).exceptionOrNull() is OfficeException.NoActiveSpace)
         assertTrue(r.deleteSchedule(quarterStart).exceptionOrNull() is OfficeException.NoActiveSpace)
-        assertFalse(patterns.rows.value.isNotEmpty() || exceptions.rows.value.isNotEmpty() || holidays.rows.value.isNotEmpty())
+        assertFalse(schedules.rows.value.isNotEmpty() || exceptions.rows.value.isNotEmpty() || holidays.rows.value.isNotEmpty())
     }
 }

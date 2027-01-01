@@ -5,8 +5,7 @@ import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.Leave
 import com.twofold.app.domain.model.LeaveKind
 import com.twofold.app.domain.model.OfficeBoard
-import com.twofold.app.domain.model.OfficeLogic
-import com.twofold.app.domain.model.WeeklyPattern
+import com.twofold.app.domain.model.PatternPeriod
 import com.twofold.app.domain.model.WorkMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -25,13 +24,10 @@ class OfficeChangeDetectorTest {
         exceptions: List<DayException> = emptyList(),
         holidays: List<Holiday> = emptyList(),
         leaves: List<Leave> = emptyList(),
-        bobPattern: WeeklyPattern? = OfficeLogic.defaultPattern("bob"),
+        bobPeriod: PatternPeriod? = weeklyPeriod("bob"),
     ): OfficeBoard {
-        val patterns = buildMap {
-            put("alice", OfficeLogic.defaultPattern("alice"))
-            if (bobPattern != null) put("bob", bobPattern)
-        }
-        return OfficeBoard("alice", "bob", "Alice", "Bob", patterns, exceptions, holidays, leaves)
+        val periods = listOfNotNull(weeklyPeriod("alice"), bobPeriod)
+        return OfficeBoard("alice", "bob", "Alice", "Bob", exceptions, holidays, leaves, periods = periods)
     }
 
     private fun exception(uid: String, date: LocalDate, mode: WorkMode, note: String = "") =
@@ -161,37 +157,45 @@ class OfficeChangeDetectorTest {
         assertTrue(detect(board(), board(leaves = listOf(leave("alice", tomorrow)))).changes.isEmpty())
     }
 
-    // ---- usual week -------------------------------------------------------------------------------------------------
+    // ---- schedule ---------------------------------------------------------------------------------------------------
+
+    private val allHome = DayOfWeek.entries.associateWith { WorkMode.HOME }
 
     @Test
-    fun aChangedUsualWeek_isReported() {
-        val newWeek = WeeklyPattern(
-            "bob", DayOfWeek.entries.associateWith { WorkMode.HOME }, Instant.EPOCH, false,
-        )
-        val change = detect(board(), board(bobPattern = newWeek)).changes.single()
+    fun aChangedSchedule_isReported() {
+        val change = detect(board(), board(bobPeriod = weeklyPeriod("bob", allHome))).changes.single()
         assertEquals(ChangeTopic.USUAL_WEEK, change.topic)
     }
 
     @Test
-    fun aUsualWeekSavedForTheFirstTime_isReportedAsAdded() {
-        val change = detect(board(bobPattern = null), board()).changes.single()
+    fun aChangedEndDate_isReported() {
+        val shorter = weeklyPeriod("bob").copy(endDate = LocalDate.of(2030, 1, 1))
+        assertEquals(ChangeTopic.USUAL_WEEK, detect(board(), board(bobPeriod = shorter)).changes.single().topic)
+    }
+
+    @Test
+    fun aScheduleAddedForTheFirstTime_isReportedAsAdded() {
+        val change = detect(board(bobPeriod = null), board()).changes.single()
         assertEquals(ChangeTopic.USUAL_WEEK, change.topic)
         assertEquals(ChangeAction.ADDED, change.action)
     }
 
     @Test
-    fun myOwnUsualWeek_isNotPartOfThePartnersPicture() {
-        val changedMine = board().let {
-            OfficeBoard(
-                "alice", "bob", "Alice", "Bob",
-                mapOf(
-                    "alice" to WeeklyPattern("alice", DayOfWeek.entries.associateWith { WorkMode.HOME }, Instant.EPOCH, false),
-                    "bob" to OfficeLogic.defaultPattern("bob"),
-                ),
-                emptyList(), emptyList(), emptyList(),
-            )
-        }
+    fun myOwnSchedule_isNotPartOfThePartnersPicture() {
+        val changedMine = OfficeBoard(
+            "alice", "bob", "Alice", "Bob", emptyList(), emptyList(), emptyList(),
+            periods = listOf(weeklyPeriod("alice", allHome), weeklyPeriod("bob")),
+        )
         assertTrue(detect(board(), changedMine).changes.isEmpty())
+    }
+
+    @Test
+    fun theOldUsualWeekEntryInAStoredPicture_disappearingIsNotAChange() {
+        // A phone that still remembers the removed "usual week" must not announce that it vanished.
+        val stored = snapshot(board()) + (
+            "week" to ChangeEntry("week", "OFFICE", null, ScheduleChange(ChangeTopic.USUAL_WEEK, ChangeAction.CHANGED, null, ""))
+            )
+        assertTrue(OfficeChangeDetector.detect(stored, board(), today).changes.isEmpty())
     }
 
     // ---- holidays ---------------------------------------------------------------------------------------------------
@@ -219,7 +223,7 @@ class OfficeChangeDetectorTest {
         val later = tomorrow.plusDays(4)
         val after = board(
             exceptions = listOf(exception("bob", later, WorkMode.HOME), exception("bob", tomorrow, WorkMode.OFF)),
-            bobPattern = WeeklyPattern("bob", DayOfWeek.entries.associateWith { WorkMode.HOME }, Instant.EPOCH, false),
+            bobPeriod = weeklyPeriod("bob", allHome),
         )
         val changes = detect(board(), after).changes
         assertEquals(listOf(ChangeTopic.USUAL_WEEK, ChangeTopic.DAY, ChangeTopic.DAY), changes.map { it.topic })

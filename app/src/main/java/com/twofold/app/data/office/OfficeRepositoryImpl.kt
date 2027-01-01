@@ -9,7 +9,6 @@ import com.twofold.app.data.local.LeaveDao
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionDao
 import com.twofold.app.data.local.OfficeExceptionEntity
-import com.twofold.app.data.local.OfficePatternDao
 import com.twofold.app.data.local.OfficeScheduleDao
 import com.twofold.app.domain.model.DayException
 import com.twofold.app.domain.model.Holiday
@@ -19,17 +18,16 @@ import com.twofold.app.domain.model.LeaveAllowanceEdit
 import com.twofold.app.domain.model.LeaveEdit
 import com.twofold.app.domain.model.OfficeException
 import com.twofold.app.domain.model.OfficeLogic
+import com.twofold.app.domain.model.OfficeRetention
 import com.twofold.app.domain.model.OfficeValidation
 import com.twofold.app.domain.model.PatternPeriod
 import com.twofold.app.domain.model.PatternPeriodEdit
-import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
 import com.twofold.app.domain.repository.OfficeRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Clock
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
@@ -39,12 +37,11 @@ import javax.inject.Singleton
  * Offline-first office schedules, same contract as the other modules: every write updates Room at once with
  * `pendingSync = true` and hands the same change to Firestore (queued durably, retried); only the sync listeners
  * clear `pendingSync`, once the server confirms. Edits send only changed fields; a no-op edit writes nothing.
- * Patterns, exceptions, leave and holidays are always written as the signed-in person: you work at different offices, so
+ * Schedules, exceptions, leave and holidays are always written as the signed-in person: you work at different offices, so
  * each holiday belongs to whoever added it and only they can change or delete it (no partner approval is involved).
  */
 @Singleton
 class OfficeRepositoryImpl @Inject constructor(
-    private val patternDao: OfficePatternDao,
     private val exceptionDao: OfficeExceptionDao,
     private val holidayDao: HolidayDao,
     private val leaveDao: LeaveDao,
@@ -55,10 +52,6 @@ class OfficeRepositoryImpl @Inject constructor(
     private val tracker: WriteTracker,
     private val clock: Clock,
 ) : OfficeRepository {
-
-    override fun observePatterns(): Flow<Map<String, WeeklyPattern>> = patternDao.observeAll().map { rows ->
-        rows.mapNotNull { it.toDomain() }.associateBy { it.uid }
-    }
 
     override fun observeSchedules(): Flow<List<PatternPeriod>> =
         scheduleDao.observeAll().map { rows -> rows.mapNotNull { it.toDomain() } }
@@ -75,25 +68,7 @@ class OfficeRepositoryImpl @Inject constructor(
     override fun observeAllowances(): Flow<List<LeaveAllowance>> =
         allowanceDao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
-    // ---- pattern ---------------------------------------------------------------------------------------------
-
-    override suspend fun savePattern(modes: Map<DayOfWeek, WorkMode>): Result<Unit> {
-        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
-        val fresh = patternEntity(space.uid, space.coupleId, modes, clock.millis(), pending = true)
-        val existing = patternDao.get(space.uid)
-        if (existing == null) {
-            patternDao.upsert(fresh)
-            tracker.track(remote.createPattern(space, fresh))
-            return Result.success(Unit)
-        }
-        val changes = patternChanges(existing, fresh)
-        if (changes.isEmpty()) return Result.success(Unit)
-        patternDao.upsert(fresh)
-        tracker.track(remote.updatePattern(space, space.uid, changes))
-        return Result.success(Unit)
-    }
-
-    // ---- quarter schedules (own only) ---------------------------------------------------------------------------------
+    // ---- schedules (own only) ---------------------------------------------------------------------------------
 
     override suspend fun saveSchedule(edit: PatternPeriodEdit, replacing: LocalDate?): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
@@ -102,6 +77,11 @@ class OfficeRepositoryImpl @Inject constructor(
         val existing = scheduleDao.get(fresh.id)
         // Adding on, or moving to, a date another of my schedules already starts on would silently replace that one.
         if (existing != null && edit.startDate != replacing) return Result.failure(OfficeException.ScheduleStartTaken())
+        // Two of my schedules may not share a day (the one being edited does not count against itself).
+        val clash = scheduleDao.ofUid(space.uid).mapNotNull { it.toDomain() }
+            .filter { it.startDate != replacing && it.startDate != edit.startDate }
+            .firstOrNull { it.overlaps(edit.startDate, edit.endDate) }
+        if (clash != null) return Result.failure(OfficeException.ScheduleOverlaps(clash))
         if (existing == null) {
             scheduleDao.upsert(fresh)
             tracker.track(remote.createSchedule(space, fresh))
@@ -279,5 +259,50 @@ class OfficeRepositoryImpl @Inject constructor(
         } else {
             null
         }
+    }
+
+    // ---- tidying old records (own only) ----------------------------------------------------------------------------
+
+    override suspend fun purgeExpired(today: LocalDate): Int {
+        val space = holder.space.value ?: return 0
+        val me = space.uid
+        var removed = 0
+
+        for (row in scheduleDao.ofUid(me)) {
+            val end = row.toDomain()?.endDate ?: continue
+            if (!OfficeRetention.scheduleExpired(end, today)) continue
+            scheduleDao.delete(row.id)
+            tracker.track(remote.deleteSchedule(space, row.id))
+            removed++
+        }
+        for (row in exceptionDao.observeAll().first().filter { it.uid == me }) {
+            val date = row.toDomain()?.date ?: continue
+            if (!OfficeRetention.exceptionExpired(date, today)) continue
+            exceptionDao.delete(row.id)
+            tracker.track(remote.deleteException(space, row.id))
+            removed++
+        }
+        // A holiday belongs to whoever added it; only mine are mine to remove.
+        for (row in holidayDao.observeAll().first().filter { it.createdBy == me }) {
+            val date = row.toDomain()?.date ?: continue
+            if (!OfficeRetention.holidayExpired(date, today)) continue
+            holidayDao.delete(row.id)
+            tracker.track(remote.deleteHoliday(space, row.id))
+            removed++
+        }
+        for (row in leaveDao.observeAll().first().filter { it.uid == me }) {
+            val end = row.toDomain()?.endDate ?: continue
+            if (!OfficeRetention.leaveExpired(end, today)) continue
+            leaveDao.delete(row.id)
+            tracker.track(remote.deleteLeave(space, row.id))
+            removed++
+        }
+        for (row in allowanceDao.observeAll().first().filter { it.uid == me }) {
+            if (!OfficeRetention.allowanceExpired(row.year, today)) continue
+            allowanceDao.delete(row.id)
+            tracker.track(remote.deleteAllowance(space, row.id))
+            removed++
+        }
+        return removed
     }
 }

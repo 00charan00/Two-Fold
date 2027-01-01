@@ -11,7 +11,6 @@ import com.twofold.app.domain.model.LeaveBalances
 import com.twofold.app.domain.model.LeaveKind
 import com.twofold.app.domain.model.LeavePart
 import com.twofold.app.domain.model.OfficeBoard
-import com.twofold.app.domain.model.OfficeLogic
 import com.twofold.app.domain.model.OfficeValidation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,7 +21,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 class LeaveAllowanceTest {
-    // 2027-03-01 is a Monday; the default pattern is Mon-Fri office, Sat/Sun off.
+    // 2027-03-01 is a Monday; the test schedule is Mon-Fri office, Sat/Sun off.
     private val mon = LocalDate.of(2027, 3, 1)
 
     // ---- amounts (hundredths of a day) ---------------------------------------------------------------------------------
@@ -86,8 +85,8 @@ class LeaveAllowanceTest {
         holidays: List<Holiday> = emptyList(),
     ) = OfficeBoard(
         "alice", "bob", "Alice", "Bob",
-        mapOf("alice" to OfficeLogic.defaultPattern("alice"), "bob" to OfficeLogic.defaultPattern("bob")),
         emptyList(), holidays, leaves, allowances,
+        periods = listOf(weeklyPeriod("alice"), weeklyPeriod("bob")),
     )
 
     @Test

@@ -9,33 +9,33 @@ import com.twofold.app.data.local.HolidayDao
 import com.twofold.app.data.local.LeaveAllowanceDao
 import com.twofold.app.data.local.LeaveDao
 import com.twofold.app.data.local.OfficeExceptionDao
-import com.twofold.app.data.local.OfficePatternDao
 import com.twofold.app.data.local.OfficeScheduleDao
 import com.twofold.app.data.local.TwoFoldDatabase
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Keeps the local `office_patterns` table in step with Firestore (both partners' patterns; see `mirrorCollection`). */
+/**
+ * The usual week no longer exists. Each person's old `officePatterns/{uid}` document is deleted from the server once the app
+ * starts, so it is not stored for ever. Deleting a document that is already gone is harmless (and the rules allow it).
+ */
 @Singleton
-class FirestoreOfficePatternSync @Inject constructor(
+class LegacyOfficePatternCleanup @Inject constructor(
     private val paths: FirestorePaths,
-    private val db: TwoFoldDatabase,
-    private val dao: OfficePatternDao,
-    private val status: SyncReporter,
 ) : SyncModule {
 
-    override suspend fun run(space: ActiveSpace) = mirrorCollection(
-        query = paths.officePatterns(space.coupleId),
-        db = db,
-        status = status,
-        parse = { doc, pending -> doc.toPatternEntity(space.coupleId, pending) },
-        upsertAll = dao::upsertAll,
-        deleteAll = dao::deleteAll,
-        confirmedIds = { dao.confirmedIds(space.coupleId) },
-    )
+    override suspend fun run(space: ActiveSpace) {
+        try {
+            paths.officePattern(space.coupleId, space.uid).delete().await()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Best effort: it is tried again the next time the app starts.
+        }
+    }
 }
 
-/** Keeps the local `office_schedules` table in step with Firestore (both partners' quarter schedules are readable). */
+/** Keeps the local `office_schedules` table in step with Firestore (both partners' schedules are readable). */
 @Singleton
 class FirestoreOfficeScheduleSync @Inject constructor(
     private val paths: FirestorePaths,

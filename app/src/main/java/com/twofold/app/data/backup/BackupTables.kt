@@ -7,7 +7,6 @@ import com.twofold.app.data.local.ImportantDateEntity
 import com.twofold.app.data.local.ItineraryItemEntity
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionEntity
-import com.twofold.app.data.local.OfficePatternEntity
 import com.twofold.app.data.local.PackingItemEntity
 import com.twofold.app.data.local.PackingTemplateEntity
 import com.twofold.app.data.local.PlaceEntity
@@ -220,16 +219,6 @@ object BackupTables {
             },
         ),
         BackupTable(
-            "office_patterns", "uid", ownerColumn = "uid",
-            build = { r ->
-                OfficePatternEntity(
-                    uid = r.str("uid"), coupleId = r.str("coupleId"), mon = r.str("mon"), tue = r.str("tue"), wed = r.str("wed"),
-                    thu = r.str("thu"), fri = r.str("fri"), sat = r.str("sat"), sun = r.str("sun"),
-                    updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
-                )
-            },
-        ),
-        BackupTable(
             "office_exceptions", "id", ownerColumn = "uid",
             build = { r ->
                 OfficeExceptionEntity(
@@ -255,7 +244,8 @@ object BackupTables {
             build = { r ->
                 com.twofold.app.data.local.OfficeScheduleEntity(
                     id = r.str("id"), coupleId = r.str("coupleId"), uid = r.str("uid"), startDate = r.str("startDate"),
-                    repeatWeeks = r.int("repeatWeeks"), anchorWeek = r.int("anchorWeek"), w1 = r.str("w1"), w2 = r.str("w2"),
+                    // A backup made before end dates existed has none; the app then gives the schedule the default length.
+                    endDate = r.str("endDate", ""), repeatWeeks = r.int("repeatWeeks"), anchorWeek = r.int("anchorWeek"), w1 = r.str("w1"), w2 = r.str("w2"),
                     w3 = r.str("w3"), w4 = r.str("w4"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
                 )
             },

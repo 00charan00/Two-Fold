@@ -145,8 +145,11 @@ internal fun Throwable.officeMessageRes(): Int = when (this) {
     is OfficeException.InvalidPeriod -> when (error) {
         PeriodValidationError.BadRepeat, PeriodValidationError.IncompleteWeek, PeriodValidationError.BadAnchor ->
             R.string.office_err_schedule_invalid
+        PeriodValidationError.EndBeforeStart -> R.string.office_err_schedule_end
+        PeriodValidationError.TooLong -> R.string.office_err_schedule_long
     }
     is OfficeException.ScheduleStartTaken -> R.string.office_err_schedule_taken
+    is OfficeException.ScheduleOverlaps -> R.string.office_err_schedule_overlaps
     is OfficeException.InvalidException -> R.string.office_err_note_long
     else -> R.string.err_unknown
 }

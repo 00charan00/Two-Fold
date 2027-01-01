@@ -56,15 +56,11 @@ object OfficeChangeDetector {
         val partner = board.partnerUid
         val result = LinkedHashMap<String, ChangeEntry>()
 
-        board.patternOf(partner)?.let { pattern ->
-            val value = DayOfWeek.entries.joinToString(",") { pattern.modeOn(it).name }
-            result["week"] = ChangeEntry("week", value, null, ScheduleChange(ChangeTopic.USUAL_WEEK, ChangeAction.CHANGED, null, ""))
-        }
-        // The partner's quarter schedules (a usual week that starts on a date and can alternate): any change is "their usual week".
+        // The partner's schedules (each with a start and an end date, can alternate): any change is "their schedule".
         val periods = board.periodsOf(partner)
         if (periods.isNotEmpty()) {
             val value = periods.joinToString(";") { p ->
-                "${p.startDate}|${p.anchorWeek}|" + p.weeks.joinToString("/") { week ->
+                "${p.startDate}|${p.endDate}|${p.anchorWeek}|" + p.weeks.joinToString("/") { week ->
                     DayOfWeek.entries.joinToString("") { day -> (week[day] ?: WorkMode.OFF).name.take(1) }
                 }
             }
@@ -120,6 +116,8 @@ object OfficeChangeDetector {
         }
         for ((key, entry) in previous) {
             if (key in current) continue
+            // "week" was the usual week, a feature that no longer exists: its disappearing is not a change to report.
+            if (key == "week") continue
             // Something that has simply finished (its last day has passed) dropping off the picture is not a change. A leave
             // that is still running stays in the picture until its last day, so a missing one really was cancelled.
             val until = entry.until

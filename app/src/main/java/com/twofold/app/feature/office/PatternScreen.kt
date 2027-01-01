@@ -16,12 +16,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,10 +51,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
+import com.twofold.app.domain.model.OfficeRetention
 import com.twofold.app.domain.model.PatternPeriod
 import com.twofold.app.domain.model.PatternPeriodEdit
 import com.twofold.app.domain.model.WeekLetters
-import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
 import com.twofold.app.feature.trips.TripDatePickerDialog
 import com.twofold.app.feature.trips.formatTripDate
@@ -64,21 +62,22 @@ import com.twofold.app.ui.components.ClickableField
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.time.temporal.WeekFields
 import java.util.Locale
 
 private fun messageText(context: Context, messageRes: Int): String = context.getString(messageRes)
 
-/** Which quarter-schedule dialog is open: none, a new schedule, or an existing one (by its start date). */
+private fun quarterEnd(date: LocalDate): LocalDate = OfficeRetention.quarterEnd(date)
+
+/** Which schedule dialog is open: none, a new schedule, or an existing one (by its start date). */
 private sealed interface ScheduleTarget {
     data object New : ScheduleTarget
     data class Existing(val startDate: LocalDate) : ScheduleTarget
 }
 
 /**
- * My usual week (for each weekday, office, home or off) and my quarter schedules: a usual week that starts on a date and can
- * alternate over several weeks, added each time the office gives new days. Holidays, leave and one-off changes are added on
- * top of whatever applies.
+ * My schedule: what my office gives me, as schedules with a start and an end date that can alternate over several weeks (for
+ * example one week with 3 office days, the next with 2). Holidays, leave and one-day changes go on top. Days that no
+ * schedule covers stay blank.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,8 +90,8 @@ fun PatternScreen(
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     var target by remember { mutableStateOf<ScheduleTarget?>(null) }
+    var deleting by remember { mutableStateOf<PatternPeriod?>(null) }
 
-    LaunchedEffect(state.finished) { if (state.finished) onClose() }
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbarHostState.showSnackbar(messageText(context, it)) }
     }
@@ -112,8 +111,7 @@ fun PatternScreen(
             )
         },
     ) { padding ->
-        val modes = state.modes
-        if (modes == null) {
+        if (!state.loaded) {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             return@Scaffold
         }
@@ -121,32 +119,6 @@ fun PatternScreen(
             modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(if (state.hasSaved) R.string.office_week_hint else R.string.office_week_hint_new),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val firstDay = WeekFields.of(locale).firstDayOfWeek
-            val options = WorkMode.entries
-            for (i in 0 until 7) {
-                val day = DayOfWeek.of(((firstDay.value - 1 + i) % 7) + 1)
-                Text(day.getDisplayName(TextStyle.FULL, locale), style = MaterialTheme.typography.labelLarge)
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    options.forEachIndexed { index, option ->
-                        SegmentedButton(
-                            selected = modes[day] == option,
-                            onClick = { viewModel.setMode(day, option) },
-                            shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                        ) { Text(stringResource(option.labelRes()), maxLines = 1) }
-                    }
-                }
-            }
-            Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.common_save))
-            }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-            Text(stringResource(R.string.office_schedules_title), style = MaterialTheme.typography.titleLarge)
             Text(
                 stringResource(R.string.office_schedules_hint),
                 style = MaterialTheme.typography.bodyMedium,
@@ -166,14 +138,14 @@ fun PatternScreen(
                     locale = locale,
                     inUse = period.startDate == state.inUseStart,
                     onClick = { target = ScheduleTarget.Existing(period.startDate) },
-                    onDelete = { viewModel.deleteSchedule(period.startDate) },
+                    onDelete = { deleting = period },
                 )
             }
             OutlinedButton(onClick = { target = ScheduleTarget.New }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.office_schedule_add))
             }
 
-            PartnerWeekCard(state.partnerName, state.partnerPattern, state.partnerPeriods, locale)
+            PartnerSchedulesCard(state.partnerName, state.partnerPeriods, locale)
         }
     }
 
@@ -186,50 +158,69 @@ fun PatternScreen(
             ScheduleDialog(
                 initial = existing,
                 today = state.today,
+                lastSchedule = state.myPeriods.maxByOrNull { it.endDate },
                 onSave = { edit -> viewModel.saveSchedule(edit, existing?.startDate) { target = null } },
-                onDelete = existing?.let { p -> { viewModel.deleteSchedule(p.startDate) { target = null } } },
                 onDismiss = { target = null },
             )
         }
     }
+
+    deleting?.let { period ->
+        val range = stringResource(R.string.office_schedule_range, period.startDate.formatTripDate(), period.endDate.formatTripDate())
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.office_schedule_delete_title)) },
+            text = { Text(stringResource(R.string.office_schedule_delete_body, range)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteSchedule(period.startDate)
+                        deleting = null
+                    },
+                ) { Text(stringResource(R.string.office_schedule_delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
 }
 
-/** One quarter schedule: when it starts, how many weeks it repeats over, and every week on a line of marks. */
+/** One schedule: its first and last day, how many weeks it repeats over, and every week on a line of marks. */
 @Composable
 private fun ScheduleCard(period: PatternPeriod, locale: Locale, inUse: Boolean, onClick: (() -> Unit)?, onDelete: (() -> Unit)?) {
     Card(
         modifier = Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
-        val from = stringResource(R.string.office_schedule_from, period.startDate.formatTripDate())
-        Row(
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(from, style = MaterialTheme.typography.titleMedium)
-                if (inUse) {
-                    Text(
-                        stringResource(R.string.office_schedule_in_use),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+        Column(modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.office_schedule_range, period.startDate.formatTripDate(), period.endDate.formatTripDate()),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (inUse) {
                 Text(
-                    pluralStringResource(R.plurals.office_schedule_repeats, period.repeatWeeks, period.repeatWeeks),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(R.string.office_schedule_in_use),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
                 )
-                period.weeks.forEachIndexed { index, week ->
-                    Text(
-                        stringResource(R.string.office_schedule_week_line, index + 1, weekMarks(week, locale)),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+            }
+            Text(
+                pluralStringResource(R.plurals.office_schedule_repeats, period.repeatWeeks, period.repeatWeeks),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            period.weeks.forEachIndexed { index, week ->
+                Text(
+                    stringResource(R.string.office_schedule_week_line, index + 1, weekMarks(week, locale)),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             if (onDelete != null) {
-                // A quarter schedule belongs to one person, so deleting it only asks "Are you sure?".
-                com.twofold.app.ui.components.DeleteIconButton(itemName = from, needsPartner = false, onConfirm = onDelete)
+                // A schedule belongs to one person, so deleting it only asks "Are you sure?".
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDelete) {
+                        Text(stringResource(R.string.office_schedule_delete), color = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
         }
     }
@@ -240,28 +231,33 @@ private fun weekMarks(week: Map<DayOfWeek, WorkMode>, locale: Locale): String =
     DayOfWeek.entries.joinToString(" · ") { day -> "${day.getDisplayName(TextStyle.SHORT, locale)} ${(week[day] ?: WorkMode.OFF).mark()}" }
 
 /**
- * Add or edit a quarter schedule: the date it starts, how many weeks it repeats over (1 to 4), each week's days, and which
- * week of the repeat the start date falls in. When the repeat grows, the new week starts as a copy of the one before it.
+ * Add or edit a schedule: the first and last day, how many weeks it repeats over (1 to 4), each week's days, and which week
+ * of the repeat the start date falls in. When the repeat grows, the new week starts as a copy of the one before it.
+ * "Copy my last schedule" fills in the weeks of the schedule that ends last and starts the new one the day after it.
  */
 @Composable
 private fun ScheduleDialog(
     initial: PatternPeriod?,
     today: LocalDate,
+    lastSchedule: PatternPeriod?,
     onSave: (PatternPeriodEdit) -> Unit,
-    onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    var startText by rememberSaveable { mutableStateOf((initial?.startDate ?: today).toString()) }
+    val firstStart = initial?.startDate ?: today
+    var startText by rememberSaveable { mutableStateOf(firstStart.toString()) }
+    var endText by rememberSaveable { mutableStateOf((initial?.endDate ?: quarterEnd(firstStart)).toString()) }
     var repeat by rememberSaveable { mutableIntStateOf(initial?.repeatWeeks ?: 1) }
     var anchor by rememberSaveable { mutableIntStateOf(initial?.anchorWeek ?: 0) }
-    var picking by rememberSaveable { mutableStateOf(false) }
+    var pickingStart by rememberSaveable { mutableStateOf(false) }
+    var pickingEnd by rememberSaveable { mutableStateOf(false) }
     // Each week is kept as its seven letters (see WeekLetters), so it survives a rotation of the phone.
     val defaultWeek = "oooooxx" // Monday to Friday at the office, the weekend off
     val weekTexts = (0 until PatternPeriod.MAX_WEEKS).map { i ->
         rememberSaveable("week$i") { mutableStateOf(initial?.weeks?.getOrNull(i)?.let(WeekLetters::encode) ?: defaultWeek) }
     }
     val start = LocalDate.parse(startText)
+    val end = LocalDate.parse(endText)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -273,10 +269,29 @@ private fun ScheduleDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (initial == null && lastSchedule != null) {
+                    OutlinedButton(
+                        onClick = {
+                            val newStart = lastSchedule.endDate.plusDays(1)
+                            startText = newStart.toString()
+                            endText = quarterEnd(newStart).toString()
+                            repeat = lastSchedule.repeatWeeks
+                            // The rotation carries on: the week the new start falls in is the next one of the old rotation.
+                            anchor = lastSchedule.weekIndexOn(newStart)
+                            lastSchedule.weeks.forEachIndexed { i, week -> weekTexts[i].value = WeekLetters.encode(week) }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.office_schedule_copy)) }
+                }
                 ClickableField(
                     label = stringResource(R.string.office_schedule_starts),
                     value = start.formatTripDate(),
-                    onClick = { picking = true },
+                    onClick = { pickingStart = true },
+                )
+                ClickableField(
+                    label = stringResource(R.string.office_schedule_ends),
+                    value = end.formatTripDate(),
+                    onClick = { pickingEnd = true },
                 )
                 Text(stringResource(R.string.office_schedule_repeat_label), style = MaterialTheme.typography.labelLarge)
                 val counts = (1..PatternPeriod.MAX_WEEKS).toList()
@@ -337,75 +352,62 @@ private fun ScheduleDialog(
                         }
                     }
                 }
-                if (onDelete != null) {
-                    TextButton(onClick = onDelete) {
-                        Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
-                    }
-                }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
                     val weeks = (0 until repeat).map { WeekLetters.decode(weekTexts[it].value) ?: WeekLetters.decode(defaultWeek)!! }
-                    onSave(PatternPeriodEdit(start, weeks, anchor))
+                    onSave(PatternPeriodEdit(start, weeks, anchor, end))
                 },
             ) { Text(stringResource(R.string.common_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 
-    if (picking) {
+    if (pickingStart) {
         TripDatePickerDialog(
             initial = start,
             onPick = {
                 startText = it.toString()
-                picking = false
+                // An end date that is now before the start moves to the end of that quarter.
+                if (end.isBefore(it)) endText = quarterEnd(it).toString()
+                pickingStart = false
             },
-            onDismiss = { picking = false },
+            onDismiss = { pickingStart = false },
+        )
+    }
+    if (pickingEnd) {
+        TripDatePickerDialog(
+            initial = end,
+            onPick = {
+                endText = it.toString()
+                pickingEnd = false
+            },
+            onDismiss = { pickingEnd = false },
         )
     }
 }
 
-/** A read-only summary of my partner's usual week and their quarter schedules. */
+/** A read-only summary of my partner's schedules. */
 @Composable
-private fun PartnerWeekCard(name: String?, pattern: WeeklyPattern?, periods: List<PatternPeriod>, locale: Locale) {
+private fun PartnerSchedulesCard(name: String?, periods: List<PatternPeriod>, locale: Locale) {
     val label = name ?: stringResource(R.string.budget_partner_fallback)
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.office_partner_week_title, label), style = MaterialTheme.typography.titleSmall)
-            if (pattern == null) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.office_partner_schedules, label), style = MaterialTheme.typography.titleSmall)
+            if (periods.isEmpty()) {
                 Text(
-                    stringResource(R.string.office_partner_week_unset, label),
+                    stringResource(R.string.office_partner_schedules_none, label),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
-                val firstDay = WeekFields.of(locale).firstDayOfWeek
-                for (i in 0 until 7) {
-                    val day = DayOfWeek.of(((firstDay.value - 1 + i) % 7) + 1)
-                    Text(
-                        text = stringResource(
-                            R.string.office_week_line,
-                            day.getDisplayName(TextStyle.FULL, locale),
-                            stringResource(pattern.modeOn(day).labelRes()),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
             }
-            if (periods.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.office_partner_schedules, label),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                periods.forEach { period ->
-                    ScheduleCard(period = period, locale = locale, inUse = false, onClick = null, onDelete = null)
-                }
+            periods.forEach { period ->
+                ScheduleCard(period = period, locale = locale, inUse = false, onClick = null, onDelete = null)
             }
         }
     }

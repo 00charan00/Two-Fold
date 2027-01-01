@@ -7,7 +7,6 @@ import com.twofold.app.data.local.HolidayEntity
 import com.twofold.app.data.local.LeaveAllowanceEntity
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionEntity
-import com.twofold.app.data.local.OfficePatternEntity
 import com.twofold.app.data.local.OfficeScheduleEntity
 import com.twofold.app.domain.model.DayException
 import com.twofold.app.domain.model.Holiday
@@ -19,19 +18,11 @@ import com.twofold.app.domain.model.LeavePart
 import com.twofold.app.domain.model.PatternPeriod
 import com.twofold.app.domain.model.PatternPeriodEdit
 import com.twofold.app.domain.model.WeekLetters
-import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
-
-/** Firestore field names for `officePatterns/{uid}`. Keep in sync with `firestore.rules`. */
-internal object PatternFields {
-    /** Index = [DayOfWeek.ordinal] (Monday first), and the field name of that day. */
-    val DAYS = listOf("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-    const val UPDATED_AT = "updatedAt"
-}
 
 /** Firestore field names for `officeExceptions/{uid}_{date}`. */
 internal object ExceptionFields {
@@ -68,6 +59,9 @@ internal object LeaveFields {
 internal object ScheduleFields {
     const val UID = "uid"
     const val START_DATE = "startDate"
+
+    /** The last day the schedule applies. Schedules saved before end dates existed have no such field. */
+    const val END_DATE = "endDate"
     const val REPEAT = "repeat"
     const val ANCHOR = "anchor"
 
@@ -109,35 +103,7 @@ internal fun leavePartOf(key: String?): LeavePart = key?.let { LeavePart.fromKey
 /** The id of the one exception a person can have on a day. Matches the `exceptionId == uid_date` rule. */
 internal fun exceptionId(uid: String, date: LocalDate): String = "${uid}_$date"
 
-/** The seven day values of a pattern in Monday-first order. */
-internal fun OfficePatternEntity.dayValues(): List<String> = listOf(mon, tue, wed, thu, fri, sat, sun)
-
-internal fun patternEntity(
-    uid: String,
-    coupleId: String,
-    modes: Map<DayOfWeek, WorkMode>,
-    nowMs: Long,
-    pending: Boolean,
-): OfficePatternEntity {
-    fun k(day: DayOfWeek) = (modes[day] ?: WorkMode.OFF).key()
-    return OfficePatternEntity(
-        uid = uid, coupleId = coupleId,
-        mon = k(DayOfWeek.MONDAY), tue = k(DayOfWeek.TUESDAY), wed = k(DayOfWeek.WEDNESDAY),
-        thu = k(DayOfWeek.THURSDAY), fri = k(DayOfWeek.FRIDAY), sat = k(DayOfWeek.SATURDAY),
-        sun = k(DayOfWeek.SUNDAY),
-        updatedAtMs = nowMs, pendingSync = pending,
-    )
-}
-
 // ---- entity -> domain (null when stored data is unreadable; callers skip the row instead of crashing) ------------
-
-internal fun OfficePatternEntity.toDomain(): WeeklyPattern? {
-    val modes = HashMap<DayOfWeek, WorkMode>()
-    dayValues().forEachIndexed { index, value ->
-        modes[DayOfWeek.entries[index]] = workModeOf(value) ?: return null
-    }
-    return WeeklyPattern(uid, modes, Instant.ofEpochMilli(updatedAtMs), pendingSync)
-}
 
 internal fun OfficeExceptionEntity.toDomain(): DayException? = DayException(
     uid = uid,
@@ -173,11 +139,6 @@ internal fun LeaveEntity.toDomain(): Leave? = Leave(
 
 // ---- field diffs (only these are sent on update, so edits to different fields merge) ------------------------------
 
-internal fun patternChanges(old: OfficePatternEntity, new: OfficePatternEntity): Map<String, Any?> = buildMap {
-    val before = old.dayValues()
-    new.dayValues().forEachIndexed { i, value -> if (before[i] != value) put(PatternFields.DAYS[i], value) }
-}
-
 internal fun exceptionChanges(old: OfficeExceptionEntity, new: OfficeExceptionEntity): Map<String, Any?> = buildMap {
     if (old.mode != new.mode) put(ExceptionFields.MODE, new.mode)
     if (old.note != new.note) put(ExceptionFields.NOTE, new.note)
@@ -202,11 +163,6 @@ internal fun Map<String, Any?>.withServerUpdateTime(): Map<String, Any?> =
     this + ("updatedAt" to FieldValue.serverTimestamp())
 
 // ---- entity -> Firestore create ---------------------------------------------------------------------------------
-
-internal fun OfficePatternEntity.toFirestoreCreate(): Map<String, Any?> = buildMap {
-    dayValues().forEachIndexed { i, value -> put(PatternFields.DAYS[i], value) }
-    put(PatternFields.UPDATED_AT, FieldValue.serverTimestamp())
-}
 
 internal fun OfficeExceptionEntity.toFirestoreCreate(): Map<String, Any?> = mapOf(
     ExceptionFields.UID to uid,
@@ -241,18 +197,6 @@ internal fun LeaveEntity.toFirestoreCreate(): Map<String, Any?> = mapOf(
 private val estimate = ServerTimestampBehavior.ESTIMATE
 
 private fun DocumentSnapshot.millis(field: String): Long? = getTimestamp(field, estimate)?.toDate()?.time
-
-/** The document id is the owner's uid. */
-internal fun DocumentSnapshot.toPatternEntity(coupleId: String, pending: Boolean): OfficePatternEntity? {
-    val values = PatternFields.DAYS.map { getString(it)?.takeIf { v -> workModeOf(v) != null } ?: return null }
-    return OfficePatternEntity(
-        uid = id, coupleId = coupleId,
-        mon = values[0], tue = values[1], wed = values[2], thu = values[3], fri = values[4], sat = values[5],
-        sun = values[6],
-        updatedAtMs = millis(PatternFields.UPDATED_AT) ?: System.currentTimeMillis(),
-        pendingSync = pending,
-    )
-}
 
 internal fun DocumentSnapshot.toExceptionEntity(coupleId: String, pending: Boolean): OfficeExceptionEntity? {
     val uid = getString(ExceptionFields.UID)?.takeIf { it.isNotBlank() } ?: return null
@@ -317,7 +261,7 @@ internal fun scheduleEntity(
     fun week(i: Int) = edit.weeks.getOrNull(i)?.let(::encodeWeek) ?: WeekLetters.OFF_WEEK
     return OfficeScheduleEntity(
         id = PatternPeriod.id(uid, edit.startDate), coupleId = coupleId, uid = uid, startDate = edit.startDate.toString(),
-        repeatWeeks = edit.weeks.size, anchorWeek = edit.anchorWeek,
+        endDate = edit.endDate.toString(), repeatWeeks = edit.weeks.size, anchorWeek = edit.anchorWeek,
         w1 = week(0), w2 = week(1), w3 = week(2), w4 = week(3), updatedAtMs = nowMs, pendingSync = pending,
     )
 }
@@ -326,9 +270,11 @@ internal fun scheduleEntity(
 internal fun OfficeScheduleEntity.toDomain(): PatternPeriod? {
     if (repeatWeeks !in 1..PatternPeriod.MAX_WEEKS || anchorWeek !in 0 until repeatWeeks) return null
     val weeks = weekTexts().take(repeatWeeks).map { decodeWeek(it) ?: return null }
+    val start = parseDate(startDate) ?: return null
     return PatternPeriod(
         uid = uid,
-        startDate = parseDate(startDate) ?: return null,
+        startDate = start,
+        endDate = parseDate(endDate)?.takeIf { !it.isBefore(start) } ?: start.plusDays(PatternPeriod.DEFAULT_LENGTH_DAYS - 1),
         weeks = weeks,
         anchorWeek = anchorWeek,
         updatedAt = Instant.ofEpochMilli(updatedAtMs),
@@ -337,6 +283,7 @@ internal fun OfficeScheduleEntity.toDomain(): PatternPeriod? {
 }
 
 internal fun scheduleChanges(old: OfficeScheduleEntity, new: OfficeScheduleEntity): Map<String, Any?> = buildMap {
+    if (old.endDate != new.endDate) put(ScheduleFields.END_DATE, new.endDate)
     if (old.repeatWeeks != new.repeatWeeks) put(ScheduleFields.REPEAT, new.repeatWeeks)
     if (old.anchorWeek != new.anchorWeek) put(ScheduleFields.ANCHOR, new.anchorWeek)
     val before = old.weekTexts()
@@ -346,6 +293,7 @@ internal fun scheduleChanges(old: OfficeScheduleEntity, new: OfficeScheduleEntit
 internal fun OfficeScheduleEntity.toFirestoreCreate(): Map<String, Any?> = buildMap {
     put(ScheduleFields.UID, uid)
     put(ScheduleFields.START_DATE, startDate)
+    put(ScheduleFields.END_DATE, endDate)
     put(ScheduleFields.REPEAT, repeatWeeks)
     put(ScheduleFields.ANCHOR, anchorWeek)
     weekTexts().forEachIndexed { i, value -> put(ScheduleFields.WEEKS[i], value) }
@@ -355,11 +303,15 @@ internal fun OfficeScheduleEntity.toFirestoreCreate(): Map<String, Any?> = build
 internal fun DocumentSnapshot.toScheduleEntity(coupleId: String, pending: Boolean): OfficeScheduleEntity? {
     val uid = getString(ScheduleFields.UID)?.takeIf { it.isNotBlank() } ?: return null
     val start = getString(ScheduleFields.START_DATE)?.takeIf { parseDate(it) != null } ?: return null
+    val startDay = parseDate(start) ?: return null
+    // Older schedules have no end date: they get the default length (about a quarter).
+    val end = getString(ScheduleFields.END_DATE)?.takeIf { parseDate(it)?.isBefore(startDay) == false }
+        ?: startDay.plusDays(PatternPeriod.DEFAULT_LENGTH_DAYS - 1).toString()
     val repeat = getLong(ScheduleFields.REPEAT)?.toInt()?.takeIf { it in 1..PatternPeriod.MAX_WEEKS } ?: return null
     val anchor = getLong(ScheduleFields.ANCHOR)?.toInt()?.takeIf { it in 0 until repeat } ?: return null
     val weeks = ScheduleFields.WEEKS.map { getString(it)?.takeIf { text -> decodeWeek(text) != null } ?: return null }
     return OfficeScheduleEntity(
-        id = id, coupleId = coupleId, uid = uid, startDate = start, repeatWeeks = repeat, anchorWeek = anchor,
+        id = id, coupleId = coupleId, uid = uid, startDate = start, endDate = end, repeatWeeks = repeat, anchorWeek = anchor,
         w1 = weeks[0], w2 = weeks[1], w3 = weeks[2], w4 = weeks[3],
         updatedAtMs = millis(ScheduleFields.UPDATED_AT) ?: System.currentTimeMillis(),
         pendingSync = pending,

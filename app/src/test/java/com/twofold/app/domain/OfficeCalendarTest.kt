@@ -8,9 +8,8 @@ import com.twofold.app.domain.model.DaySource
 import com.twofold.app.domain.model.DayStatus
 import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.OfficeBoard
-import com.twofold.app.domain.model.OfficeLogic
+import com.twofold.app.domain.model.PatternPeriod
 import com.twofold.app.domain.model.PeopleFilter
-import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,13 +28,10 @@ class OfficeCalendarTest {
     private fun board(
         exceptions: List<DayException> = emptyList(),
         holidays: List<Holiday> = emptyList(),
-        bobPattern: WeeklyPattern? = OfficeLogic.defaultPattern("bob"),
+        bobPeriod: PatternPeriod? = weeklyPeriod("bob"),
     ): OfficeBoard {
-        val patterns = buildMap {
-            put("alice", OfficeLogic.defaultPattern("alice"))
-            if (bobPattern != null) put("bob", bobPattern)
-        }
-        return OfficeBoard("alice", "bob", "Alice", "Bob", patterns, exceptions, holidays, emptyList())
+        val periods = listOfNotNull(weeklyPeriod("alice"), bobPeriod)
+        return OfficeBoard("alice", "bob", "Alice", "Bob", exceptions, holidays, emptyList(), periods = periods)
     }
 
     private fun home(uid: String, date: LocalDate) = DayException(uid, date, WorkMode.HOME, "", Instant.EPOCH, false)
@@ -167,8 +163,8 @@ class OfficeCalendarTest {
     }
 
     @Test
-    fun agenda_whenThePartnerHasNoPattern_theirDaysAreNotSet_andDoNotMatchAKindFilter() {
-        val noPartnerWeek = board(bobPattern = null)
+    fun agenda_whenThePartnerHasNoSchedule_theirDaysAreNotSet_andDoNotMatchAKindFilter() {
+        val noPartnerWeek = board(bobPeriod = null)
         val partnerOffice = CalendarFilter(people = PeopleFilter.PARTNER, kinds = setOf(DayKind.OFFICE))
         assertTrue(CalendarLogic.agenda(noPartnerWeek, mon, 7, partnerOffice).isEmpty())
         assertEquals(DayKind.UNSET, CalendarLogic.agenda(noPartnerWeek, mon, 1, CalendarFilter()).single().partners.kind)

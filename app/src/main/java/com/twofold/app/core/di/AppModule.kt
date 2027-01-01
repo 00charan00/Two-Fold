@@ -12,7 +12,6 @@ import com.twofold.app.data.local.ExpenseDao
 import com.twofold.app.data.local.HolidayDao
 import com.twofold.app.data.local.LeaveDao
 import com.twofold.app.data.local.OfficeExceptionDao
-import com.twofold.app.data.local.OfficePatternDao
 import com.twofold.app.data.local.ItineraryItemDao
 import com.twofold.app.data.local.PackingItemDao
 import com.twofold.app.data.local.PackingTemplateDao
@@ -84,9 +83,6 @@ object AppModule {
 
     @Provides
     fun providePackingTemplateDao(db: TwoFoldDatabase): PackingTemplateDao = db.packingTemplateDao()
-
-    @Provides
-    fun provideOfficePatternDao(db: TwoFoldDatabase): OfficePatternDao = db.officePatternDao()
 
     @Provides
     fun provideOfficeExceptionDao(db: TwoFoldDatabase): OfficeExceptionDao = db.officeExceptionDao()
@@ -249,11 +245,6 @@ object AppModule {
     @Provides
     @IntoSet
     fun provideTemplatePendingSource(dao: PackingTemplateDao): PendingChangeSource =
-        PendingChangeSource { dao.observePendingCount() }
-
-    @Provides
-    @IntoSet
-    fun provideOfficePatternPendingSource(dao: OfficePatternDao): PendingChangeSource =
         PendingChangeSource { dao.observePendingCount() }
 
     @Provides

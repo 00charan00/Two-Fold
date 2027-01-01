@@ -11,9 +11,7 @@ import com.twofold.app.domain.model.CalendarFilter
 import com.twofold.app.domain.model.CalendarLogic
 import com.twofold.app.domain.model.CalendarView
 import com.twofold.app.domain.model.DayKind
-import com.twofold.app.domain.model.FreeStretch
 import com.twofold.app.domain.model.OfficeBoard
-import com.twofold.app.domain.model.OfficeLogic
 import com.twofold.app.domain.model.PeopleFilter
 import com.twofold.app.domain.model.WorkMode
 import com.twofold.app.domain.repository.OfficeRepository
@@ -43,8 +41,6 @@ data class OfficeUiState(
     val today: LocalDate,
     /** The day whose sheet is open, if any. */
     val selected: LocalDate? = null,
-    /** Runs of days in the next two months when both partners are free, soonest first. */
-    val freeStretches: List<FreeStretch> = emptyList(),
     /** Month, week or agenda. */
     val view: CalendarView = CalendarView.MONTH,
     /** Whose schedule is shown, and which kinds of day stand out. */
@@ -121,7 +117,6 @@ class OfficeViewModel @Inject constructor(
             month = shownMonth,
             today = today,
             selected = selectedDay,
-            freeStretches = OfficeLogic.stretches(board.sharedFreeDays(today, today.plusDays(FREE_LOOKAHEAD_DAYS))),
             view = p.view,
             filter = p.filter,
             weekStart = p.weekStart,
@@ -183,16 +178,12 @@ class OfficeViewModel @Inject constructor(
         }
     }
 
-    /** Removes the signed-in person's one-off change, so the usual pattern applies again. */
+    /** Removes the signed-in person's one-off change, so the schedule applies again. */
     fun clearMyDay(date: LocalDate) {
         viewModelScope.launch {
             repository.clearException(date)
                 .onSuccess { selected.value = null }
                 .onFailure { messageChannel.send(it.officeMessageRes()) }
         }
-    }
-
-    private companion object {
-        const val FREE_LOOKAHEAD_DAYS = 59L
     }
 }

@@ -20,7 +20,8 @@ import com.twofold.app.data.expenses.BudgetRemote
 import com.twofold.app.data.office.FirestoreHolidaySync
 import com.twofold.app.data.office.FirestoreLeaveSync
 import com.twofold.app.data.office.FirestoreOfficeExceptionSync
-import com.twofold.app.data.office.FirestoreOfficePatternSync
+import com.twofold.app.data.office.LegacyOfficePatternCleanup
+import com.twofold.app.data.office.OfficeRetentionCleanup
 import com.twofold.app.data.office.FirestoreOfficeRemote
 import com.twofold.app.data.office.OfficeRemote
 import com.twofold.app.data.office.OfficeRepositoryImpl
@@ -319,7 +320,11 @@ abstract class RepositoryModule {
 
     @Binds
     @IntoSet
-    abstract fun bindOfficePatternSync(impl: FirestoreOfficePatternSync): SyncModule
+    abstract fun bindLegacyOfficePatternCleanup(impl: LegacyOfficePatternCleanup): SyncModule
+
+    @Binds
+    @IntoSet
+    abstract fun bindOfficeRetentionCleanup(impl: OfficeRetentionCleanup): SyncModule
 
     @Binds
     @IntoSet

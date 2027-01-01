@@ -389,9 +389,12 @@ service cloud.firestore {
             && d.destination is string && d.destination.size() >= 1 && d.destination.size() <= 80
             && d.startDate is string
             && d.startDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
-            && d.endDate is string
-            && d.endDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
-            && d.endDate >= d.startDate
+            // The end date is optional only so that a schedule saved before end dates existed stays editable; the app
+            // always writes it for new ones.
+            && (!('endDate' in d)
+              || (d.endDate is string
+                && d.endDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+                && d.endDate >= d.startDate))
             && d.notes is string && d.notes.size() <= 2000
             && d.createdBy is string;
         }
@@ -846,41 +849,30 @@ service cloud.firestore {
       // Dates are date-only text (YYYY-MM-DD), never timestamps. Strings in this format compare correctly, which is
       // how "end is not before start" is checked.
 
-      // One document per person; the document id IS the owner's uid, so a person has at most one pattern.
+      // The "usual week" (one document per person, id = the owner's uid) no longer exists: schedules replaced it. Nothing can
+      // be read or written here any more; the only thing allowed is for the owner to DELETE their old document, which the
+      // app does once so it is not stored for ever.
       match /officePatterns/{ownerUid} {
-        function validPattern(d) {
-          return d.keys().hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun', 'updatedAt'])
-            && d.keys().hasAll(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun', 'updatedAt'])
-            && d.mon in ['office', 'home', 'off']
-            && d.tue in ['office', 'home', 'off']
-            && d.wed in ['office', 'home', 'off']
-            && d.thu in ['office', 'home', 'off']
-            && d.fri in ['office', 'home', 'off']
-            && d.sat in ['office', 'home', 'off']
-            && d.sun in ['office', 'home', 'off'];
-        }
-
-        allow read: if isMember(coupleId);
-
-        allow create, update: if isMember(coupleId)
-          && ownerUid == request.auth.uid
-          && validPattern(request.resource.data)
-          && request.resource.data.updatedAt == request.time;
-
         allow delete: if isMember(coupleId) && ownerUid == request.auth.uid;
       }
 
-      // A quarter schedule: a usual week that starts on a date and can repeat over up to four weeks (one week 3 office days,
-      // the next 2). The id is `<uid>_<startDate>`, so a person has at most one per start date. Each week is seven letters,
+      // A quarter schedule: a week pattern that runs from a start date to an end date and can repeat over up to four weeks
+      // (one week 3 office days, the next 2). The id is `<uid>_<startDate>`, so a person has at most one per start date. Each week is seven letters,
       // Monday first: o office, h home, x off. Both partners read it; only the owner writes it.
       match /officeSchedules/{scheduleId} {
         function validSchedule(d) {
-          return d.keys().hasOnly(['uid', 'startDate', 'repeat', 'anchor', 'w1', 'w2', 'w3', 'w4', 'updatedAt'])
+          return d.keys().hasOnly(['uid', 'startDate', 'endDate', 'repeat', 'anchor', 'w1', 'w2', 'w3', 'w4', 'updatedAt'])
             && d.keys().hasAll(['uid', 'startDate', 'repeat', 'anchor', 'w1', 'w2', 'w3', 'w4', 'updatedAt'])
             && d.uid is string
             && d.startDate is string
             && d.startDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
             && scheduleId == d.uid + '_' + d.startDate
+            // The end date is optional only so that a schedule saved before end dates existed stays editable; the app
+            // always writes it for new ones.
+            && (!('endDate' in d)
+              || (d.endDate is string
+                && d.endDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+                && d.endDate >= d.startDate))
             && d.repeat is int && d.repeat >= 1 && d.repeat <= 4
             && d.anchor is int && d.anchor >= 0 && d.anchor < d.repeat
             && d.w1 is string && d.w1.matches('[ohx]{7}')
@@ -896,7 +888,7 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.updatedAt == request.time;
 
-        // Who and which start date never change (they are in the id); only the weeks and the anchor do.
+        // Who and which start date never change (they are in the id); the end date, the weeks and the anchor do.
         allow update: if isMember(coupleId)
           && resource.data.uid == request.auth.uid
           && validSchedule(request.resource.data)
@@ -1052,9 +1044,12 @@ service cloud.firestore {
             && d.uid is string
             && d.startDate is string
             && d.startDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
-            && d.endDate is string
-            && d.endDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
-            && d.endDate >= d.startDate
+            // The end date is optional only so that a schedule saved before end dates existed stays editable; the app
+            // always writes it for new ones.
+            && (!('endDate' in d)
+              || (d.endDate is string
+                && d.endDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+                && d.endDate >= d.startDate))
             && d.kind in ['annual', 'sick', 'casual', 'other', 'bereavement', 'earned']
             && d.note is string && d.note.size() <= 200;
         }
