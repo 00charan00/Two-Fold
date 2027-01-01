@@ -61,7 +61,10 @@ private sealed interface HolidayDialogTarget {
     data class Existing(val id: String) : HolidayDialogTarget
 }
 
-/** Shared holidays: a day that is off for both of us, not counted as leave. Either of us can add or change them. */
+/**
+ * My holidays (a day off that is not counted as leave) and my partner's, read-only. We work at different offices, so each
+ * holiday belongs to the person who added it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HolidaysScreen(
@@ -100,6 +103,7 @@ fun HolidaysScreen(
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             return@Scaffold
         }
+        val partnerName = state.partnerName ?: stringResource(R.string.budget_partner_fallback)
         LazyColumn(
             modifier = Modifier.padding(padding).fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
@@ -112,24 +116,54 @@ fun HolidaysScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (state.holidays.isEmpty()) {
+            item(key = "mineTitle") {
+                Text(stringResource(R.string.office_holidays_mine), style = MaterialTheme.typography.titleMedium)
+            }
+            if (state.mine.isEmpty()) {
                 item(key = "empty") {
                     Text(
                         stringResource(R.string.office_holidays_empty),
                         style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(vertical = 16.dp),
+                        modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }
             }
-            items(state.holidays, key = { it.id }) { holiday ->
-                HolidayRow(holiday, past = holiday.date.isBefore(state.today), onClick = { target = HolidayDialogTarget.Existing(holiday.id) }, onDelete = { viewModel.delete(holiday.id) {} })
+            items(state.mine, key = { it.id }) { holiday ->
+                HolidayRow(
+                    holiday,
+                    past = holiday.date.isBefore(state.today),
+                    onClick = { target = HolidayDialogTarget.Existing(holiday.id) },
+                    onDelete = { viewModel.delete(holiday.id) {} },
+                )
+            }
+            item(key = "partnerTitle") {
+                Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.office_holidays_partner, partnerName), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.office_holidays_partner_hint, partnerName),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (state.partner.isEmpty()) {
+                item(key = "partnerEmpty") {
+                    Text(
+                        stringResource(R.string.office_holidays_partner_empty, partnerName),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+            }
+            items(state.partner, key = { it.id }) { holiday ->
+                HolidayRow(holiday, past = holiday.date.isBefore(state.today), onClick = null, onDelete = null)
             }
         }
     }
 
     val current = target
     if (current != null) {
-        val existing = (current as? HolidayDialogTarget.Existing)?.let { t -> state.holidays.firstOrNull { it.id == t.id } }
+        val existing = (current as? HolidayDialogTarget.Existing)?.let { t -> state.mine.firstOrNull { it.id == t.id } }
         if (current is HolidayDialogTarget.Existing && existing == null) {
             // The holiday was deleted (maybe by my partner) while the dialog was open.
             target = null
@@ -152,9 +186,9 @@ fun HolidaysScreen(
 }
 
 @Composable
-private fun HolidayRow(holiday: Holiday, past: Boolean, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun HolidayRow(holiday: Holiday, past: Boolean, onClick: (() -> Unit)?, onDelete: (() -> Unit)?) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it },
         colors = CardDefaults.cardColors(
             containerColor = if (past) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
@@ -171,8 +205,10 @@ private fun HolidayRow(holiday: Holiday, past: Boolean, onClick: () -> Unit, onD
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            // Holidays are shared, so deleting one asks the partner too.
-            com.twofold.app.ui.components.DeleteIconButton(itemName = holiday.name, needsPartner = true, onConfirm = onDelete)
+            // A holiday belongs to one person, so deleting it only asks "Are you sure?" and only its owner sees the icon.
+            if (onDelete != null) {
+                com.twofold.app.ui.components.DeleteIconButton(itemName = holiday.name, needsPartner = false, onConfirm = onDelete)
+            }
         }
     }
 }

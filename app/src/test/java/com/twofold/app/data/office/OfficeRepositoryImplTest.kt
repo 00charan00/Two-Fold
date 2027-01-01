@@ -155,7 +155,7 @@ class OfficeRepositoryImplTest {
     private val holder = ActiveSpaceHolder().also { it.set(space) }
 
     private fun TestScope.repo() = OfficeRepositoryImpl(
-        patterns, exceptions, holidays, leaves, remote, holder, com.twofold.app.data.approvals.PassThroughGate, WriteTracker(FakeReporter(), backgroundScope),
+        patterns, exceptions, holidays, leaves, remote, holder, WriteTracker(FakeReporter(), backgroundScope),
         Clock.fixed(now, ZoneId.of("UTC")),
     )
 
@@ -247,6 +247,25 @@ class OfficeRepositoryImplTest {
         r.deleteHoliday(id).getOrThrow()
         assertEquals(listOf(id), remote.holidayDeletes)
         assertTrue(r.deleteHoliday(id).exceptionOrNull() is OfficeException.NotFound)
+    }
+
+    @Test
+    fun holiday_isOwnedByItsCreator_soTheOtherPartnerCannotChangeOrDeleteIt() = runTest {
+        val r = repo()
+        // A holiday my partner added (different office): I can see it, not change it.
+        val theirs = HolidayEntity(
+            id = "h-bob", coupleId = "couple1", date = d.toString(), name = "Ugadi", createdBy = "bob",
+            createdAtMs = 1L, updatedAtMs = 1L, pendingSync = false,
+        )
+        holidays.upsert(theirs)
+        assertTrue(r.updateHoliday("h-bob", d, "Mine now").exceptionOrNull() is OfficeException.NotYours)
+        assertTrue(r.deleteHoliday("h-bob").exceptionOrNull() is OfficeException.NotYours)
+        assertEquals(theirs, holidays.rows.value.getValue("h-bob"))
+        assertTrue(remote.holidayUpdates.isEmpty())
+        assertTrue(remote.holidayDeletes.isEmpty())
+        // ...and my own holiday is created with me as its owner.
+        val mine = r.addHoliday(d, "Holi").getOrThrow()
+        assertEquals("alice", holidays.rows.value.getValue(mine).createdBy)
     }
 
     @Test

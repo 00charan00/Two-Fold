@@ -583,7 +583,11 @@
     <string name="office_partner_week_title">%1$s&#8217;s usual week</string>
     <string name="office_partner_week_unset">%1$s hasn&#8217;t saved a usual week yet.</string>
     <string name="office_week_line">%1$s: %2$s</string>
-    <string name="office_holidays_hint">Holidays are off for both of you and don&#8217;t use up leave. Either of you can add or change them.</string>
+    <string name="office_holidays_hint">You work at different offices, so each of you has your own holidays. A holiday is a day off for the person who added it and doesn&#8217;t use up their leave. You can see each other&#8217;s, but only change your own.</string>
+    <string name="office_holidays_mine">Your holidays</string>
+    <string name="office_holidays_partner">%1$s&#8217;s holidays</string>
+    <string name="office_holidays_partner_hint">You can see these but only %1$s can change them.</string>
+    <string name="office_holidays_partner_empty">%1$s hasn&#8217;t added any holidays yet.</string>
     <string name="office_holidays_empty">No holidays yet. Tap + to add one.</string>
     <string name="office_add_holiday">Add a holiday</string>
     <string name="office_edit_holiday">Edit holiday</string>
@@ -615,6 +619,7 @@
     <string name="office_notif_partner_leave_title">%1$s&#8217;s leave starts tomorrow</string>
     <string name="office_notif_holiday_title">Holiday tomorrow</string>
     <string name="office_notif_holiday_body">%1$s &#183; %2$s</string>
+    <string name="office_notif_partner_holiday_title">%1$s has a holiday tomorrow</string>
     <string name="office_notif_changes_title">%1$s updated the schedule</string>
     <string name="office_notif_changes_more">&#8230; and %1$d more</string>
     <string name="office_notif_change_week">Their usual week changed.</string>
@@ -627,7 +632,7 @@
     <string name="office_notif_change_holiday_changed">Holiday changed: %1$s, %2$s</string>
     <string name="office_notif_change_holiday_removed">Holiday removed: %1$s, %2$s</string>
     <string name="office_notif_holiday_switch">Holiday tomorrow</string>
-    <string name="office_notif_holiday_switch_hint">A note at 6 pm the evening before a holiday you have added.</string>
+    <string name="office_notif_holiday_switch_hint">A note at 6 pm the evening before one of your holidays, or your partner&#8217;s.</string>
     <string name="office_notif_changes_switch">When your partner changes their schedule</string>
     <string name="office_notif_changes_switch_hint">Their usual week, one-day changes, leave and holidays they add. It appears when the change reaches this phone, which needs the app to have synced (open it now and then or leave it connected); changes you make yourself are not announced.</string>
     <string name="office_notifications">Notifications</string>

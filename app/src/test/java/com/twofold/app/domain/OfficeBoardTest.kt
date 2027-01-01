@@ -43,7 +43,7 @@ class OfficeBoardTest {
     private fun leave(uid: String, start: LocalDate, end: LocalDate, kind: LeaveKind = LeaveKind.ANNUAL) =
         Leave("l-$uid-$start", uid, start, end, kind, "", Instant.EPOCH, Instant.EPOCH, false)
 
-    private fun holiday(date: LocalDate) = Holiday("h-$date", date, "Holi", "alice", Instant.EPOCH, false)
+    private fun holiday(date: LocalDate, by: String = "alice") = Holiday("h-$date-$by", date, "Holi", by, Instant.EPOCH, false)
 
     @Test
     fun eachPersonGetsTheirOwnStatus() {
@@ -62,11 +62,33 @@ class OfficeBoardTest {
     }
 
     @Test
-    fun holidaysApplyToBoth() {
-        val b = board(holidays = listOf(holiday(mon)))
+    fun aHolidayBelongsToThePersonWhoAddedIt() {
+        // You work at different offices: Alice's holiday is not Bob's.
+        val b = board(holidays = listOf(holiday(mon, by = "alice")))
+        assertEquals(DayKind.HOLIDAY, b.mine(mon).kind)
+        assertEquals(DayKind.OFFICE, b.partners(mon).kind)
+        assertTrue(b.sharedFreeDays(mon, mon).isEmpty()) // only one of them is free
+        assertEquals(1, b.holidaysOf("alice").size)
+        assertTrue(b.holidaysOf("bob").isEmpty())
+    }
+
+    @Test
+    fun bothHolidaysOnTheSameDayMakeItAFreeDayTogether() {
+        val b = board(holidays = listOf(holiday(mon, by = "alice"), holiday(mon, by = "bob")))
         assertEquals(DayKind.HOLIDAY, b.mine(mon).kind)
         assertEquals(DayKind.HOLIDAY, b.partners(mon).kind)
         assertEquals(listOf(mon), b.sharedFreeDays(mon, mon))
+    }
+
+    @Test
+    fun leaveUsedSkipsOnlyThePersonsOwnHolidays() {
+        // Alice has leave Mon-Wed; Mon is HER holiday (not charged). Bob's holiday on Tue does not help Alice.
+        val tue = mon.plusDays(1)
+        val b = board(
+            holidays = listOf(holiday(mon, by = "alice"), holiday(tue, by = "bob")),
+            leaves = listOf(leave("alice", mon, mon.plusDays(2))),
+        )
+        assertEquals(2, b.leaveUsed("alice", 2027)[LeaveKind.ANNUAL])
     }
 
     @Test

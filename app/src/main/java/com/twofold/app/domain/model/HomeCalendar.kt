@@ -123,8 +123,10 @@ object HomeCalendarLogic {
         inputs.subscriptions.filter { it.status == SubscriptionStatus.ACTIVE }.forEach { s ->
             if (inRange(s.nextBilling)) out += CalendarEvent(s.nextBilling, CalendarSource.SUBSCRIPTION, CalendarOwner.SHARED, s.name)
         }
+        // A holiday belongs to the person who added it (you work at different offices), so it takes that person's colour.
         inputs.holidays.filter { inRange(it.date) }.forEach { h ->
-            out += CalendarEvent(h.date, CalendarSource.HOLIDAY, CalendarOwner.SHARED, h.name)
+            val owner = if (h.createdBy == me) CalendarOwner.MINE else CalendarOwner.PARTNER
+            out += CalendarEvent(h.date, CalendarSource.HOLIDAY, owner, h.name)
         }
         ImportantDates.occurrencesBetween(inputs.dates, from, to).forEach { (item, day) ->
             // A person's own birthday belongs to that person (their colour); every other special day is shared.

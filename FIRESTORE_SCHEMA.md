@@ -222,8 +222,8 @@ only (the rules cannot look up other documents' counts).
 
 ## Office schedule (four collections)
 
-Both partners can **read** all four; only holidays can be written by either partner. Dates are date-only text
-`YYYY-MM-DD`, never timestamps.
+Both partners can **read** all four, and only the owner writes their own records (you work at different offices, so
+holidays are per person too). Dates are date-only text `YYYY-MM-DD`, never timestamps.
 
 ### `couples/{coupleId}/officePatterns/{uid}`
 
@@ -249,7 +249,10 @@ it), so there is at most one per person per day. Only the owner writes it; `uid`
 
 ### `couples/{coupleId}/holidays/{holidayId}`
 
-A public or company holiday. Shared: either partner may add, edit or delete one.
+A public or company holiday. **It belongs to the person who added it (`createdBy`)**: the two of you work at different
+offices, so each person has their own holidays. Both read them; only the owner edits or deletes theirs (no partner
+approval: it is not shared). Before 2027-01-01 holidays were shared; the ones already saved simply belong to whoever
+added them.
 
 | Field | Type | Notes |
 |---|---|---|

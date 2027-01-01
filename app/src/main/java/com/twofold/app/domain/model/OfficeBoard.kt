@@ -20,6 +20,12 @@ class OfficeBoard(
     private val exceptionsByUid = exceptions.groupBy { it.uid }
     private val leavesByUid = leaves.groupBy { it.uid }
 
+    /** A holiday belongs to the person who added it (`createdBy`): the two of you work at different offices. */
+    private val holidaysByUid = holidays.groupBy { it.createdBy }
+
+    /** The holidays [uid] added, i.e. that person's own holidays. */
+    fun holidaysOf(uid: String?): List<Holiday> = holidaysByUid[uid].orEmpty()
+
     fun patternOf(uid: String?): WeeklyPattern? = uid?.let { patterns[it] }
 
     fun hasPattern(uid: String?): Boolean = patternOf(uid) != null
@@ -30,7 +36,7 @@ class OfficeBoard(
             date = date,
             pattern = patterns[uid],
             exceptions = exceptionsByUid[uid].orEmpty(),
-            holidays = holidays,
+            holidays = holidaysOf(uid),
             leaves = leavesByUid[uid].orEmpty(),
         )
     }
@@ -45,9 +51,9 @@ class OfficeBoard(
 
     fun leavesOf(uid: String?): List<Leave> = leavesByUid[uid].orEmpty()
 
-    /** Working days of leave [uid] uses in [year], per kind. */
+    /** Working days of leave [uid] uses in [year], per kind (only [uid]'s own holidays are skipped). */
     fun leaveUsed(uid: String?, year: Int): Map<LeaveKind, Int> =
-        OfficeLogic.leaveDaysUsed(year, patternOf(uid), holidays, leavesOf(uid))
+        OfficeLogic.leaveDaysUsed(year, patternOf(uid), holidaysOf(uid), leavesOf(uid))
 
     /** Every one-day change [uid] has set. */
     fun exceptionsOf(uid: String?): List<DayException> = exceptionsByUid[uid].orEmpty()

@@ -38,8 +38,10 @@ class OfficeNotifier @Inject constructor(
         val (title, body) = when (notice) {
             is OfficeNotice.LeaveTomorrow -> leaveText(notice)
             is OfficeNotice.Morning -> morningText(notice)
-            is OfficeNotice.HolidayTomorrow -> context.getString(R.string.office_notif_holiday_title) to
-                context.getString(R.string.office_notif_holiday_body, notice.name, date(notice.date))
+            is OfficeNotice.HolidayTomorrow -> (
+                notice.ownerName?.let { context.getString(R.string.office_notif_partner_holiday_title, it) }
+                    ?: context.getString(R.string.office_notif_holiday_title)
+                ) to context.getString(R.string.office_notif_holiday_body, notice.name, date(notice.date))
         }
         show(notice.key.hashCode(), title, body)
     }

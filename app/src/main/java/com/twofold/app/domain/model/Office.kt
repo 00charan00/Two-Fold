@@ -30,7 +30,10 @@ data class DayException(
     val pendingSync: Boolean,
 )
 
-/** A public or company holiday. Shared: it applies to both partners. */
+/**
+ * A public or company holiday. It belongs to the person who added it ([createdBy]): the two of you work at different
+ * offices, so your holidays are not your partner's. The partner can see it but not change it.
+ */
 data class Holiday(
     val id: String,
     val date: LocalDate,

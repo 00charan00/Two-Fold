@@ -57,8 +57,16 @@ sealed interface OfficeNotice {
         val ownerName: String? = null,
     ) : OfficeNotice
 
-    /** A company or public holiday starts tomorrow. */
-    data class HolidayTomorrow(override val key: String, val date: LocalDate, val name: String) : OfficeNotice
+    /**
+     * A company or public holiday starts tomorrow. [ownerName] is the partner's name when it is the partner's holiday
+     * (they work at a different office); null for the signed-in person's own holiday.
+     */
+    data class HolidayTomorrow(
+        override val key: String,
+        val date: LocalDate,
+        val name: String,
+        val ownerName: String? = null,
+    ) : OfficeNotice
 
     data class Morning(
         override val key: String,
@@ -111,7 +119,12 @@ object OfficeReminderPlanner {
                     leaveNotices(board, partner, board.partnerName ?: "", today, now, zone, alreadyNotified, due, upcoming)
                 }
             }
-            if (settings.holidayReminders) holidayNotices(board, today, now, zone, alreadyNotified, due, upcoming)
+            if (settings.holidayReminders) {
+                holidayNotices(board, me, null, today, now, zone, alreadyNotified, due, upcoming)
+                board.partnerUid?.let { partner ->
+                    holidayNotices(board, partner, board.partnerName ?: "", today, now, zone, alreadyNotified, due, upcoming)
+                }
+            }
             if (settings.morningReminder) morningNotices(board, settings, today, now, zone, alreadyNotified, due, upcoming)
         }
 
@@ -150,9 +163,14 @@ object OfficeReminderPlanner {
         }
     }
 
-    /** Holidays that have not started yet get a heads-up the evening before, like leave does. */
+    /**
+     * Holidays of [uid] that have not started yet get a heads-up the evening before, like leave does ([ownerName] is null
+     * for the signed-in person's own holidays, otherwise the partner's name).
+     */
     private fun holidayNotices(
         board: OfficeBoard,
+        uid: String,
+        ownerName: String?,
         today: LocalDate,
         now: Instant,
         zone: ZoneId,
@@ -160,7 +178,7 @@ object OfficeReminderPlanner {
         due: MutableList<OfficeNotice>,
         upcoming: MutableList<Instant>,
     ) {
-        for (holiday in board.holidays) {
+        for (holiday in board.holidaysOf(uid)) {
             if (!holiday.date.isAfter(today)) continue
             val key = holidayKey(holiday.id, holiday.date)
             if (key in notified) continue
@@ -170,7 +188,7 @@ object OfficeReminderPlanner {
             if (now.isBefore(trigger)) {
                 upcoming += trigger
             } else {
-                due += OfficeNotice.HolidayTomorrow(key, holiday.date, holiday.name)
+                due += OfficeNotice.HolidayTomorrow(key, holiday.date, holiday.name, ownerName?.ifBlank { null })
             }
         }
     }

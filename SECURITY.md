@@ -91,7 +91,8 @@ currency is a real ISO code and that it cannot change once a trip has expenses.
 (the combined calendar needs it), but the rules decide who can write. A person can only write their own pattern (the
 document id must be their uid), their own exceptions (the id must be `<uid>_<date>` and `uid` must be the signer) and
 their own leave (`uid` must be the signer on create and is immutable). The partner can see them, not change or delete
-them. Holidays apply to both, so either partner can write those. Every field is validated, dates are date-only text,
+them. Holidays are per person too (you work at different offices): a holiday belongs to its creator (`createdBy`, which
+must be the signer on create and never changes), the partner can read it but only the creator edits or deletes it. Every field is validated, dates are date-only text,
 `endDate >= startDate` for leave, and `updatedAt` is the server's time. Covered by `rules-tests/tests/office.test.js`.
 Not enforced by the rules (app-side only): the 366-day limit on one block of leave and the no-overlap check.
 

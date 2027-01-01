@@ -1,8 +1,6 @@
 package com.twofold.app.data.office
 
 import com.twofold.app.core.sync.ActiveSpaceHolder
-import com.twofold.app.data.approvals.DeleteGate
-import com.twofold.app.domain.model.DeletableKind
 import com.twofold.app.core.sync.WriteTracker
 import com.twofold.app.data.local.HolidayDao
 import com.twofold.app.data.local.HolidayEntity
@@ -35,7 +33,8 @@ import javax.inject.Singleton
  * Offline-first office schedules, same contract as the other modules: every write updates Room at once with
  * `pendingSync = true` and hands the same change to Firestore (queued durably, retried); only the sync listeners
  * clear `pendingSync`, once the server confirms. Edits send only changed fields; a no-op edit writes nothing.
- * Patterns, exceptions and leave are always written as the signed-in person; holidays are shared.
+ * Patterns, exceptions, leave and holidays are always written as the signed-in person: you work at different offices, so
+ * each holiday belongs to whoever added it and only they can change or delete it (no partner approval is involved).
  */
 @Singleton
 class OfficeRepositoryImpl @Inject constructor(
@@ -45,7 +44,6 @@ class OfficeRepositoryImpl @Inject constructor(
     private val leaveDao: LeaveDao,
     private val remote: OfficeRemote,
     private val holder: ActiveSpaceHolder,
-    private val gate: DeleteGate,
     private val tracker: WriteTracker,
     private val clock: Clock,
 ) : OfficeRepository {
@@ -116,7 +114,7 @@ class OfficeRepositoryImpl @Inject constructor(
         return Result.success(Unit)
     }
 
-    // ---- holidays (shared) ----------------------------------------------------------------------------------------
+    // ---- holidays (own only) --------------------------------------------------------------------------------------
 
     override suspend fun addHoliday(date: LocalDate, name: String): Result<String> {
         val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
@@ -135,6 +133,7 @@ class OfficeRepositoryImpl @Inject constructor(
         val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
         OfficeValidation.validateHoliday(name)?.let { return Result.failure(OfficeException.InvalidHoliday(it)) }
         val existing = holidayDao.get(id) ?: return Result.failure(OfficeException.NotFound())
+        if (existing.createdBy != space.uid) return Result.failure(OfficeException.NotYours())
         val updated = existing.copy(date = date.toString(), name = name.trim(), updatedAtMs = clock.millis())
         val changes = holidayChanges(existing, updated)
         if (changes.isEmpty()) return Result.success(Unit)
@@ -146,10 +145,9 @@ class OfficeRepositoryImpl @Inject constructor(
     override suspend fun deleteHoliday(id: String): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
         val target = holidayDao.get(id) ?: return Result.failure(OfficeException.NotFound())
-        gate.guard(DeletableKind.HOLIDAY, id, target.name, shared = true) {
-            holidayDao.delete(id)
-            tracker.track(remote.deleteHoliday(space, id))
-        }
+        if (target.createdBy != space.uid) return Result.failure(OfficeException.NotYours())
+        holidayDao.delete(id)
+        tracker.track(remote.deleteHoliday(space, id))
         return Result.success(Unit)
     }
 

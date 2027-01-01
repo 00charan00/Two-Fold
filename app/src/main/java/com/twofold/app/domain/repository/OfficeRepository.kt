@@ -12,8 +12,9 @@ import java.time.LocalDate
 
 /**
  * The couple's office schedules. Reads come from the local database and update live; writes are saved locally at once
- * (`pendingSync`) and synchronised in the background. Both partners' data is readable. Patterns, one-day exceptions
- * and leave can only be changed for the signed-in person (the security rules enforce this too); holidays are shared.
+ * (`pendingSync`) and synchronised in the background. Both partners' data is readable. Patterns, one-day exceptions,
+ * leave and holidays can only be changed for the signed-in person (the security rules enforce this too): you work at
+ * different offices, so each holiday belongs to whoever added it.
  * Failures carry a [com.twofold.app.domain.model.OfficeException].
  */
 interface OfficeRepository {

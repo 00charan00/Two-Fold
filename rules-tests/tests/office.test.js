@@ -183,12 +183,34 @@ describe('one-day exceptions', () => {
 // ------------------------------------------------------------------------------------------ holidays
 
 describe('holidays', () => {
-  it('lets either partner add, edit and delete a holiday', async () => {
+  // The two of you work at different offices, so a holiday belongs to the person who added it.
+  it('lets a person add, edit and delete their own holiday', async () => {
     await assertSucceeds(setDoc(holRef(dbFor(ALICE), 'h1'), holiday(ALICE)));
-    await assertSucceeds(updateDoc(holRef(dbFor(BOB), 'h1'), { name: 'Holi (day 2)', updatedAt: serverTimestamp() }));
-    await assertFails(deleteDoc(holRef(dbFor(BOB), 'h1'))); // deleting needs the other partner's approval
+    await assertSucceeds(updateDoc(holRef(dbFor(ALICE), 'h1'), { name: 'Holi (day 2)', updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(holRef(dbFor(ALICE), 'h1'))); // no partner approval: it is not shared
+  });
+
+  it('lets the partner read a holiday but not edit or delete it', async () => {
+    await seed(holRef, 'h1', holiday(ALICE, seedTs));
+    await assertSucceeds(getDoc(holRef(dbFor(BOB), 'h1')));
+    await assertSucceeds(getDocs(col(dbFor(BOB), 'holidays')));
+    await assertFails(updateDoc(holRef(dbFor(BOB), 'h1'), { name: 'Mine now', updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(holRef(dbFor(BOB), 'h1')));
+    // a delete request from the partner does not open it up either
     await askToDelete(env, COUPLE, 'holidays', 'h1', ALICE);
-    await assertSucceeds(deleteDoc(holRef(dbFor(BOB), 'h1')));
+    await assertFails(deleteDoc(holRef(dbFor(BOB), 'h1')));
+  });
+
+  it('lets each partner have holidays on the same day without affecting the other', async () => {
+    await assertSucceeds(setDoc(holRef(dbFor(ALICE), 'h1'), holiday(ALICE)));
+    await assertSucceeds(setDoc(holRef(dbFor(BOB), 'h2'), holiday(BOB, { name: 'Ugadi' })));
+    await assertFails(deleteDoc(holRef(dbFor(BOB), 'h1')));
+    await assertSucceeds(deleteDoc(holRef(dbFor(BOB), 'h2')));
+  });
+
+  it('lets a member delete a holiday that is not there (a harmless no-op), but not an outsider', async () => {
+    await assertSucceeds(deleteDoc(holRef(dbFor(ALICE), 'missing')));
+    await assertFails(deleteDoc(holRef(dbFor(CAROL), 'missing')));
   });
 
   it('requires createdBy to be the signer and server times', async () => {
@@ -207,6 +229,8 @@ describe('holidays', () => {
   it('keeps createdBy and createdAt immutable', async () => {
     await seed(holRef, 'h1', holiday(ALICE, seedTs));
     await assertFails(updateDoc(holRef(dbFor(BOB), 'h1'), { createdBy: BOB, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(holRef(dbFor(ALICE), 'h1'), { createdBy: BOB, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(holRef(dbFor(ALICE), 'h1'), { createdAt: Timestamp.fromMillis(1), updatedAt: serverTimestamp() }));
   });
 
   it('keeps outsiders out', async () => {

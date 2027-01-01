@@ -73,18 +73,25 @@ class HomeCalendarLogicTest {
     }
 
     @Test
-    fun leaveIsColouredByWhoTakesIt() {
+    fun leaveAndHolidaysAreColouredByWhoOwnsThem() {
+        // You work at different offices, so a holiday belongs to the person who added it, like leave does.
         val inputs = CalendarInputs(
             meUid = "me",
             leaves = listOf(leave("me", "2026-06-05", "2026-06-05"), leave("partner", "2026-06-06", "2026-06-06")),
-            holidays = listOf(Holiday("h", LocalDate.of(2026, 6, 7), "Diwali", "me", Instant.EPOCH, false)),
+            holidays = listOf(
+                Holiday("h", LocalDate.of(2026, 6, 7), "Diwali", "me", Instant.EPOCH, false),
+                Holiday("h2", LocalDate.of(2026, 6, 8), "Ugadi", "partner", Instant.EPOCH, false),
+            ),
         )
         val events = HomeCalendarLogic.events(inputs, from, to, zone)
         assertEquals(
-            listOf(CalendarOwner.MINE, CalendarOwner.PARTNER, CalendarOwner.SHARED),
+            listOf(CalendarOwner.MINE, CalendarOwner.PARTNER, CalendarOwner.MINE, CalendarOwner.PARTNER),
             events.map { it.owner },
         )
-        assertEquals(listOf(CalendarSource.LEAVE, CalendarSource.LEAVE, CalendarSource.HOLIDAY), events.map { it.source })
+        assertEquals(
+            listOf(CalendarSource.LEAVE, CalendarSource.LEAVE, CalendarSource.HOLIDAY, CalendarSource.HOLIDAY),
+            events.map { it.source },
+        )
     }
 
     @Test
@@ -92,21 +99,21 @@ class HomeCalendarLogicTest {
         val inputs = CalendarInputs(
             meUid = "me",
             reminders = listOf(reminder("r", ReminderScope.PERSONAL, "me", "2026-06-10T09:00:00Z")),
-            holidays = listOf(Holiday("h", LocalDate.of(2026, 6, 10), "Holi", "me", Instant.EPOCH, false)),
+            holidays = listOf(Holiday("h", LocalDate.of(2026, 6, 10), "Holi", "partner", Instant.EPOCH, false)),
         )
         val events = HomeCalendarLogic.events(inputs, from, to, zone)
         val day = LocalDate.of(2026, 6, 10)
 
         assertEquals(2, HomeCalendarLogic.byDay(events, HomeCalendarFilter())[day]?.size)
 
-        val noSharedColour = HomeCalendarFilter().toggle(CalendarOwner.SHARED)
-        assertTrue(noSharedColour.isActive)
-        assertEquals(listOf("r"), HomeCalendarLogic.byDay(events, noSharedColour)[day]?.map { it.title })
+        val noPartnerColour = HomeCalendarFilter().toggle(CalendarOwner.PARTNER)
+        assertTrue(noPartnerColour.isActive)
+        assertEquals(listOf("r"), HomeCalendarLogic.byDay(events, noPartnerColour)[day]?.map { it.title })
 
         val noReminders = HomeCalendarFilter().toggle(CalendarSource.REMINDER)
         assertEquals(listOf("Holi"), HomeCalendarLogic.byDay(events, noReminders)[day]?.map { it.title })
 
-        assertFalse(noSharedColour.toggle(CalendarOwner.SHARED).isActive)
+        assertFalse(noPartnerColour.toggle(CalendarOwner.PARTNER).isActive)
     }
 
     @Test

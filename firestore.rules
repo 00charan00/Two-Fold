@@ -842,7 +842,7 @@ service cloud.firestore {
       // ------------------------------------------------------------ office schedule
       //
       // Both partners can READ everything here (that is the point: a combined calendar). Each person can only WRITE
-      // their own schedule: patterns, one-day exceptions and leave. Holidays are shared and either partner may edit.
+      // their own schedule: patterns, one-day exceptions, leave and holidays (you work at different offices).
       // Dates are date-only text (YYYY-MM-DD), never timestamps. Strings in this format compare correctly, which is
       // how "end is not before start" is checked.
 
@@ -903,7 +903,8 @@ service cloud.firestore {
         allow delete: if isMember(coupleId) && (resource == null || resource.data.uid == request.auth.uid);
       }
 
-      // Holidays apply to both partners, so either may add, change or delete one.
+      // A holiday belongs to the person who added it (`createdBy`): the two of you work at different offices, so your
+      // holidays are not your partner's. Both read them; only the owner adds, changes or deletes their own.
       match /holidays/{holidayId} {
         function validHoliday(d) {
           return d.keys().hasOnly(['date', 'name', 'createdBy', 'createdAt', 'updatedAt'])
@@ -923,12 +924,14 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
 
         allow update: if isMember(coupleId)
+          && resource.data.createdBy == request.auth.uid
           && validHoliday(request.resource.data)
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
 
-        allow delete: if isMember(coupleId) && mayDeleteShared('holidays', holidayId);
+        // Same reasoning as for exceptions and leave: removing a missing document is a harmless no-op.
+        allow delete: if isMember(coupleId) && (resource == null || resource.data.createdBy == request.auth.uid);
       }
 
       // Love notes: each partner has at most one current note for the other, stored under their own uid. Only the

@@ -182,6 +182,18 @@ class OfficeReminderPlannerTest {
     }
 
     @Test
+    fun holiday_ofMineIsNotNamed_andThePartnersIsNamedAfterThem() {
+        // You work at different offices, so each of you is told about your own holidays, and about your partner's by name.
+        val mine = Holiday("h-me", wed, "Diwali", "me", Instant.EPOCH, false)
+        val theirs = Holiday("h-bob", wed, "Ugadi", "bob", Instant.EPOCH, false)
+        val due = plan(board(holidays = listOf(mine, theirs)), holidayOnly, "2027-03-02T18:30:00Z").due
+            .filterIsInstance<OfficeNotice.HolidayTomorrow>().associateBy { it.name }
+        assertEquals(2, due.size)
+        assertNull(due.getValue("Diwali").ownerName)
+        assertEquals("Bob", due.getValue("Ugadi").ownerName)
+    }
+
+    @Test
     fun holiday_isShownOnlyOnce_andNotWhenItHasStartedOrWasAddedLate() {
         val h = holiday(wed)
         val shown = setOf(OfficeReminderPlanner.holidayKey(h.id, wed))

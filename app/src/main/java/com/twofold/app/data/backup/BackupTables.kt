@@ -155,8 +155,9 @@ object BackupTables {
                 )
             },
         ),
+        // A holiday belongs to the person who added it (you work at different offices): a restore brings back only yours.
         BackupTable(
-            "holidays", "id", reassign = shared,
+            "holidays", "id", ownerColumn = "createdBy",
             build = { r ->
                 HolidayEntity(
                     id = r.str("id"), coupleId = r.str("coupleId"), date = r.str("date"), name = r.str("name"),
