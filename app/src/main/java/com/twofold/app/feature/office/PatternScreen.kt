@@ -91,6 +91,8 @@ fun PatternScreen(
     val locale = LocalConfiguration.current.locales[0]
     var target by remember { mutableStateOf<ScheduleTarget?>(null) }
     var deleting by remember { mutableStateOf<PatternPeriod?>(null) }
+    // A refusal to save is shown inside the dialog, where the person is looking (a snackbar would sit behind it).
+    var dialogError by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbarHostState.showSnackbar(messageText(context, it)) }
@@ -159,8 +161,16 @@ fun PatternScreen(
                 initial = existing,
                 today = state.today,
                 lastSchedule = state.myPeriods.maxByOrNull { it.endDate },
-                onSave = { edit -> viewModel.saveSchedule(edit, existing?.startDate) { target = null } },
-                onDismiss = { target = null },
+                errorRes = dialogError,
+                onEdited = { dialogError = null },
+                onSave = { edit ->
+                    dialogError = null
+                    viewModel.saveSchedule(edit, existing?.startDate, onError = { dialogError = it }) { target = null }
+                },
+                onDismiss = {
+                    target = null
+                    dialogError = null
+                },
             )
         }
     }
@@ -240,6 +250,8 @@ private fun ScheduleDialog(
     initial: PatternPeriod?,
     today: LocalDate,
     lastSchedule: PatternPeriod?,
+    errorRes: Int?,
+    onEdited: () -> Unit,
     onSave: (PatternPeriodEdit) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -258,20 +270,31 @@ private fun ScheduleDialog(
     }
     val start = LocalDate.parse(startText)
     val end = LocalDate.parse(endText)
+    val scroll = rememberScrollState()
+    // The refusal sits at the top of the form, so bring it into view.
+    LaunchedEffect(errorRes) { if (errorRes != null) scroll.animateScrollTo(0) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial == null) R.string.office_schedule_add else R.string.office_schedule_edit)) },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     stringResource(R.string.office_schedule_dialog_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (errorRes != null) {
+                    Text(
+                        stringResource(errorRes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 if (initial == null && lastSchedule != null) {
                     OutlinedButton(
                         onClick = {
+                            onEdited()
                             val newStart = lastSchedule.endDate.plusDays(1)
                             startText = newStart.toString()
                             endText = quarterEnd(newStart).toString()
@@ -369,6 +392,7 @@ private fun ScheduleDialog(
         TripDatePickerDialog(
             initial = start,
             onPick = {
+                onEdited()
                 startText = it.toString()
                 // An end date that is now before the start moves to the end of that quarter.
                 if (end.isBefore(it)) endText = quarterEnd(it).toString()
@@ -381,6 +405,7 @@ private fun ScheduleDialog(
         TripDatePickerDialog(
             initial = end,
             onPick = {
+                onEdited()
                 endText = it.toString()
                 pickingEnd = false
             },

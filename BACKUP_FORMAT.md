@@ -47,7 +47,7 @@ purpose, so it stays useful without this app. The code is in `app/src/main/java/
   Dates without a time of day are `YYYY-MM-DD` text. Moments in time are epoch milliseconds (`...Ms` columns).
 - Tables in version 1, in the order they are restored (a record's parent comes before it): `trips`, `reminders`,
   `bucket_items`, `places`, `watch_items`, `subscriptions`, `holidays`, `packing_templates`, `itinerary_items`,
-  `packing_items`, `expenses`, `trip_budgets`, `office_patterns`, `office_exceptions`, `leaves`, `important_dates`, `love_notes`, and
+  `packing_items`, `expenses`, `trip_budgets`, `office_exceptions`, `leaves`, `important_dates`, `love_notes`, and
   (added with the period and health records, still format 1 because a table missing from a file is simply empty)
   `periods`, `cycle_settings`, `weights`, `heights`, `medications`, `medication_logs`, and `vault_entries` (24 tables in all;
   the vault table holds only the scrambled `cipher` text, never a readable password, and only the restoring person's own
@@ -108,12 +108,16 @@ test.
 
 ### Changes since the first version (no version bump needed)
 
+- The "usual week" was removed, so the table `office_patterns` is gone (**25 tables** in all now). A file made before that may still
+  hold it; it is ignored on restore. `office_schedules` has a new column `endDate` (the last day a schedule applies); a file
+  made before it has none, and restore then gives the schedule the default length (start + 89 days).
+
 - `leaves` has an optional column `part` (`full`, `first` or `second`; a backup made before half days has none and restores
   as `full`). A new table `leave_allowances` (one record per person per year: the leave-type switches, the typed days in
   hundredths of a day, and the twelve Earned months as `earned`, comma-separated) makes **25 tables** in all; an older
   file simply has none. A further table, `office_schedules` (a person's quarter schedules: the start date, how many weeks
   it repeats over, and the weeks as `w1` to `w4`, seven letters each), makes it **26 tables**. Like the other personal
-  schedule tables, a restore brings back only the restoring person's own `leaves`, `leave_allowances`, `office_schedules` and
+  schedule tables (and keeping in mind that old records are tidied away after a while, see `OfficeRetention`), a restore brings back only the restoring person's own `leaves`, `leave_allowances`, `office_schedules` and
   (now that holidays belong to one person) `holidays`.
 
 - `cycle_settings` has an optional boolean column `safeDays`. A backup made before Room v20 has no such column; restore
@@ -141,7 +145,7 @@ For each record:
 | The same id appears twice in the file | the first is used, the repeat is skipped |
 | A required field is missing, empty or of the wrong kind | skipped as **damaged**; the first few are listed with the field name |
 | A private ("just me") record that belongs to the other partner | skipped (they restore their own) |
-| The other partner's usual week, one-day changes or leave | skipped (only that person can restore them) |
+| The other partner's schedule, one-day changes or leave | skipped (only that person can restore them) |
 | A trip's itinerary, packing item, expense or budget whose trip is neither on the phone nor in the file | skipped |
 | An expense or subscription that names a payer who is not one of the two partners | skipped |
 

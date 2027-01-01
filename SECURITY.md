@@ -87,11 +87,11 @@ cannot be forged. A trip has at most one budget record because its document id i
 `rules-tests/tests/expenses.test.js`. Not enforced by the rules (app-side only, not security boundaries): that the
 currency is a real ISO code and that it cannot change once a trip has expenses.
 
-**Office schedule** (`officePatterns`, `officeExceptions`, `holidays`, `leaves`): both partners can read everything
-(the combined calendar needs it), but the rules decide who can write. A person can only write their own pattern (the
-document id must be their uid), their own exceptions (the id must be `<uid>_<date>` and `uid` must be the signer) and
+**Office schedule** (`officeSchedules`, `officeExceptions`, `holidays`, `leaves`): both partners can read everything
+(the combined calendar needs it), but the rules decide who can write. (`officePatterns`, the removed usual week, can no
+longer be read or written; only its owner can delete their old document.) A person can only write their own schedules, their own exceptions (the id must be `<uid>_<date>` and `uid` must be the signer) and
 their own leave (`uid` must be the signer on create and is immutable). The partner can see them, not change or delete
-them. A quarter schedule (`officeSchedules`, id `<uid>_<startDate>`) is the same: readable by both, written only by its owner, every week exactly seven of the letters o, h and x, `repeat` 1 to 4 and `anchor` inside it. Holidays are per person too (you work at different offices): a holiday belongs to its creator (`createdBy`, which
+them. A schedule (`officeSchedules`, id `<uid>_<startDate>`) is the same: readable by both, written only by its owner, every week exactly seven of the letters o, h and x, `repeat` 1 to 4, `anchor` inside it and an `endDate` that is a real date not before `startDate` (the app also refuses overlaps and runs longer than 366 days). Each phone deletes only its own old records (`OfficeRetention`); the rules already let only the owner delete. Holidays are per person too (you work at different offices): a holiday belongs to its creator (`createdBy`, which
 must be the signer on create and never changes), the partner can read it but only the creator edits or deletes it. Every field is validated, dates are date-only text,
 `endDate >= startDate` for leave, and `updatedAt` is the server's time. Leave kinds are `annual`, `casual`, `sick`, `bereavement`, `earned`
 and the old `other`; a half day (`part` = `first` or `second`) must be a single day. The yearly leave allowance

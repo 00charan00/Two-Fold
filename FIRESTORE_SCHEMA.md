@@ -225,27 +225,25 @@ only (the rules cannot look up other documents' counts).
 Both partners can **read** all four, and only the owner writes their own records (you work at different offices, so
 holidays are per person too). Dates are date-only text `YYYY-MM-DD`, never timestamps.
 
-### `couples/{coupleId}/officePatterns/{uid}`
+### `couples/{coupleId}/officePatterns/{uid}` (removed)
 
-One person's usual week. **The document id is the owner's uid**, so a person has at most one. Only the owner writes it.
-
-| Field | Type | Notes |
-|---|---|---|
-| `mon` `tue` `wed` `thu` `fri` `sat` `sun` | string | each `office`, `home` or `off` |
-| `updatedAt` | timestamp | server time on every write |
+The "usual week" no longer exists: schedules (below) replaced it. The rules allow **only the owner's delete** here, and each
+phone deletes its own old document once when the app starts, so nothing is left stored. Nothing can be read or written.
 
 ### `couples/{coupleId}/officeSchedules/{uid}_{startDate}`
 
-A **quarter schedule**: a usual week that starts on a date and can repeat over up to four weeks (for example one week of 3
-office days, the next of 2). The office gives new days every quarter, so a person adds one each time. For any date the
-latest schedule that started on or before it applies, so **past days keep their old pattern**; before the first one (or
-when there is none) the plain `officePatterns` week is used. **The id is `<uid>_<startDate>`** (the rules check it).
-Both partners read it; only the owner writes it; `uid` and `startDate` never change.
+A **schedule**: a week pattern that runs from a start date to an end date and can repeat over up to four weeks (for
+example one week of 3 office days, the next of 2). The office gives new days every quarter, so a person adds one each time.
+A day is covered by the schedule whose start and end dates include it; a day no schedule covers stays blank. A person's
+schedules never share a day (the app refuses overlaps). **The id is `<uid>_<startDate>`** (the rules check it).
+Both partners read it; only the owner writes it; `uid` and `startDate` never change. It is deleted automatically one
+calendar quarter after the quarter its end date falls in (see `OfficeRetention`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `uid` | string | the owner |
 | `startDate` | string | `YYYY-MM-DD`, the first day it applies |
+| `endDate` | string | `YYYY-MM-DD`, the last day it applies, not before `startDate`. Optional in the rules only so a schedule saved before end dates existed stays editable (the app then reads it as start + 89 days) |
 | `repeat` | int | 1 to 4, how many weeks the pattern goes round over |
 | `anchor` | int | 0 to `repeat - 1`: which week of the repeat the week containing `startDate` is (0 = the first) |
 | `w1` `w2` `w3` `w4` | string | each exactly seven letters, Monday first: `o` office, `h` home, `x` off. Weeks after `repeat` are stored as `xxxxxxx` and ignored |

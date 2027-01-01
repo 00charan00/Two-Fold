@@ -52,6 +52,13 @@ BUG-09  [LOW]  FIXED   (task 59, office leave)
         The Leave screen said "Other leave used: 1 days", "over your Casual balance by 1 days" and "Earned so far: 1 days".
         Fix: one helper (`daysText`) now writes "1 day" for exactly one day and "12.5 days" otherwise, used in all three places.
 
+BUG-10  [LOW]  FIXED   (task 63, office schedules)
+        When a schedule was refused (for example "These dates overlap another of your schedules") the message was shown in a
+        bar BEHIND the open dialog, so nothing seemed to happen.
+        Fix: the message now appears inside the dialog, at the top, and the dialog scrolls up to it.
+
+TASK 63 (schedule end dates, usual week removed, automatic cleanup) - checked on both phones: see TEST_STATUS.md.
+
 TASK 59 (office changes: per-person holidays, leave balances, half days, Earned, quarter schedules) - checked on both phones, no other bug:
    Holiday added on Sharu's phone appears read-only on testc1's phone; the calendar day shows "Holiday" for its owner and "Home" for the other.
    Allowance 18/8/12.5: used and left update when leave is added; half day = 0.5; 10 working days of Casual over an 8-day balance shows the

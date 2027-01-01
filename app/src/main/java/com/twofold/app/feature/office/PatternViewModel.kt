@@ -61,12 +61,15 @@ class PatternViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PatternUiState())
 
-    /** Saves one of my schedules; [replacing] is the start date of the one being edited (null when adding). */
-    fun saveSchedule(edit: PatternPeriodEdit, replacing: LocalDate?, onSaved: () -> Unit) {
+    /**
+     * Saves one of my schedules; [replacing] is the start date of the one being edited (null when adding). A refusal is handed to
+     * [onError] (a string resource) so the dialog can show it right where the person is looking.
+     */
+    fun saveSchedule(edit: PatternPeriodEdit, replacing: LocalDate?, onError: (Int) -> Unit, onSaved: () -> Unit) {
         viewModelScope.launch {
             repository.saveSchedule(edit, replacing)
                 .onSuccess { onSaved() }
-                .onFailure { messageChannel.send(it.officeMessageRes()) }
+                .onFailure { onError(it.officeMessageRes()) }
         }
     }
 
