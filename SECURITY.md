@@ -157,6 +157,14 @@ couple, the secrecy comes from encryption done on the phone, not from the rules.
 - **Known limits.** Anyone who has the unlocked phone plus its screen lock can read the logins. A partner who is unlocked
   can copy everything (by design: both can read). Login names of other apps are not checked for strength.
 
+## Text input and custom categories (tasks 40-41)
+
+- Emoji are refused in every text field and stripped from restored backups (`domain/text/EmojiGuard`). This is an app-side
+  rule only: the Firestore rules do not inspect characters, so a modified client could still store one.
+- A custom category is stored as `other|text` (text 1-30 characters). The rules check the length with a pattern, so a custom
+  value cannot be used to store a long text.
+- Safe days: the switch is hers (`cycleSettings/{uid}.safeDays`, only she can write). Her partner can read it by design.
+
 ## Android components and permissions
 
 - Permissions requested: `ACCESS_NETWORK_STATE` (online/offline indicator), `POST_NOTIFICATIONS` (reminders),

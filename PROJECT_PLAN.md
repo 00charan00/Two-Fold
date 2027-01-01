@@ -36,7 +36,7 @@ Items 1 to 38 are unchanged.
 | 18 | Warm words and delight (celebrations, haptics) | 17 | 2 | 100% | Done |
 | 19 | Together since + important dates with reminders | 14 | 3 | 100% | Done |
 | 20 | Love notes (now last one day) | 1 | 1 | 100% | Done |
-| 21 | Older live checks on both emulators | 1-10 | 6 | 83% | Mostly done (5 of 6). Left: packing categories, expense notes, template editing, itinerary end time, Places on two phones, Open in Maps, Office week view. Re-checked in task 52 |
+| 21 | Older live checks on both emulators | 1-10 | 6 | 100% | Done. The last six were seen on phone 5556 on 2027-01-01: Office week, agenda and month views, packing groups by category, saving, editing and deleting a template (delete needed the partner's yes), itinerary start and end time (12:00 PM - 1:00 PM), expense notes shown in the list, Open in Maps launched Google Maps |
 | 22 | Final polish: dark theme, themed icon, WorkManager alarm repair, tests, README/ARCHITECTURE | 1-21 | 9 | 100% | Done |
 | 23 | Sync button and last check | - | 0 | - | Moved into tasks 50 and 52 |
 | 24 | Floralis step 0: foundations and ported logic | - | 8 | 100% | Done |
@@ -68,8 +68,8 @@ Items 1 to 38 are unchanged.
 | **51** | **App logo change** (the new sun and moon artwork) | - | 2 | 100% | Done: your sun and moon image is the launcher icon (adaptive, on night-sky navy) and the start-up screen; the themed (one-colour) icon keeps the crescent-sun shape. Seen in the app drawer on emulator 5556 |
 | **52** | **FINAL full end-to-end test pass** on both emulators (see below) | 39-51 | 6 | 100% | Done 2027-01-01 on both emulators; results and bugs are in `bugs logged.txt` (8 bugs: 5 fixed, 1 improved, 1 not fixed on purpose, 1 not an app bug) |
 | **53** | **Fix everything task 52 finds** (was 37d) | 52 | 3 | 100% | Done: Calendar tab label, hidden summary cards (Bucket, Places, Watchlist, Packing), one-day period wording, dark-theme drops, backup folder name |
-| **54** | **Docs:** README, ARCHITECTURE, SECURITY, FIRESTORE_SCHEMA, BACKUP_FORMAT, TEST_STATUS, this plan (was 37e) | 53 | 1 | 0% | To do |
-| | **WHOLE PROJECT** | | **238** | **99%** | **236 done (99%), 2 to do (1%)**. The 2 = task 54 docs (1) + item 21 leftovers (1: packing categories, expense notes, template editing, itinerary end time, Open in Maps, Office week view, still not tried on a phone) |
+| **54** | **Docs:** README, ARCHITECTURE, SECURITY, FIRESTORE_SCHEMA, BACKUP_FORMAT, TEST_STATUS, this plan (was 37e) | 53 | 1 | 100% | Done |
+| | **WHOLE PROJECT** | | **238** | **100%** | **238 done (100%), 0 to do**. Not seen on a phone (user to-dos): emoji typed in a field, the orange and red sync indicators, real fingerprint, notification timing |
 
 Order of work: 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54. One task at a time. Each task is one commit (pushed, no co-author lines).
 Tasks 39 to 51 are all implementation; **no end-to-end testing is left for the end of those tasks except their own quick checks; the full test is 52.**

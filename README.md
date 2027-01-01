@@ -20,8 +20,11 @@ calendar integration, no analytics or ads, and no paid service is required.
 | **Love notes** | One short note per partner on the other's Home, with a heart to send back |
 | **Backup & restore** | Save everything you can see to a JSON file and add missing records back ([BACKUP_FORMAT.md](BACKUP_FORMAT.md)) |
 
-Deleting a shared item needs the other partner's approval. Everything works offline and syncs when the connection
-returns; a status bar always says whether the phone is synced.
+Deleting a shared item needs the other partner's approval, and every delete icon asks "Are you sure?" first. Everything
+works offline and syncs when the connection returns; a small indicator at the top right shows the state (green dot =
+synced, blinking orange dot = syncing, blinking red hexagon = error, Wi-Fi-off icon = offline), and **Sync now** in the
+More tab forces a sync. Health (period tracking, body, medication, stats) and a password vault live under the Health and
+Explore tabs. Emoji are not accepted in text fields, and dropdowns have a "Custom" choice for your own category.
 
 ## Requirements
 

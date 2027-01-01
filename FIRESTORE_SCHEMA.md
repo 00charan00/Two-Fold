@@ -433,6 +433,16 @@ ciphertext of the JSON `{n,u,p,w,c,t}`), `createdAt`, `updatedAt`. Members read;
 when the document is already gone, the person is alone in the space, or the partner's delete request exists
 (`deleteRequests/vaultEntries_{id}`). See SECURITY.md "Password vault". Rules tests: `rules-tests/tests/vault.test.js`.
 
+## Custom categories and shared safe days (tasks 41 and 46; Room v20)
+
+- **Custom category.** Wherever a category is chosen (bucket items, places, subscriptions, packing items, expenses) the person can pick
+  "Custom" and type their own word. It is stored in the same `category` string as `other|My text` (custom text 1-30
+  characters, no emoji). The rules accept a listed key, or `other|` followed by 1-30 characters. The custom word is never
+  added to the dropdown list. Old documents are unchanged; no Room migration was needed.
+- **`cycleSettings/{uid}.safeDays`** (optional bool, default false). Her switch for showing safe-day dots in the Health
+  calendar. Only she can write it; her partner reads it and sees the same dots (Health calendar only, never on Home).
+  Room v20 added the column `cycle_settings.safeDays` (migration 19 to 20, default 0).
+
 ## Indexes
 
 None required yet (`firestore.indexes.json` is empty). The "active invite" lookup filters on `createdBy` only and

@@ -106,6 +106,13 @@ message ("update the app"), because this build cannot know what changed. A file 
 so far, so that step does nothing yet. Every change to the format must bump the version and add its migration step plus a
 test.
 
+### Changes since the first version (no version bump needed)
+
+- `cycle_settings` has an optional boolean column `safeDays`. A backup made before Room v20 has no such column; restore
+  reads it with a default of `false` (`RowReader.bool(name, default)`).
+- Text read from a file has emoji removed (an emoji-only value becomes "-"). Custom categories are plain text in the
+  existing `category` column (`other|text`).
+
 ## What restore does (and never does)
 
 Restore **only adds**. It never overwrites and never deletes.

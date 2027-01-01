@@ -135,6 +135,22 @@ Time zones: repeating reminders repeat on the calendar in the device's current z
 saving), always computed from the original anchor so month-ends do not drift. Limitation: if you travel across zones,
 the series keeps the wall-clock time it had when it was last advanced.
 
+## UI conventions added in tasks 39-53
+
+- **No emoji anywhere.** `domain/text/EmojiGuard` detects and strips emoji. Every screen imports the wrapper
+  `ui/components/EmojiFreeTextField.kt` (an `OutlinedTextField`) instead of the Material one, and backup restore strips emoji
+  in `RowReader.str`. Unit-tested only; adb cannot type emoji.
+- **Custom category.** `CategoryDropdown` (`ui/components/FormFields.kt`) offers the built-in keys plus "Custom"; the value is
+  stored as `other|text` (`domain/text/CustomCategory`).
+- **Tab navigation.** `navigation/TabNavigation.kt` decides what a tap on a bottom tab does (open its default view, scroll Home to
+  the top, or return to the tab's first screen).
+- **Delete icons.** `ui/components/DeleteIconButton.kt` asks "Are you sure?"; shared items then go through the partner-approval gate.
+- **Sync indicator.** `ui/components/SyncStatusBar.kt`: a green dot (synced), blinking orange dot (syncing), blinking red hexagon
+  with a white ! (error) or a Wi-Fi-off icon (offline), each with an accessible description. **Sync now** (More tab,
+  `core/sync/SyncNow.kt`) restarts the connection, waits for the server and shows the last synced time.
+- **Period entry.** A new past period starts as one day; "Add next day" in the form adds one day at a time, each with its
+  own flow. History cards have no add button. `CycleDisplaySettings` / `SharedPrefsCycleDisplaySettings` are unused (kept).
+
 ## Testing
 - JVM unit tests: domain rules, mapping/diff logic, repository behaviour against fakes, ViewModel logic with a test
   dispatcher, session assembly, notification planners, backup file handling.
