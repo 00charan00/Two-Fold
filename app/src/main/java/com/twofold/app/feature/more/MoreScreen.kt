@@ -59,6 +59,7 @@ fun MoreScreen(session: SessionState.Paired, onSignOut: () -> Unit, modifier: Mo
             }
         }
         SyncNowSection()
+        AppVisitSection(partnerUid = session.partner.uid, partnerName = session.partner.displayName)
         AppLockSection()
         BackupSection()
         AutoBackupSection()

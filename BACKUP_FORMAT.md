@@ -146,6 +146,9 @@ creation time are not kept. Restoring N records uses N Firestore writes of the f
 
 ## Limits
 
+- **App visits are deliberately not backed up or restored.** That table (`app_visits`, each time someone opened the app)
+  is short-lived by design and deletes itself within about a day or two (see FIRESTORE_SCHEMA.md "App visits"); a backup
+  would only ever hold a stale slice of it, so it is left out, the same way insights and predictions are calculated and never stored.
 - Edits and deletions made after a backup are not undone by a restore; records deleted since are simply added back if
   they are missing.
 - Restoring into a different couple space (for example after the space was recreated) is not supported yet.

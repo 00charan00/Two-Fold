@@ -183,6 +183,22 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindAppVisitRepository(
+        impl: com.twofold.app.data.appvisits.AppVisitRepositoryImpl,
+    ): com.twofold.app.domain.repository.AppVisitRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAppVisitRemote(
+        impl: com.twofold.app.data.appvisits.FirestoreAppVisitRemote,
+    ): com.twofold.app.data.appvisits.AppVisitRemote
+
+    @Binds
+    @IntoSet
+    abstract fun bindAppVisitSync(impl: com.twofold.app.data.appvisits.FirestoreAppVisitSync): SyncModule
+
+    @Binds
+    @Singleton
     abstract fun bindImportantDateRepository(
         impl: com.twofold.app.data.importantdates.ImportantDateRepositoryImpl,
     ): com.twofold.app.domain.repository.ImportantDateRepository

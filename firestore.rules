@@ -1309,6 +1309,27 @@ service cloud.firestore {
         // person is alone in the space.
         allow delete: if isMember(coupleId) && (resource == null || mayDeleteShared('vaultEntries', entryId));
       }
+
+      // Each time someone opens the app. Both partners can always read these; there is no setting to turn this off.
+      // Entries are never edited, and only the owner ever deletes their own (automatic cleanup once it is old), no
+      // partner approval needed.
+      match /appVisits/{visitId} {
+        function validAppVisit(d) {
+          return d.keys().hasOnly(['ownerUid', 'visitedAt'])
+            && d.keys().hasAll(['ownerUid', 'visitedAt']);
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validAppVisit(request.resource.data)
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.visitedAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isMember(coupleId) && resource.data.ownerUid == request.auth.uid;
+      }
     }
 
     // ------------------------------------------------------------------ invites

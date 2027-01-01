@@ -92,6 +92,10 @@ class FirestorePaths(private val db: FirebaseFirestore) {
     fun vaultEntries(coupleId: String): CollectionReference = couple(coupleId).collection(VAULT_ENTRIES)
     fun vaultMeta(coupleId: String): CollectionReference = couple(coupleId).collection(VAULT_META)
 
+    // Each time someone opens the app (shown to both partners; never edited, only deleted once expired).
+    fun appVisits(coupleId: String): CollectionReference = couple(coupleId).collection(APP_VISITS)
+    fun appVisit(coupleId: String, id: String): DocumentReference = appVisits(coupleId).document(id)
+
     fun deleteRequests(coupleId: String): CollectionReference = couple(coupleId).collection(DELETE_REQUESTS)
 
     /** A request's document id is `<collection>_<itemId>`. */
@@ -131,6 +135,7 @@ class FirestorePaths(private val db: FirebaseFirestore) {
         const val VAULT_ENTRIES = "vaultEntries"
         const val VAULT_META = "vaultMeta"
         const val VAULT_META_ID = "main"
+        const val APP_VISITS = "appVisits"
         const val INVITES = "invites"
     }
 }

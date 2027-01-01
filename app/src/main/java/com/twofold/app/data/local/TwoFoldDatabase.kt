@@ -14,7 +14,8 @@ import androidx.room.RoomDatabase
  * 10 = trips.status, itinerary_items.endTime/position, packing_items.category, expenses.notes;
  * 11 = leaves.typeName; 12 = places.mapLink; 13 = + watch_items; 14 = + subscriptions; 15 = + delete_requests; 16 = + important_dates; 17 = + love_notes;
  * 18 = + periods, cycle_settings, weights, heights, medications, medication_logs;
- * 19 = + vault_entries, vault_meta (the encrypted password vault).
+ * 19 = + vault_entries, vault_meta (the encrypted password vault);
+ * 20 = cycle_settings.safeDays; 21 = + app_visits (each time someone opens the app, shown to both partners).
  */
 @Database(
     entities = [
@@ -44,8 +45,9 @@ import androidx.room.RoomDatabase
         MedicationLogEntity::class,
         VaultEntryEntity::class,
         VaultMetaEntity::class,
+        AppVisitEntity::class,
     ],
-    version = 20,
+    version = 21,
     exportSchema = true,
 )
 abstract class TwoFoldDatabase : RoomDatabase() {
@@ -75,4 +77,5 @@ abstract class TwoFoldDatabase : RoomDatabase() {
     abstract fun medicationLogDao(): MedicationLogDao
     abstract fun vaultEntryDao(): VaultEntryDao
     abstract fun vaultMetaDao(): VaultMetaDao
+    abstract fun appVisitDao(): AppVisitDao
 }

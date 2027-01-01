@@ -118,6 +118,14 @@ object AppModule {
         PendingChangeSource { dao.observePendingCount() }
 
     @Provides
+    fun provideAppVisitDao(db: TwoFoldDatabase): com.twofold.app.data.local.AppVisitDao = db.appVisitDao()
+
+    @Provides
+    @IntoSet
+    fun provideAppVisitPendingSource(dao: com.twofold.app.data.local.AppVisitDao): PendingChangeSource =
+        PendingChangeSource { dao.observePendingCount() }
+
+    @Provides
     fun provideImportantDateDao(db: TwoFoldDatabase): com.twofold.app.data.local.ImportantDateDao = db.importantDateDao()
 
     @Provides

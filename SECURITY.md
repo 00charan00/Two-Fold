@@ -110,6 +110,14 @@ lists, length limits, `releaseYear` null or 1888-2100, `rating` an integer 0-5 a
 date-only text that is only allowed while the status is `watched`). Covered by `rules-tests/tests/watch.test.js`. No
 posters, no movie database and no network calls: everything is typed in by the couple.
 
+**App visits** (`appVisits`) are the one deliberately non-optional, always-mutual exception in this app: every time either
+partner opens the app, a record of `ownerUid` + the server's time is created, and **both partners can always read every
+entry, with no setting to turn this off** (see the "App activity" card in the More tab, FIRESTORE_SCHEMA.md). Only the
+owner may create their own entry (with the server's time, never a client-supplied one); entries are never updated; only
+the owner may delete their own, and no partner approval is needed, because the app deletes its own entries automatically
+once they are outside the retention window (`AppVisitLogic`, `AppVisitCoordinator`). Covered by
+`rules-tests/tests/appVisits.test.js`.
+
 ## App lock (this phone only)
 
 More > App lock puts the whole app behind the phone's own screen lock (fingerprint or face when set up, otherwise the PIN, pattern

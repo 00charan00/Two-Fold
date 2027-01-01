@@ -433,6 +433,19 @@ ciphertext of the JSON `{n,u,p,w,c,t}`), `createdAt`, `updatedAt`. Members read;
 when the document is already gone, the person is alone in the space, or the partner's delete request exists
 (`deleteRequests/vaultEntries_{id}`). See SECURITY.md "Password vault". Rules tests: `rules-tests/tests/vault.test.js`.
 
+## App visits (Room v21)
+
+`couples/{coupleId}/appVisits/{id}`: one document every time either partner opens the app (even briefly). Fields:
+`ownerUid`, `visitedAt` (server time). Both partners read every entry; only the owner may create (with their own uid and the
+server time); **entries are never updated**; only the owner deletes their own, and no partner approval is needed (the app
+deletes its own old entries automatically, see below). Unknown fields are refused.
+
+This is shown to both partners in the More tab ("`<partner>`'s app activity": today's timestamps and a count) and there is no
+setting to turn it off. An entry stays visible through the end of the calendar day *after* the day it was created (so a
+Monday visit is still shown on Tuesday night, then gone starting Wednesday); each phone deletes its own expired entries once
+a day (`AppVisitCoordinator`), the same way `loveNotes` clean themselves up. Room table: `app_visits` (v21). Rules tests:
+`rules-tests/tests/appVisits.test.js`.
+
 ## Custom categories and shared safe days (tasks 41 and 46; Room v20)
 
 - **Custom category.** Wherever a category is chosen (bucket items, places, subscriptions, packing items, expenses) the person can pick

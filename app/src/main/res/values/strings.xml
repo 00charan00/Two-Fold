@@ -501,6 +501,15 @@
     <string name="more_account">Account</string>
     <string name="more_signed_in_as">You: %1$s</string>
     <string name="more_partner">Partner: %1$s</string>
+
+    <!-- More / app activity (both partners always see each other's; cannot be turned off) -->
+    <string name="appvisit_title">%1$s\'s app activity</string>
+    <string name="appvisit_empty">%1$s has not opened the app today.</string>
+    <plurals name="appvisit_times_today">
+        <item quantity="one">%1$d time today</item>
+        <item quantity="other">%1$d times today</item>
+    </plurals>
+
     <string name="sign_out_confirm_title">Sign out?</string>
     <string name="sign_out_confirm_body">Your data stays safe in your couple space. You can sign back in at any time.</string>
 
