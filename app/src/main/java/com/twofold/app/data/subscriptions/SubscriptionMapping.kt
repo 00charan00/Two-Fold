@@ -9,6 +9,7 @@ import com.twofold.app.domain.model.IntervalUnit
 import com.twofold.app.domain.model.Money
 import com.twofold.app.domain.model.Subscription
 import com.twofold.app.domain.model.SubscriptionCategory
+import com.twofold.app.domain.text.CustomCategory
 import com.twofold.app.domain.model.SubscriptionStatus
 import com.twofold.app.domain.model.SubscriptionValidation
 import java.time.Instant
@@ -48,7 +49,7 @@ internal fun SubscriptionEntity.toDomain(): Subscription? = Subscription(
     customUnit = IntervalUnit.fromKey(customUnit) ?: return null,
     billingAnchor = parseDate(billingAnchor) ?: return null,
     nextBilling = parseDate(nextBilling) ?: return null,
-    category = SubscriptionCategory.fromKey(category) ?: return null,
+    category = SubscriptionCategory.fromKey(CustomCategory.baseKey(category)) ?: return null,
     paymentMethod = paymentMethod,
     paidBy = paidBy,
     notes = notes,
@@ -59,6 +60,7 @@ internal fun SubscriptionEntity.toDomain(): Subscription? = Subscription(
     createdAt = Instant.ofEpochMilli(createdAtMs),
     updatedAt = Instant.ofEpochMilli(updatedAtMs),
     pendingSync = pendingSync,
+    customCategory = CustomCategory.customText(category).takeIf { CustomCategory.baseKey(category) == SubscriptionCategory.OTHER.key },
 )
 
 /**
@@ -126,7 +128,7 @@ internal fun DocumentSnapshot.toSubscriptionEntity(coupleId: String, pending: Bo
     val unit = getString(SubscriptionFields.CUSTOM_UNIT)?.takeIf { IntervalUnit.fromKey(it) != null } ?: return null
     val anchor = dateOrNull(SubscriptionFields.BILLING_ANCHOR) ?: return null
     val next = dateOrNull(SubscriptionFields.NEXT_BILLING) ?: return null
-    val category = getString(SubscriptionFields.CATEGORY)?.takeIf { SubscriptionCategory.fromKey(it) != null } ?: return null
+    val category = getString(SubscriptionFields.CATEGORY)?.takeIf { SubscriptionCategory.fromKey(CustomCategory.baseKey(it)) != null } ?: return null
     val paidBy = getString(SubscriptionFields.PAID_BY)?.takeIf { it.isNotBlank() } ?: return null
     val status = getString(SubscriptionFields.STATUS)?.takeIf { SubscriptionStatus.fromKey(it) != null } ?: return null
     val cancelledRaw = getString(SubscriptionFields.CANCELLED_ON)

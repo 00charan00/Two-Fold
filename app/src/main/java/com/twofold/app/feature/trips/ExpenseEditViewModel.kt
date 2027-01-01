@@ -38,6 +38,8 @@ data class ExpenseFormState(
     val paidBy: String = "",
     val split: ExpenseSplit = ExpenseSplit.EQUAL,
     val category: ExpenseCategory = ExpenseCategory.OTHER,
+    /** Null while a listed category is chosen; the typed text (maybe empty) while "Custom" is chosen. */
+    val customCategory: String? = null,
     val date: LocalDate = LocalDate.of(1970, 1, 1),
     val notes: String = "",
     val currency: String = "USD",
@@ -96,6 +98,7 @@ class ExpenseEditViewModel @Inject constructor(
                 paidBy = existing?.paidBy ?: space.uid,
                 split = existing?.split ?: ExpenseSplit.EQUAL,
                 category = existing?.category ?: ExpenseCategory.OTHER,
+                customCategory = existing?.customCategory,
                 date = existing?.date ?: LocalDate.now(clock),
                 notes = existing?.notes.orEmpty(),
                 currency = currency,
@@ -114,7 +117,7 @@ class ExpenseEditViewModel @Inject constructor(
     fun onAmountChange(value: String) = edit { copy(amountText = value) }
     fun onPaidByChange(uid: String) = edit { copy(paidBy = uid) }
     fun onSplitChange(value: ExpenseSplit) = edit { copy(split = value) }
-    fun onCategoryChange(value: ExpenseCategory) = edit { copy(category = value) }
+    fun onCategoryChange(value: ExpenseCategory, custom: String?) = edit { copy(category = value, customCategory = custom) }
     fun onDateChange(value: LocalDate) = edit { copy(date = value) }
     fun onNotesChange(value: String) = edit { copy(notes = value) }
 
@@ -134,6 +137,7 @@ class ExpenseEditViewModel @Inject constructor(
             paidBy = form.paidBy,
             split = form.split,
             category = form.category,
+            customCategory = form.customCategory,
             date = form.date,
             notes = form.notes,
         )

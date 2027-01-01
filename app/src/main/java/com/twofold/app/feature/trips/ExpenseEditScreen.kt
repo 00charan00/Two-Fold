@@ -46,6 +46,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.domain.model.ExpenseCategory
+import com.twofold.app.ui.components.CategoryDropdown
 import com.twofold.app.domain.model.ExpenseSplit
 import com.twofold.app.ui.components.ClickableField
 import com.twofold.app.ui.components.DropdownField
@@ -145,12 +146,14 @@ fun ExpenseEditScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            DropdownField(
+            CategoryDropdown(
                 label = stringResource(R.string.expense_field_category),
-                value = categoryLabel(form.category),
+                selected = form.category,
+                customText = form.customCategory,
                 options = ExpenseCategory.entries.toList(),
                 optionLabel = { categoryLabel(it) },
-                onSelect = viewModel::onCategoryChange,
+                customValue = ExpenseCategory.OTHER,
+                onChange = viewModel::onCategoryChange,
             )
             ClickableField(
                 label = stringResource(R.string.expense_field_date),

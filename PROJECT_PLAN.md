@@ -55,9 +55,9 @@ Items 1 to 38 are unchanged.
 | 38 | Password vault under Explore (AES-256-GCM, shared passphrase, owner-only edits, approved deletes, phone PIN to reveal/copy, backup table, Room v19) | 15, 36 | 3 | 67% | Built, rules published, 361 rules tests pass. Counted 2 of 3. Live test on two phones is in task 52 |
 | **39** | **Declutter Home** (was 37a, approved earlier) | 34 | 1 | 100% | Done, seen on emulator 5554 |
 | **40** | **Reject emoji input** in every free-text and category field | - | 1 | 100% | Done: one shared `EmojiGuard` + emoji-free text field used by all 26 screens, restore strips emoji; unit tested, typing emoji on a phone not tried (adb cannot type emoji), checked in task 52 |
-| **41** | **Custom value option** in every dropdown/category (text field, not saved to the list) | 40 | 2 | 0% | To do |
-| **42** | **Navigation rules:** tab tap opens the section's default view; Home re-tap scrolls to top | 39 | 4 | 0% | To do |
-| **43** | **Fix calendar with more than 6 icons in a day** | - | 2 | 0% | To do |
+| **41** | **Custom value option** in every dropdown/category (text field, not saved to the list) | 40 | 2 | 100% | Done for all category dropdowns (Bucket, Places, Expenses, Subscriptions, Packing items); stored as `other|text` on the item only, rules changed (re-publish needed), 365 rules tests pass. Not offered where a fixed choice is the point (repeat, status, frequency, units, flow, trip status, packing template rows). Seen on a phone in task 52 |
+| **42** | **Navigation rules:** tab tap opens the section's default view; Home re-tap scrolls to top | 39 | 4 | 100% | Done, seen on emulator 5554 (Home scroll-to-top, Planner from Reminders) |
+| **43** | **Fix calendar with more than 6 icons in a day** | - | 2 | 100% | Done: a day now shows up to 18 icons (was 5 + "+N"), seen with 8 icons on emulator 5554 |
 | **44** | **Period cards:** hide date when flow is None, "Add next day" replaces "5 days / average" | - | 2 | 0% | To do |
 | **45** | **Remove the safe-days disclaimer text** (and update its guarding test) | - | 1 | 0% | To do |
 | **46** | **Safe days shown to both when she turns the switch on (synced setting), Health tab calendar only, never on Home** | 39, 45 | 3 | 0% | To do (needs a rules re-publish) |
@@ -69,7 +69,7 @@ Items 1 to 38 are unchanged.
 | **52** | **FINAL full end-to-end test pass** on both emulators (see below) | 39-51 | 6 | 0% | To do (always last but two) |
 | **53** | **Fix everything task 52 finds** (was 37d) | 52 | 3 | 0% | To do |
 | **54** | **Docs:** README, ARCHITECTURE, SECURITY, FIRESTORE_SCHEMA, BACKUP_FORMAT, TEST_STATUS, this plan (was 37e) | 53 | 1 | 0% | To do |
-| | **WHOLE PROJECT** | | **239** | **82%** | **197 done (82%), 42 to do (18%)**. The 42 = tasks 41-54 (40 points) + item 21 leftovers (1) + vault live test (1); the last two are done inside task 52 |
+| | **WHOLE PROJECT** | | **239** | **82%** | **205 done (86%), 34 to do (14%)**. The 34 = tasks 44-54 (32 points) + item 21 leftovers (1) + vault live test (1); the last two are done inside task 52 |
 
 Order of work: 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54. One task at a time. Each task is one commit (pushed, no co-author lines).
 Tasks 39 to 51 are all implementation; **no end-to-end testing is left for the end of those tasks except their own quick checks; the full test is 52.**

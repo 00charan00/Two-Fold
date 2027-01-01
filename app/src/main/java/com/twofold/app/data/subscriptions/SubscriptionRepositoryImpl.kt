@@ -14,6 +14,7 @@ import com.twofold.app.domain.model.SubscriptionLogic
 import com.twofold.app.domain.model.SubscriptionStatus
 import com.twofold.app.domain.model.SubscriptionValidation
 import com.twofold.app.domain.repository.SubscriptionRepository
+import com.twofold.app.domain.text.CustomCategory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -69,7 +70,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
             // The date the person picked is the day every later billing date is counted from.
             billingAnchor = clean.nextBilling.toString(),
             nextBilling = clean.nextBilling.toString(),
-            category = clean.category.key,
+            category = CustomCategory.encode(clean.category.key, clean.customCategory),
             paymentMethod = clean.paymentMethod,
             paidBy = clean.paidBy,
             notes = clean.notes,
@@ -109,7 +110,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
             customUnit = clean.customUnit.key,
             billingAnchor = if (restart) clean.nextBilling.toString() else existing.billingAnchor,
             nextBilling = clean.nextBilling.toString(),
-            category = clean.category.key,
+            category = CustomCategory.encode(clean.category.key, clean.customCategory),
             paymentMethod = clean.paymentMethod,
             paidBy = clean.paidBy,
             notes = clean.notes,

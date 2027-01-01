@@ -169,6 +169,15 @@ describe('creating places', () => {
     }
   });
 
+  it('accepts a custom category only as other|text of 1 to 30 characters', async () => {
+    const db = dbFor(ALICE);
+    await assertSucceeds(setDoc(placeRef(db, 'cust1'), place(ALICE, { category: 'other|Rooftop bars' })));
+    await assertSucceeds(setDoc(placeRef(db, 'cust2'), place(ALICE, { category: `other|${'x'.repeat(30)}` })));
+    for (const [i, category] of ['other|', `other|${'x'.repeat(31)}`, 'cafe|Tea', 'spaceport|x', '|x'].entries()) {
+      await assertFails(setDoc(placeRef(db, `badcust${i}`), place(ALICE, { category })));
+    }
+  });
+
   it('accepts a planned date on a place still to visit', async () => {
     await assertSucceeds(setDoc(placeRef(dbFor(ALICE), 'p1'), place(ALICE, { plannedOn: '2027-08-15' })));
   });

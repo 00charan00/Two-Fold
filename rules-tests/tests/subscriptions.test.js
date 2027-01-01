@@ -121,6 +121,13 @@ describe('creating subscriptions', () => {
     }
   });
 
+  it('accepts a custom category only as other|text of 1 to 30 characters', async () => {
+    await assertSucceeds(setDoc(subRef(dbFor(ALICE), 'cust1'), sub(ALICE, { category: 'other|Gym' })));
+    for (const [i, category] of ['other|', `other|${'x'.repeat(31)}`, 'music|Spotify', 'cars|x'].entries()) {
+      await assertFails(setDoc(subRef(dbFor(ALICE), `badcust${i}`), sub(ALICE, { category })));
+    }
+  });
+
   it('rejects bad currency, frequency, unit, category, status and interval', async () => {
     const bad = [
       { currency: 'usd' }, { currency: 'US' }, { frequency: 'daily' }, { customUnit: 'decade' },

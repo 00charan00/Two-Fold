@@ -446,7 +446,9 @@ service cloud.firestore {
             && d.scope in ['personal', 'shared']
             && d.ownerUid is string
             && d.name is string && d.name.size() >= 1 && d.name.size() <= 80
-            && d.category in ['restaurant', 'cafe', 'attraction', 'park', 'beach', 'shopping', 'adventure', 'entertainment', 'other']
+            && d.category is string
+            // A listed key, or `other|` followed by the item's own "Custom" text (1 to 30 characters).
+            && d.category.matches('(restaurant|cafe|attraction|park|beach|shopping|adventure|entertainment|other)|other[|].{1,30}')
             && d.area is string && d.area.size() <= 80
             && d.address is string && d.address.size() <= 200
             && d.notes is string && d.notes.size() <= 2000
@@ -588,7 +590,9 @@ service cloud.firestore {
             && d.billingAnchor.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
             && d.nextBilling is string
             && d.nextBilling.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
-            && d.category in ['entertainment', 'music', 'software', 'utilities', 'health', 'education', 'shopping', 'news', 'other']
+            && d.category is string
+            // A listed key, or `other|` followed by the item's own "Custom" text (1 to 30 characters).
+            && d.category.matches('(entertainment|music|software|utilities|health|education|shopping|news|other)|other[|].{1,30}')
             && d.paymentMethod is string && d.paymentMethod.size() <= 80
             && d.paidBy is string && d.paidBy in get(couplePath(coupleId)).data.memberIds
             && d.notes is string && d.notes.size() <= 500
@@ -688,7 +692,9 @@ service cloud.firestore {
           return d.keys().hasOnly(['tripId', 'name', 'packed', 'category', 'createdBy', 'createdAt', 'updatedAt'])
             && d.keys().hasAll(['tripId', 'name', 'packed', 'createdBy', 'createdAt', 'updatedAt'])
             && (!d.keys().hasAny(['category'])
-                || d.category in ['clothing', 'toiletries', 'electronics', 'documents', 'medicines', 'accessories', 'other'])
+                || (d.category is string
+                    // A listed key, or `other|` followed by the item's own "Custom" text (1 to 30 characters).
+                    && d.category.matches('(clothing|toiletries|electronics|documents|medicines|accessories|other)|other[|].{1,30}')))
             && d.tripId is string && d.tripId.size() >= 1 && d.tripId.size() <= 100
             && d.name is string && d.name.size() >= 1 && d.name.size() <= 80
             && d.packed is bool
@@ -771,7 +777,9 @@ service cloud.firestore {
             && d.amountMinor is int && d.amountMinor >= 1 && d.amountMinor <= 99999999999
             && d.paidBy is string && d.paidBy in get(couplePath(coupleId)).data.memberIds
             && d.split in ['equal', 'none']
-            && d.category in ['food', 'transport', 'stay', 'activities', 'shopping', 'other']
+            && d.category is string
+            // A listed key, or `other|` followed by the item's own "Custom" text (1 to 30 characters).
+            && d.category.matches('(food|transport|stay|activities|shopping|other)|other[|].{1,30}')
             && d.date is string
             && d.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
             && d.createdBy is string;

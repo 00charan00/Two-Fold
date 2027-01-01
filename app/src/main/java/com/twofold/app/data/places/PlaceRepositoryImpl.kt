@@ -16,6 +16,7 @@ import com.twofold.app.domain.model.PlaceException
 import com.twofold.app.domain.model.PlaceStatus
 import com.twofold.app.domain.model.PlaceValidation
 import com.twofold.app.domain.repository.PlaceRepository
+import com.twofold.app.domain.text.CustomCategory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -64,7 +65,7 @@ class PlaceRepositoryImpl @Inject constructor(
             scope = draft.scope.key,
             ownerUid = space.uid,
             name = clean.name,
-            category = clean.category.key,
+            category = CustomCategory.encode(clean.category.key, clean.customCategory),
             area = clean.area,
             address = clean.address,
             mapLink = clean.mapLink,
@@ -92,7 +93,7 @@ class PlaceRepositoryImpl @Inject constructor(
         val clean = PlaceValidation.normalize(edit)
         val updated = existing.copy(
             name = clean.name,
-            category = clean.category.key,
+            category = CustomCategory.encode(clean.category.key, clean.customCategory),
             area = clean.area,
             address = clean.address,
             mapLink = clean.mapLink,

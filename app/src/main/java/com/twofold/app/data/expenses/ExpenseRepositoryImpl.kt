@@ -14,6 +14,7 @@ import com.twofold.app.domain.model.ExpenseEdit
 import com.twofold.app.domain.model.ExpenseException
 import com.twofold.app.domain.model.ExpenseValidation
 import com.twofold.app.domain.repository.ExpenseRepository
+import com.twofold.app.domain.text.CustomCategory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
@@ -57,7 +58,7 @@ class ExpenseRepositoryImpl @Inject constructor(
             amountMinor = clean.amountMinor,
             paidBy = clean.paidBy,
             split = clean.split.key,
-            category = clean.category.key,
+            category = CustomCategory.encode(clean.category.key, clean.customCategory),
             date = clean.date.toString(),
             notes = clean.notes,
             createdBy = space.uid,
@@ -80,7 +81,7 @@ class ExpenseRepositoryImpl @Inject constructor(
             amountMinor = clean.amountMinor,
             paidBy = clean.paidBy,
             split = clean.split.key,
-            category = clean.category.key,
+            category = CustomCategory.encode(clean.category.key, clean.customCategory),
             date = clean.date.toString(),
             notes = clean.notes,
             updatedAtMs = clock.millis(),

@@ -10,6 +10,7 @@ import com.twofold.app.data.local.PackingItemEntity
 import com.twofold.app.data.local.TripDao
 import com.twofold.app.data.trips.TripCascade
 import com.twofold.app.domain.model.PackingCategory
+import com.twofold.app.domain.text.CustomCategory
 import com.twofold.app.domain.model.PackingEntry
 import com.twofold.app.domain.model.PackingException
 import com.twofold.app.domain.model.PackingItem
@@ -43,11 +44,11 @@ class PackingRepositoryImpl @Inject constructor(
     override fun observeForTrip(tripId: String): Flow<List<PackingItem>> =
         dao.observeForTrip(tripId).map { rows -> rows.map { it.toDomain() } }
 
-    override suspend fun add(tripId: String, name: String, category: PackingCategory): Result<String> {
+    override suspend fun add(tripId: String, name: String, category: PackingCategory, customCategory: String?): Result<String> {
         val space = holder.space.value ?: return Result.failure(PackingException.NoActiveSpace())
         tripDao.get(tripId) ?: return Result.failure(PackingException.TripNotFound())
         PackingValidation.validateName(name)?.let { return Result.failure(PackingException.Invalid(it)) }
-        val entity = newEntity(space, tripId, PackingValidation.clean(name), category, clock.millis())
+        val entity = newEntity(space, tripId, PackingValidation.clean(name), category, clock.millis(), customCategory)
         dao.upsert(entity)
         tracker.track(remote.create(space, entity))
         return Result.success(entity.id)
@@ -75,14 +76,18 @@ class PackingRepositoryImpl @Inject constructor(
         return save(space, existing, existing.copy(packed = packed, updatedAtMs = clock.millis()))
     }
 
-    override suspend fun update(id: String, name: String, category: PackingCategory): Result<Unit> {
+    override suspend fun update(id: String, name: String, category: PackingCategory, customCategory: String?): Result<Unit> {
         val space = holder.space.value ?: return Result.failure(PackingException.NoActiveSpace())
         PackingValidation.validateName(name)?.let { return Result.failure(PackingException.Invalid(it)) }
         val existing = dao.get(id) ?: return Result.failure(PackingException.NotFound())
         return save(
             space,
             existing,
-            existing.copy(name = PackingValidation.clean(name), category = category.key, updatedAtMs = clock.millis()),
+            existing.copy(
+                name = PackingValidation.clean(name),
+                category = CustomCategory.encode(category.key, customCategory.takeIf { category == PackingCategory.OTHER }),
+                updatedAtMs = clock.millis(),
+            ),
         )
     }
 
@@ -120,13 +125,14 @@ class PackingRepositoryImpl @Inject constructor(
         name: String,
         category: PackingCategory,
         createdAtMs: Long,
+        customCategory: String? = null,
     ) = PackingItemEntity(
         id = UUID.randomUUID().toString(),
         coupleId = space.coupleId,
         tripId = tripId,
         name = name,
         packed = false,
-        category = category.key,
+        category = CustomCategory.encode(category.key, customCategory.takeIf { category == PackingCategory.OTHER }),
         createdBy = space.uid,
         createdAtMs = createdAtMs,
         updatedAtMs = createdAtMs,

@@ -34,6 +34,8 @@ data class PackingItem(
     val updatedAt: Instant,
     /** True while this device holds a change the server has not confirmed yet. */
     val pendingSync: Boolean,
+    /** The category typed under "Custom" (then [category] is OTHER); belongs to this item only. */
+    val customCategory: String? = null,
 )
 
 /** A name and its category: what a template holds and what is added to a list. */
@@ -72,7 +74,12 @@ data class PackingProgress(val packed: Int, val total: Int) {
 }
 
 /** The items of one category, still-to-pack first, with how many of them are packed. */
-data class PackingGroup(val category: PackingCategory, val items: List<PackingItem>) {
+data class PackingGroup(
+    val category: PackingCategory,
+    val items: List<PackingItem>,
+    /** Set for the group of items that share one typed "Custom" category; null for the listed categories. */
+    val customLabel: String? = null,
+) {
     val progress: PackingProgress get() = PackingLogic.progress(items)
 }
 
@@ -90,10 +97,17 @@ object PackingLogic {
      * in them. Inside a category the items are in [ordered] order.
      */
     fun grouped(items: List<PackingItem>): List<PackingGroup> {
-        val byCategory = items.groupBy { it.category }
-        return PackingCategory.entries.mapNotNull { category ->
+        val byCategory = items.filter { it.customCategory == null }.groupBy { it.category }
+        val listed = PackingCategory.entries.mapNotNull { category ->
             byCategory[category]?.let { PackingGroup(category, ordered(it)) }
         }
+        // Items with their own typed category come after the listed ones, one group per distinct text.
+        val custom = items.filter { it.customCategory != null }
+            .groupBy { it.customCategory!!.lowercase() }
+            .values
+            .map { PackingGroup(PackingCategory.OTHER, ordered(it), customLabel = it.first().customCategory) }
+            .sortedBy { it.customLabel!!.lowercase() }
+        return listed + custom
     }
 
     fun progress(items: List<PackingItem>): PackingProgress = PackingProgress(items.count { it.packed }, items.size)

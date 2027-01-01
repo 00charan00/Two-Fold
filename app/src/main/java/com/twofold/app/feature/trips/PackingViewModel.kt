@@ -41,6 +41,8 @@ data class PackingUiState(
     val groups: List<PackingGroup> = emptyList(),
     /** The category the next added item gets. */
     val draftCategory: PackingCategory = PackingCategory.OTHER,
+    /** Null while a listed category is chosen; the typed text (maybe empty) while "Custom" is chosen. */
+    val draftCustom: String? = null,
     val progress: PackingProgress = PackingProgress(packed = 0, total = 0),
     val templates: List<PackingTemplate> = emptyList(),
     /** What is typed in the "add something" box. */
@@ -50,6 +52,9 @@ data class PackingUiState(
     /** True once we know the trip does not exist (e.g. your partner deleted it), so the screen should close. */
     val missing: Boolean = false,
 )
+
+/** What the "add an item" box holds, gathered so the state can be built from one combine. */
+private data class DraftParts(val text: String, val errorRes: Int?, val category: PackingCategory, val custom: String?)
 
 /** A one-off message for the snackbar. */
 sealed interface PackingMessage {
@@ -72,6 +77,7 @@ class PackingViewModel @Inject constructor(
     private val draft = MutableStateFlow("")
     private val draftError = MutableStateFlow<Int?>(null)
     private val draftCategory = MutableStateFlow(PackingCategory.OTHER)
+    private val draftCustom = MutableStateFlow<String?>(null)
     private val messageChannel = Channel<PackingMessage>(Channel.BUFFERED)
     val messages: Flow<PackingMessage> = messageChannel.receiveAsFlow()
 
@@ -79,8 +85,10 @@ class PackingViewModel @Inject constructor(
         tripRepository.observe(tripId),
         packing.observeForTrip(tripId),
         templates.observeAll(),
-        combine(draft, draftError, draftCategory) { text, error, category -> Triple(text, error, category) },
-    ) { trip, items, allTemplates, (draftText, draftErrorRes, category) ->
+        combine(draft, draftError, draftCategory, draftCustom) { text, error, category, custom ->
+            DraftParts(text, error, category, custom)
+        },
+    ) { trip, items, allTemplates, (draftText, draftErrorRes, category, custom) ->
         if (trip == null) {
             PackingUiState(isLoading = false, missing = true)
         } else {
@@ -89,6 +97,7 @@ class PackingViewModel @Inject constructor(
                 items = PackingLogic.ordered(items),
                 groups = PackingLogic.grouped(items),
                 draftCategory = category,
+                draftCustom = custom,
                 progress = PackingLogic.progress(items),
                 templates = allTemplates.sortedBy { it.name.lowercase() },
                 draft = draftText,
@@ -103,8 +112,9 @@ class PackingViewModel @Inject constructor(
         draftError.value = null
     }
 
-    fun onDraftCategoryChange(value: PackingCategory) {
+    fun onDraftCategoryChange(value: PackingCategory, custom: String?) {
         draftCategory.value = value
+        draftCustom.value = custom
     }
 
     fun addDraft() {
@@ -116,7 +126,7 @@ class PackingViewModel @Inject constructor(
         // Clear the box at once so a quick second tap cannot add the same item twice.
         draft.value = ""
         viewModelScope.launch {
-            packing.add(tripId, text, draftCategory.value).onFailure { fail(it) }
+            packing.add(tripId, text, draftCategory.value, draftCustom.value).onFailure { fail(it) }
         }
     }
 
@@ -124,8 +134,8 @@ class PackingViewModel @Inject constructor(
         viewModelScope.launch { packing.setPacked(item.id, packed).onFailure { fail(it) } }
     }
 
-    fun update(item: PackingItem, name: String, category: PackingCategory) {
-        viewModelScope.launch { packing.update(item.id, name, category).onFailure { fail(it) } }
+    fun update(item: PackingItem, name: String, category: PackingCategory, custom: String?) {
+        viewModelScope.launch { packing.update(item.id, name, category, custom).onFailure { fail(it) } }
     }
 
     /** Puts every packed item back to still-to-pack, so a list can be used again for the next trip. */

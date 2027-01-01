@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.domain.model.ItemScope
 import com.twofold.app.domain.model.PlaceCategory
+import com.twofold.app.ui.components.CategoryDropdown
 import com.twofold.app.domain.model.PlaceStatus
 import com.twofold.app.feature.trips.TripDatePickerDialog
 import com.twofold.app.feature.trips.formatTripDate
@@ -131,12 +132,14 @@ fun PlaceEditScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            DropdownField(
+            CategoryDropdown(
                 label = stringResource(R.string.place_field_category),
-                value = stringResource(form.category.labelRes()),
+                selected = form.category,
+                customText = form.customCategory,
                 options = PlaceCategory.entries,
                 optionLabel = { stringResource(it.labelRes()) },
-                onSelect = viewModel::onCategoryChange,
+                customValue = PlaceCategory.OTHER,
+                onChange = viewModel::onCategoryChange,
             )
             OutlinedTextField(
                 value = form.area,

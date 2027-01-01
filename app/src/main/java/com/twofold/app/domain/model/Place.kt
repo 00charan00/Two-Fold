@@ -1,5 +1,6 @@
 package com.twofold.app.domain.model
 
+import com.twofold.app.domain.text.CustomCategory
 import java.time.Instant
 import java.time.LocalDate
 
@@ -64,6 +65,8 @@ data class Place(
     val updatedAt: Instant,
     /** True while this device holds a change the server has not confirmed yet. */
     val pendingSync: Boolean,
+    /** The category typed under "Custom" (then [category] is [PlaceCategory.OTHER]); belongs to this place only. */
+    val customCategory: String? = null,
 )
 
 /** The user-editable part of a place. */
@@ -80,6 +83,8 @@ data class PlaceEdit(
     val favourite: Boolean = false,
     /** What was pasted into the map-link box; [PlaceValidation] pulls the link out of it. */
     val mapLink: String = "",
+    /** Text typed under "Custom"; only kept when [category] is [PlaceCategory.OTHER]. */
+    val customCategory: String? = null,
 )
 
 /** A new place: who can see it, and its content. */
@@ -134,6 +139,11 @@ object PlaceValidation {
             address = edit.address.trim(),
             notes = edit.notes.trim(),
             mapLink = extractMapLink(edit.mapLink).orEmpty(),
+            customCategory = if (edit.category == PlaceCategory.OTHER) {
+                CustomCategory.customText(CustomCategory.encode(PlaceCategory.OTHER.key, edit.customCategory))
+            } else {
+                null
+            },
         )
         return when (trimmed.status) {
             PlaceStatus.WANT -> trimmed.copy(visitedOn = null, rating = 0)

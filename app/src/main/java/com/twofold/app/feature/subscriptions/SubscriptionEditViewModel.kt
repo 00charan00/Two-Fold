@@ -38,6 +38,8 @@ data class SubscriptionFormState(
     val customUnit: IntervalUnit = IntervalUnit.MONTH,
     val nextBilling: LocalDate = LocalDate.of(1970, 1, 1),
     val category: SubscriptionCategory = SubscriptionCategory.OTHER,
+    /** Null while a listed category is chosen; the typed text (maybe empty) while "Custom" is chosen. */
+    val customCategory: String? = null,
     val paymentMethod: String = "",
     val paidBy: String = "",
     val status: SubscriptionStatus = SubscriptionStatus.ACTIVE,
@@ -103,6 +105,7 @@ class SubscriptionEditViewModel @Inject constructor(
                 customUnit = existing?.customUnit ?: IntervalUnit.MONTH,
                 nextBilling = existing?.nextBilling ?: LocalDate.now(clock).plusMonths(1),
                 category = existing?.category ?: SubscriptionCategory.OTHER,
+                customCategory = existing?.customCategory,
                 paymentMethod = existing?.paymentMethod.orEmpty(),
                 paidBy = existing?.paidBy ?: space.uid,
                 status = existing?.status ?: SubscriptionStatus.ACTIVE,
@@ -122,7 +125,7 @@ class SubscriptionEditViewModel @Inject constructor(
     fun onCustomEveryChange(value: String) = edit { copy(customEveryText = value.filter { it.isDigit() }.take(3)) }
     fun onCustomUnitChange(value: IntervalUnit) = edit { copy(customUnit = value) }
     fun onNextBillingChange(value: LocalDate) = edit { copy(nextBilling = value) }
-    fun onCategoryChange(value: SubscriptionCategory) = edit { copy(category = value) }
+    fun onCategoryChange(value: SubscriptionCategory, custom: String?) = edit { copy(category = value, customCategory = custom) }
     fun onPaymentChange(value: String) = edit { copy(paymentMethod = value) }
     fun onPaidByChange(uid: String) = edit { copy(paidBy = uid) }
     fun onStatusChange(value: SubscriptionStatus) = edit { copy(status = value) }
@@ -150,6 +153,7 @@ class SubscriptionEditViewModel @Inject constructor(
             customUnit = form.customUnit,
             nextBilling = form.nextBilling,
             category = form.category,
+            customCategory = form.customCategory,
             paymentMethod = form.paymentMethod,
             paidBy = form.paidBy,
             notes = form.notes,

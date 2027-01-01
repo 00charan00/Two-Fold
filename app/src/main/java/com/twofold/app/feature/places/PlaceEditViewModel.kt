@@ -28,6 +28,8 @@ data class PlaceFormState(
     /** Only meaningful (and only saved) while [status] is WANT. */
     val plannedOn: LocalDate? = null,
     val category: PlaceCategory = PlaceCategory.RESTAURANT,
+    /** Null while a listed category is chosen; the typed text (maybe empty) while "Custom" is chosen. */
+    val customCategory: String? = null,
     val area: String = "",
     val address: String = "",
     /** What the user pasted; the link is picked out of it when saving. */
@@ -76,6 +78,7 @@ class PlaceEditViewModel @Inject constructor(
                     plannedOn = place.plannedOn,
                     name = place.name,
                     category = place.category,
+                    customCategory = place.customCategory,
                     area = place.area,
                     address = place.address,
                     mapLink = place.mapLink,
@@ -92,7 +95,7 @@ class PlaceEditViewModel @Inject constructor(
     }
 
     fun onNameChange(value: String) = edit { copy(name = value) }
-    fun onCategoryChange(value: PlaceCategory) = edit { copy(category = value) }
+    fun onCategoryChange(value: PlaceCategory, custom: String?) = edit { copy(category = value, customCategory = custom) }
     fun onAreaChange(value: String) = edit { copy(area = value) }
     fun onAddressChange(value: String) = edit { copy(address = value) }
     fun onMapLinkChange(value: String) = edit { copy(mapLink = value) }
@@ -119,6 +122,7 @@ class PlaceEditViewModel @Inject constructor(
         val edit = PlaceEdit(
             name = form.name,
             category = form.category,
+            customCategory = form.customCategory,
             area = form.area,
             address = form.address,
             mapLink = form.mapLink,

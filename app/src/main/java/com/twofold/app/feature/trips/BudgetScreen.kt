@@ -288,7 +288,7 @@ private fun ExpenseRow(expense: Expense, currency: String, paidByText: String, o
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(text = expense.title, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    text = stringResource(R.string.expense_meta, categoryLabel(expense.category), expense.date.formatTripDate()),
+                    text = stringResource(R.string.expense_meta, expense.customCategory ?: categoryLabel(expense.category), expense.date.formatTripDate()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

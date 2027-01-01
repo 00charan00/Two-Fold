@@ -1,5 +1,6 @@
 package com.twofold.app.domain.model
 
+import com.twofold.app.domain.text.CustomCategory
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.Instant
@@ -153,6 +154,8 @@ data class Expense(
     val updatedAt: Instant,
     /** True while this device holds a change the server has not confirmed yet. */
     val pendingSync: Boolean,
+    /** The category typed under "Custom" (then [category] is OTHER); belongs to this expense only. */
+    val customCategory: String? = null,
 )
 
 /** The user-editable part of an expense. */
@@ -164,6 +167,8 @@ data class ExpenseEdit(
     val category: ExpenseCategory = ExpenseCategory.OTHER,
     val date: LocalDate,
     val notes: String = "",
+    /** Text typed under "Custom"; only kept when [category] is OTHER. */
+    val customCategory: String? = null,
 )
 
 enum class ExpenseValidationError {
@@ -190,7 +195,15 @@ object ExpenseValidation {
         else -> null
     }
 
-    fun normalize(edit: ExpenseEdit): ExpenseEdit = edit.copy(title = edit.title.trim(), notes = edit.notes.trim())
+    fun normalize(edit: ExpenseEdit): ExpenseEdit = edit.copy(
+        title = edit.title.trim(),
+        notes = edit.notes.trim(),
+        customCategory = if (edit.category == ExpenseCategory.OTHER) {
+            CustomCategory.customText(CustomCategory.encode(ExpenseCategory.OTHER.key, edit.customCategory))
+        } else {
+            null
+        },
+    )
 }
 
 sealed class ExpenseException(message: String) : Exception(message) {

@@ -9,6 +9,7 @@ import com.twofold.app.domain.model.Place
 import com.twofold.app.domain.model.PlaceCategory
 import com.twofold.app.domain.model.PlaceStatus
 import com.twofold.app.domain.model.PlaceValidation
+import com.twofold.app.domain.text.CustomCategory
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -35,7 +36,8 @@ internal object PlaceFields {
 
 /** Returns null if the stored values are unreadable, so one bad row never crashes the list. */
 internal fun PlaceEntity.toDomain(): Place? {
-    val category = PlaceCategory.fromKey(category) ?: return null
+    val categoryKey = category
+    val category = PlaceCategory.fromKey(CustomCategory.baseKey(categoryKey)) ?: return null
     val status = PlaceStatus.fromKey(status) ?: return null
     val scope = ItemScope.fromKey(scope) ?: return null
     val planned = plannedOn?.let { parseDate(it) ?: return null }
@@ -59,6 +61,7 @@ internal fun PlaceEntity.toDomain(): Place? {
         createdAt = Instant.ofEpochMilli(createdAtMs),
         updatedAt = Instant.ofEpochMilli(updatedAtMs),
         pendingSync = pendingSync,
+        customCategory = CustomCategory.customText(categoryKey).takeIf { category == PlaceCategory.OTHER },
     )
 }
 
@@ -114,7 +117,7 @@ internal fun DocumentSnapshot.toPlaceEntity(coupleId: String, pending: Boolean):
     val scope = getString(PlaceFields.SCOPE)?.takeIf { ItemScope.fromKey(it) != null } ?: return null
     val owner = getString(PlaceFields.OWNER_UID) ?: return null
     val name = getString(PlaceFields.NAME)?.takeIf { it.isNotBlank() } ?: return null
-    val category = getString(PlaceFields.CATEGORY)?.takeIf { PlaceCategory.fromKey(it) != null } ?: return null
+    val category = getString(PlaceFields.CATEGORY)?.takeIf { PlaceCategory.fromKey(CustomCategory.baseKey(it)) != null } ?: return null
     val status = getString(PlaceFields.STATUS)?.takeIf { PlaceStatus.fromKey(it) != null } ?: return null
     val plannedOn = getString(PlaceFields.PLANNED_ON)
     if (plannedOn != null && parseDate(plannedOn) == null) return null

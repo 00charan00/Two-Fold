@@ -66,6 +66,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.twofold.app.R
 import com.twofold.app.domain.model.PackingCategory
+import com.twofold.app.ui.components.CategoryDropdown
 import com.twofold.app.domain.model.PackingEntry
 import com.twofold.app.domain.model.PackingGroup
 import com.twofold.app.domain.model.PackingItem
@@ -159,6 +160,7 @@ fun PackingScreen(
                     text = state.draft,
                     errorRes = state.draftErrorRes,
                     category = state.draftCategory,
+                    customCategory = state.draftCustom,
                     onChange = viewModel::onDraftChange,
                     onCategoryChange = viewModel::onDraftCategoryChange,
                     onAdd = viewModel::addDraft,
@@ -178,7 +180,7 @@ fun PackingScreen(
                 }
             }
             state.groups.forEach { group ->
-                item(key = "header-${group.category.key}") { CategoryHeader(group) }
+                item(key = "header-${group.customLabel?.lowercase() ?: group.category.key}") { CategoryHeader(group) }
                 items(group.items, key = { it.id }) { item ->
                     PackingRow(
                         item = item,
@@ -193,8 +195,8 @@ fun PackingScreen(
     editing?.let { item ->
         EditItemDialog(
             item = item,
-            onSave = { name, category ->
-                viewModel.update(item, name, category)
+            onSave = { name, category, custom ->
+                viewModel.update(item, name, category, custom)
                 editing = null
             },
             onDelete = {
@@ -265,8 +267,9 @@ private fun AddRow(
     text: String,
     errorRes: Int?,
     category: PackingCategory,
+    customCategory: String?,
     onChange: (String) -> Unit,
-    onCategoryChange: (PackingCategory) -> Unit,
+    onCategoryChange: (PackingCategory, String?) -> Unit,
     onAdd: () -> Unit,
 ) {
     Column(
@@ -289,12 +292,14 @@ private fun AddRow(
                 Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.packing_add))
             }
         }
-        DropdownField(
+        CategoryDropdown(
             label = stringResource(R.string.packing_field_category),
-            value = stringResource(category.labelRes()),
+            selected = category,
+            customText = customCategory,
             options = PackingCategory.entries,
             optionLabel = { stringResource(it.labelRes()) },
-            onSelect = onCategoryChange,
+            customValue = PackingCategory.OTHER,
+            onChange = onCategoryChange,
         )
     }
 }
@@ -308,7 +313,7 @@ private fun CategoryHeader(group: PackingGroup) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(group.category.labelRes()),
+            text = group.customLabel ?: stringResource(group.category.labelRes()),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f).semantics { heading() },
@@ -375,12 +380,13 @@ private fun PackingRow(item: PackingItem, onToggle: () -> Unit, onClick: () -> U
 @Composable
 private fun EditItemDialog(
     item: PackingItem,
-    onSave: (String, PackingCategory) -> Unit,
+    onSave: (String, PackingCategory, String?) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable(item.id) { mutableStateOf(item.name) }
     var category by rememberSaveable(item.id) { mutableStateOf(item.category) }
+    var custom by rememberSaveable(item.id) { mutableStateOf(item.customCategory) }
     val error = PackingValidation.validateName(name)
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -396,17 +402,22 @@ private fun EditItemDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                DropdownField(
+                CategoryDropdown(
                     label = stringResource(R.string.packing_field_category),
-                    value = stringResource(category.labelRes()),
+                    selected = category,
+                    customText = custom,
                     options = PackingCategory.entries,
                     optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = { category = it },
+                    customValue = PackingCategory.OTHER,
+                    onChange = { chosen, text ->
+                        category = chosen
+                        custom = text
+                    },
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(name, category) }, enabled = error == null) { Text(stringResource(R.string.common_save)) }
+            TextButton(onClick = { onSave(name, category, custom) }, enabled = error == null) { Text(stringResource(R.string.common_save)) }
         },
         dismissButton = {
             Row {

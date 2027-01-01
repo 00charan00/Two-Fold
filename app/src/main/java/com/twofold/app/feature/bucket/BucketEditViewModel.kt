@@ -61,10 +61,11 @@ class BucketEditViewModel @Inject constructor(
     private val _state = MutableStateFlow(BucketFormState(isNew = itemId == null, isLoading = itemId != null))
     val state: StateFlow<BucketFormState> = _state.asStateFlow()
 
-    /** Categories to offer: every built-in plus custom ones already used by either partner. */
-    val categories: StateFlow<List<BucketCategory>> = repository.observeAll()
-        .map { BucketQueries.categories(it) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BucketQueries.categories(emptyList()))
+    /**
+     * Categories to offer: only the built-in ones. A category typed under "Custom" belongs to that one item and is never
+     * added to this list.
+     */
+    val categories: StateFlow<List<BucketCategory>> = MutableStateFlow(BucketQueries.categories(emptyList())).asStateFlow()
 
     init {
         if (itemId != null) load(itemId)
@@ -85,6 +86,9 @@ class BucketEditViewModel @Inject constructor(
                     notes = item.notes,
                     scope = item.scope,
                     category = item.category,
+                    // A custom category opens in Custom mode with its text filled in.
+                    customMode = item.category is BucketCategory.Custom,
+                    customText = (item.category as? BucketCategory.Custom)?.name.orEmpty(),
                     priority = item.priority,
                     targetDate = item.targetDate,
                     isNew = false,

@@ -306,7 +306,7 @@ private fun SubscriptionCard(
                     )
                 }
                 Text(
-                    text = stringResource(sub.status.labelRes()) + " · " + stringResource(sub.category.labelRes()),
+                    text = stringResource(sub.status.labelRes()) + " · " + (sub.customCategory ?: stringResource(sub.category.labelRes())),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.secondary,
                 )

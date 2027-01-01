@@ -7,6 +7,7 @@ import com.twofold.app.data.local.ExpenseEntity
 import com.twofold.app.data.local.TripBudgetEntity
 import com.twofold.app.domain.model.Expense
 import com.twofold.app.domain.model.ExpenseCategory
+import com.twofold.app.domain.text.CustomCategory
 import com.twofold.app.domain.model.ExpenseSplit
 import com.twofold.app.domain.model.Money
 import com.twofold.app.domain.model.TripBudget
@@ -48,7 +49,8 @@ internal fun ExpenseEntity.toDomain(): Expense? {
         amountMinor = amountMinor,
         paidBy = paidBy,
         split = ExpenseSplit.fromKey(split) ?: return null,
-        category = ExpenseCategory.fromKey(category) ?: return null,
+        category = ExpenseCategory.fromKey(CustomCategory.baseKey(category)) ?: return null,
+        customCategory = CustomCategory.customText(category).takeIf { CustomCategory.baseKey(category) == ExpenseCategory.OTHER.key },
         date = parsedDate,
         notes = notes,
         createdBy = createdBy,
@@ -127,7 +129,7 @@ internal fun DocumentSnapshot.toExpenseEntity(coupleId: String, pending: Boolean
     val amount = longOrNull(ExpenseFields.AMOUNT_MINOR)?.takeIf { it in 1..Money.MAX_MINOR } ?: return null
     val paidBy = getString(ExpenseFields.PAID_BY)?.takeIf { it.isNotBlank() } ?: return null
     val split = getString(ExpenseFields.SPLIT)?.takeIf { ExpenseSplit.fromKey(it) != null } ?: return null
-    val category = getString(ExpenseFields.CATEGORY)?.takeIf { ExpenseCategory.fromKey(it) != null } ?: return null
+    val category = getString(ExpenseFields.CATEGORY)?.takeIf { ExpenseCategory.fromKey(CustomCategory.baseKey(it)) != null } ?: return null
     val date = getString(ExpenseFields.DATE)?.takeIf { parseDate(it) != null } ?: return null
     val now = System.currentTimeMillis()
     return ExpenseEntity(

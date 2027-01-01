@@ -172,6 +172,14 @@ describe('creating expenses', () => {
     }
   });
 
+  it('accepts a custom category only as other|text of 1 to 30 characters', async () => {
+    const db = dbFor(ALICE);
+    await assertSucceeds(setDoc(expRef(db, 'cust1'), expense(ALICE, { category: 'other|Gifts' })));
+    for (const [i, category] of ['other|', `other|${'x'.repeat(31)}`, 'food|Tea', 'drinks|x'].entries()) {
+      await assertFails(setDoc(expRef(db, `badcust${i}`), expense(ALICE, { category })));
+    }
+  });
+
   it('rejects a document missing a required field', async () => {
     const { amountMinor, ...withoutAmount } = expense(ALICE);
     await assertFails(setDoc(expRef(dbFor(ALICE), 'x'), withoutAmount));

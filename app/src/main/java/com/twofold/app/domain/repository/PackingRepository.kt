@@ -16,7 +16,12 @@ interface PackingRepository {
     fun observeForTrip(tripId: String): Flow<List<PackingItem>>
 
     /** Returns the new item's ID. */
-    suspend fun add(tripId: String, name: String, category: PackingCategory = PackingCategory.OTHER): Result<String>
+    suspend fun add(
+        tripId: String,
+        name: String,
+        category: PackingCategory = PackingCategory.OTHER,
+        customCategory: String? = null,
+    ): Result<String>
 
     /**
      * Adds every entry whose name is not already on the trip's list (ignoring upper/lower case), in one write, each with
@@ -27,7 +32,7 @@ interface PackingRepository {
     suspend fun setPacked(id: String, packed: Boolean): Result<Unit>
 
     /** Changes an item's name and category (only what changed is written). */
-    suspend fun update(id: String, name: String, category: PackingCategory): Result<Unit>
+    suspend fun update(id: String, name: String, category: PackingCategory, customCategory: String? = null): Result<Unit>
 
     /** Puts every packed item of the trip back to still-to-pack, in one write. Returns how many were changed. */
     suspend fun uncheckAll(tripId: String): Result<Int>

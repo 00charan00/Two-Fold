@@ -291,6 +291,14 @@ describe('packing item categories', () => {
     }
   });
 
+  it('accepts a custom category only as other|text of 1 to 30 characters', async () => {
+    const db = dbFor(ALICE);
+    await assertSucceeds(setDoc(itemRef(db, 'cust1'), item(ALICE, { category: 'other|Beach gear' })));
+    for (const [i, category] of ['other|', `other|${'x'.repeat(31)}`, 'clothing|Hats', 'food|x'].entries()) {
+      await assertFails(setDoc(itemRef(db, `badcust${i}`), item(ALICE, { category })));
+    }
+  });
+
   it('rejects an unknown or malformed category', async () => {
     const db = dbFor(ALICE);
     const bad = [{ category: 'food' }, { category: 'Clothing' }, { category: '' }, { category: null }, { category: 3 }];

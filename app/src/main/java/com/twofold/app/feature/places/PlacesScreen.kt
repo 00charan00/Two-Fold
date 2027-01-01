@@ -346,7 +346,7 @@ private fun PlaceCard(
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(text = place.name, style = MaterialTheme.typography.titleMedium)
-                    val categoryName = stringResource(place.category.labelRes())
+                    val categoryName = place.customCategory ?: stringResource(place.category.labelRes())
                     Text(
                         text = if (place.area.isBlank()) categoryName else stringResource(R.string.place_category_area, categoryName, place.area),
                         style = MaterialTheme.typography.bodyMedium,

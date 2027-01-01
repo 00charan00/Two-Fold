@@ -51,6 +51,7 @@ import com.twofold.app.domain.model.BillingInterval
 import com.twofold.app.domain.model.IntervalUnit
 import com.twofold.app.domain.model.Money
 import com.twofold.app.domain.model.SubscriptionCategory
+import com.twofold.app.ui.components.CategoryDropdown
 import com.twofold.app.domain.model.SubscriptionLogic
 import com.twofold.app.domain.model.SubscriptionStatus
 import com.twofold.app.feature.trips.TripDatePickerDialog
@@ -175,12 +176,14 @@ fun SubscriptionEditScreen(
                 onClick = { showDatePicker = true },
                 modifier = Modifier.fillMaxWidth(),
             )
-            DropdownField(
+            CategoryDropdown(
                 label = stringResource(R.string.subs_field_category),
-                value = stringResource(form.category.labelRes()),
+                selected = form.category,
+                customText = form.customCategory,
                 options = SubscriptionCategory.entries.toList(),
                 optionLabel = { stringResource(it.labelRes()) },
-                onSelect = viewModel::onCategoryChange,
+                customValue = SubscriptionCategory.OTHER,
+                onChange = viewModel::onCategoryChange,
             )
 
             Text(stringResource(R.string.subs_field_paid_by), style = MaterialTheme.typography.labelLarge)

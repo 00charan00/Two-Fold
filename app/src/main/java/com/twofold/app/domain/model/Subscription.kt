@@ -1,5 +1,6 @@
 package com.twofold.app.domain.model
 
+import com.twofold.app.domain.text.CustomCategory
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -96,6 +97,8 @@ data class Subscription(
     val updatedAt: Instant,
     /** True while this device holds a change the server has not confirmed yet. */
     val pendingSync: Boolean,
+    /** The category typed under "Custom" (then [category] is OTHER); belongs to this subscription only. */
+    val customCategory: String? = null,
 ) {
     val interval: BillingInterval get() = SubscriptionLogic.interval(frequency, customEvery, customUnit)
 }
@@ -114,6 +117,8 @@ data class SubscriptionEdit(
     val paidBy: String,
     val notes: String = "",
     val status: SubscriptionStatus = SubscriptionStatus.ACTIVE,
+    /** Text typed under "Custom"; only kept when [category] is OTHER. */
+    val customCategory: String? = null,
 )
 
 enum class SubscriptionValidationError {
@@ -157,6 +162,11 @@ object SubscriptionValidation {
             currency = edit.currency.trim().uppercase(),
             paymentMethod = edit.paymentMethod.trim(),
             notes = edit.notes.trim(),
+            customCategory = if (edit.category == SubscriptionCategory.OTHER) {
+                CustomCategory.customText(CustomCategory.encode(SubscriptionCategory.OTHER.key, edit.customCategory))
+            } else {
+                null
+            },
             customEvery = if (custom) edit.customEvery else 1,
             customUnit = if (custom) edit.customUnit else IntervalUnit.MONTH,
         )

@@ -6,6 +6,7 @@ import com.google.firebase.firestore.FieldValue
 import com.twofold.app.data.local.PackingItemEntity
 import com.twofold.app.data.local.PackingTemplateEntity
 import com.twofold.app.domain.model.PackingCategory
+import com.twofold.app.domain.text.CustomCategory
 import com.twofold.app.domain.model.PackingItem
 import com.twofold.app.domain.model.PackingTemplate
 import com.twofold.app.domain.model.TemplateValidation
@@ -36,11 +37,12 @@ internal fun PackingItemEntity.toDomain(): PackingItem = PackingItem(
     tripId = tripId,
     name = name,
     packed = packed,
-    category = PackingCategory.fromKey(category) ?: PackingCategory.OTHER,
+    category = PackingCategory.fromKey(CustomCategory.baseKey(category)) ?: PackingCategory.OTHER,
     createdBy = createdBy,
     createdAt = Instant.ofEpochMilli(createdAtMs),
     updatedAt = Instant.ofEpochMilli(updatedAtMs),
     pendingSync = pendingSync,
+    customCategory = CustomCategory.customText(category).takeIf { CustomCategory.baseKey(category) == PackingCategory.OTHER.key },
 )
 
 internal fun PackingTemplateEntity.toDomain(): PackingTemplate = PackingTemplate(
@@ -114,7 +116,7 @@ internal fun DocumentSnapshot.toPackingEntity(coupleId: String, pending: Boolean
         name = name,
         packed = packed,
         // Items saved before categories existed have none; they count as "other".
-        category = getString(PackingFields.CATEGORY)?.takeIf { PackingCategory.fromKey(it) != null } ?: PackingCategory.OTHER.key,
+        category = getString(PackingFields.CATEGORY)?.takeIf { PackingCategory.fromKey(CustomCategory.baseKey(it)) != null } ?: PackingCategory.OTHER.key,
         createdBy = getString(PackingFields.CREATED_BY).orEmpty(),
         // Server timestamps are estimated until the server confirms them.
         createdAtMs = millis(PackingFields.CREATED_AT) ?: now,
