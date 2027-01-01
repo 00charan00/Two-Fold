@@ -214,7 +214,7 @@ private fun WeekDay(
             )
         }
         // Same icons as the month calendar; a narrow day column fits two icons side by side.
-        MarkerGrid(markers, meIsGirl, iconSize = 13.dp, perRow = 2, maxRows = 3, modifier = Modifier.width(34.dp))
+        MarkerGrid(markers, meIsGirl, iconSize = 13.dp, perRow = 2, maxRows = 6, modifier = Modifier.width(34.dp))
     }
 }
 

@@ -204,6 +204,14 @@ fun DayKind.markerKind(): MarkerKind? = when (this) {
 
 // ---------------------------------------------------------------------------------------------------- cells and key
 
+/** How many icons a day cell shows and how many it hides behind "+N" (the "+N" itself takes the last slot). */
+data class MarkerLayoutPlan(val shown: Int, val hidden: Int)
+
+fun planMarkerLayout(total: Int, perRow: Int, maxRows: Int): MarkerLayoutPlan {
+    val capacity = perRow * maxRows
+    return if (total <= capacity) MarkerLayoutPlan(total, 0) else MarkerLayoutPlan(capacity - 1, total - (capacity - 1))
+}
+
 /**
  * The icons of one day cell: [perRow] per line, at most [maxRows] lines, and "+N" when there are more. Each carries its
  * person's colour; a medication icon gets a tick when every dose that day was taken.
@@ -215,12 +223,13 @@ fun MarkerGrid(
     modifier: Modifier = Modifier,
     iconSize: Dp = 14.dp,
     perRow: Int = 3,
-    maxRows: Int = 2,
+    // Six lines hold 18 icons: every icon of a busy day is shown and the cell grows taller; "+N" only beyond that.
+    maxRows: Int = 6,
 ) {
     if (markers.isEmpty()) return
-    val capacity = perRow * maxRows
-    val overflow = markers.size > capacity
-    val shown = if (overflow) markers.take(capacity - 1) else markers
+    val layout = planMarkerLayout(markers.size, perRow, maxRows)
+    val overflow = layout.hidden > 0
+    val shown = markers.take(layout.shown)
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
         shown.chunked(perRow).forEachIndexed { index, line ->
             val isLast = index == (shown.size - 1) / perRow
@@ -234,7 +243,7 @@ fun MarkerGrid(
                     )
                 }
                 if (overflow && isLast) {
-                    Text("+${markers.size - shown.size}", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    Text("+${layout.hidden}", style = MaterialTheme.typography.labelSmall, maxLines = 1)
                 }
             }
         }
