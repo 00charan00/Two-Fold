@@ -109,6 +109,7 @@
     <string name="common_delete">Delete</string>
     <string name="common_ok">OK</string>
     <string name="common_undo">Undo</string>
+    <string name="input_no_emoji">Emoji are not supported here, so they were removed.</string>
     <string name="reminders_snack_done">Well done, together! \"%1$s\" is done.</string>
     <string name="reminders_snack_rolled">\"%1$s\" done for now. It repeats, so the next one is %2$s.</string>
     <string name="reminder_finish_series">Mark done and stop repeating</string>

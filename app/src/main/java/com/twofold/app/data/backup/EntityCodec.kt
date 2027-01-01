@@ -1,5 +1,7 @@
 package com.twofold.app.data.backup
 
+import com.twofold.app.domain.text.EmojiGuard
+
 /**
  * Reads typed values out of one backup record by column name, with errors that name the column. Used by the per-table
  * builders in [BackupTables]. Nothing here depends on reflection or on the order of fields, which differs between the JVM
@@ -9,9 +11,12 @@ class RowReader(private val owner: String, private val row: BackupRow) {
 
     private fun bad(name: String, why: String): Nothing = throw BackupException.Malformed("\"$name\" in $owner $why")
 
-    /** A required text value. A missing or null value is an error. */
+    /**
+     * A required text value. A missing or null value is an error. The app accepts no emoji, so any emoji in a restored
+     * value is removed; a value that was only emoji becomes "-" so that required fields stay filled.
+     */
     fun str(name: String): String = when (val value = row[name]) {
-        is String -> value
+        is String -> EmojiGuard.strip(value).let { if (it.isBlank() && value.isNotBlank()) "-" else it }
         null -> bad(name, if (row.containsKey(name)) "is empty" else "is missing")
         else -> bad(name, "has the wrong kind of value")
     }

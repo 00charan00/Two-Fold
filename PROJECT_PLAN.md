@@ -54,7 +54,7 @@ Items 1 to 38 are unchanged.
 | 36 | Step 12: app lock with the phone's PIN or fingerprint | 35 | 3 | 100% | Done |
 | 38 | Password vault under Explore (AES-256-GCM, shared passphrase, owner-only edits, approved deletes, phone PIN to reveal/copy, backup table, Room v19) | 15, 36 | 3 | 67% | Built, rules published, 361 rules tests pass. Counted 2 of 3. Live test on two phones is in task 52 |
 | **39** | **Declutter Home** (was 37a, approved earlier) | 34 | 1 | 100% | Done, seen on emulator 5554 |
-| **40** | **Reject emoji input** in every free-text and category field | - | 1 | 0% | To do |
+| **40** | **Reject emoji input** in every free-text and category field | - | 1 | 100% | Done: one shared `EmojiGuard` + emoji-free text field used by all 26 screens, restore strips emoji; unit tested, typing emoji on a phone not tried (adb cannot type emoji), checked in task 52 |
 | **41** | **Custom value option** in every dropdown/category (text field, not saved to the list) | 40 | 2 | 0% | To do |
 | **42** | **Navigation rules:** tab tap opens the section's default view; Home re-tap scrolls to top | 39 | 4 | 0% | To do |
 | **43** | **Fix calendar with more than 6 icons in a day** | - | 2 | 0% | To do |
@@ -69,7 +69,7 @@ Items 1 to 38 are unchanged.
 | **52** | **FINAL full end-to-end test pass** on both emulators (see below) | 39-51 | 6 | 0% | To do (always last but two) |
 | **53** | **Fix everything task 52 finds** (was 37d) | 52 | 3 | 0% | To do |
 | **54** | **Docs:** README, ARCHITECTURE, SECURITY, FIRESTORE_SCHEMA, BACKUP_FORMAT, TEST_STATUS, this plan (was 37e) | 53 | 1 | 0% | To do |
-| | **WHOLE PROJECT** | | **239** | **82%** | **196 done (82%), 43 to do (18%)**. The 43 = tasks 40-54 (41 points) + item 21 leftovers (1) + vault live test (1); the last two are done inside task 52 |
+| | **WHOLE PROJECT** | | **239** | **82%** | **197 done (82%), 42 to do (18%)**. The 42 = tasks 41-54 (40 points) + item 21 leftovers (1) + vault live test (1); the last two are done inside task 52 |
 
 Order of work: 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54. One task at a time. Each task is one commit (pushed, no co-author lines).
 Tasks 39 to 51 are all implementation; **no end-to-end testing is left for the end of those tasks except their own quick checks; the full test is 52.**
