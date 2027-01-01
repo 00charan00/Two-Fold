@@ -111,8 +111,10 @@ test.
 - `leaves` has an optional column `part` (`full`, `first` or `second`; a backup made before half days has none and restores
   as `full`). A new table `leave_allowances` (one record per person per year: the leave-type switches, the typed days in
   hundredths of a day, and the twelve Earned months as `earned`, comma-separated) makes **25 tables** in all; an older
-  file simply has none. Like the other personal schedule tables, a restore brings back only the restoring person's own
-  `leaves`, `leave_allowances` and (now that holidays belong to one person) `holidays`.
+  file simply has none. A further table, `office_schedules` (a person's quarter schedules: the start date, how many weeks
+  it repeats over, and the weeks as `w1` to `w4`, seven letters each), makes it **26 tables**. Like the other personal
+  schedule tables, a restore brings back only the restoring person's own `leaves`, `leave_allowances`, `office_schedules` and
+  (now that holidays belong to one person) `holidays`.
 
 - `cycle_settings` has an optional boolean column `safeDays`. A backup made before Room v20 has no such column; restore
   reads it with a default of `false` (`RowReader.bool(name, default)`).

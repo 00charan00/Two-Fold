@@ -60,6 +60,16 @@ object OfficeChangeDetector {
             val value = DayOfWeek.entries.joinToString(",") { pattern.modeOn(it).name }
             result["week"] = ChangeEntry("week", value, null, ScheduleChange(ChangeTopic.USUAL_WEEK, ChangeAction.CHANGED, null, ""))
         }
+        // The partner's quarter schedules (a usual week that starts on a date and can alternate): any change is "their usual week".
+        val periods = board.periodsOf(partner)
+        if (periods.isNotEmpty()) {
+            val value = periods.joinToString(";") { p ->
+                "${p.startDate}|${p.anchorWeek}|" + p.weeks.joinToString("/") { week ->
+                    DayOfWeek.entries.joinToString("") { day -> (week[day] ?: WorkMode.OFF).name.take(1) }
+                }
+            }
+            result["schedules"] = ChangeEntry("schedules", value, null, ScheduleChange(ChangeTopic.USUAL_WEEK, ChangeAction.CHANGED, null, ""))
+        }
         for (leave in board.leavesOf(partner)) {
             if (leave.endDate.isBefore(today)) continue
             val key = "leave|${leave.id}"

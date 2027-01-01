@@ -370,6 +370,86 @@ describe('leave', () => {
   });
 });
 
+// ------------------------------------------------------------------------------------ quarter schedules
+
+const schedRef = (db, id) => doc(db, 'couples', COUPLE, 'officeSchedules', id);
+
+/** A valid quarter schedule exactly as the app writes it (weeks are seven letters, Monday first: o office, h home, x off). */
+function schedule(uid, startDate = '2027-04-01', overrides = {}) {
+  return {
+    uid, startDate, repeat: 2, anchor: 0,
+    w1: 'oooohxx', w2: 'ooxhhxx', w3: 'xxxxxxx', w4: 'xxxxxxx',
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+describe('quarter schedules', () => {
+  it('lets a person create their own schedule, and the partner read it', async () => {
+    await assertSucceeds(setDoc(schedRef(dbFor(ALICE), 'alice_2027-04-01'), schedule(ALICE)));
+    await assertSucceeds(getDoc(schedRef(dbFor(BOB), 'alice_2027-04-01')));
+    await assertSucceeds(getDocs(col(dbFor(BOB), 'officeSchedules')));
+  });
+
+  it('requires the id to be uid_startDate, for the signer', async () => {
+    await assertFails(setDoc(schedRef(dbFor(ALICE), 'alice_2027-07-01'), schedule(ALICE, '2027-04-01')));
+    await assertFails(setDoc(schedRef(dbFor(ALICE), 'bob_2027-04-01'), schedule(BOB, '2027-04-01')));
+    await assertFails(setDoc(schedRef(dbFor(ALICE), 'alice_2027-04-01'), schedule(BOB, '2027-04-01')));
+    await assertSucceeds(setDoc(schedRef(dbFor(BOB), 'bob_2027-04-01'), schedule(BOB, '2027-04-01')));
+  });
+
+  it('accepts one to four weeks and an anchor inside the repeat', async () => {
+    const db = dbFor(ALICE);
+    await assertSucceeds(setDoc(schedRef(db, 'alice_2027-04-01'), schedule(ALICE, '2027-04-01', { repeat: 1, anchor: 0 })));
+    await assertSucceeds(setDoc(schedRef(db, 'alice_2027-05-03'), schedule(ALICE, '2027-05-03', { repeat: 4, anchor: 3 })));
+    for (const [i, bad] of [{ repeat: 0 }, { repeat: 5 }, { repeat: 2, anchor: 2 }, { anchor: -1 }, { repeat: 1.5 }, { repeat: '2' }].entries()) {
+      await assertFails(setDoc(schedRef(db, `alice_2028-0${i + 1}-01`), schedule(ALICE, `2028-0${i + 1}-01`, bad)));
+    }
+  });
+
+  it('requires every week to be exactly seven of the letters o, h and x', async () => {
+    const db = dbFor(ALICE);
+    for (const [i, bad] of [{ w1: 'ooooo' }, { w2: 'oooooxxx' }, { w3: 'ooooozz' }, { w4: 'OOOOOXX' }, { w1: 5 }, { w2: null }].entries()) {
+      await assertFails(setDoc(schedRef(db, `alice_2028-0${i + 1}-01`), schedule(ALICE, `2028-0${i + 1}-01`, bad)));
+    }
+  });
+
+  it('rejects a bad date, unknown and missing fields, and a client time', async () => {
+    const db = dbFor(ALICE);
+    await assertFails(setDoc(schedRef(db, 'alice_1-4-2027'), schedule(ALICE, '1-4-2027')));
+    await assertFails(setDoc(schedRef(db, 'alice_2027-04-01'), schedule(ALICE, '2027-04-01', { extra: 1 })));
+    await assertFails(setDoc(schedRef(db, 'alice_2027-04-01'), schedule(ALICE, '2027-04-01', { updatedAt: Timestamp.now() })));
+    const { w4, ...missing } = schedule(ALICE);
+    await assertFails(setDoc(schedRef(db, 'alice_2027-04-01'), missing));
+  });
+
+  it('lets the owner change the weeks, and nobody else; who and when never change', async () => {
+    await seed(schedRef, 'alice_2027-04-01', schedule(ALICE, '2027-04-01', { updatedAt: Timestamp.now() }));
+    await assertSucceeds(updateDoc(schedRef(dbFor(ALICE), 'alice_2027-04-01'), { w2: 'oooxxxx', anchor: 1, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(schedRef(dbFor(BOB), 'alice_2027-04-01'), { w2: 'oooxxxx', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(schedRef(dbFor(CAROL), 'alice_2027-04-01'), { w2: 'oooxxxx', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(schedRef(dbFor(ALICE), 'alice_2027-04-01'), { uid: BOB, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(schedRef(dbFor(ALICE), 'alice_2027-04-01'), { startDate: '2027-07-01', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(schedRef(dbFor(ALICE), 'alice_2027-04-01'), { w2: 'oooxxxx', updatedAt: Timestamp.now() }));
+  });
+
+  it('lets the owner delete it (or a missing one), not the partner or an outsider', async () => {
+    await seed(schedRef, 'alice_2027-04-01', schedule(ALICE, '2027-04-01', { updatedAt: Timestamp.now() }));
+    await assertFails(deleteDoc(schedRef(dbFor(BOB), 'alice_2027-04-01')));
+    await assertFails(deleteDoc(schedRef(dbFor(CAROL), 'alice_2027-04-01')));
+    await assertSucceeds(deleteDoc(schedRef(dbFor(ALICE), 'alice_2027-04-01')));
+    await assertSucceeds(deleteDoc(schedRef(dbFor(ALICE), 'alice_2099-01-01')));
+    await assertFails(deleteDoc(schedRef(dbFor(CAROL), 'alice_2099-01-01')));
+  });
+
+  it('keeps outsiders out', async () => {
+    await seed(schedRef, 'alice_2027-04-01', schedule(ALICE, '2027-04-01', { updatedAt: Timestamp.now() }));
+    await assertFails(getDoc(schedRef(dbFor(CAROL), 'alice_2027-04-01')));
+    await assertFails(getDocs(col(dbFor(CAROL), 'officeSchedules')));
+    await assertFails(setDoc(schedRef(dbFor(CAROL), 'carol_2027-04-01'), schedule(CAROL, '2027-04-01')));
+  });
+});
+
 // -------------------------------------------------------------------------------------- leave allowances
 
 describe('leave allowances', () => {

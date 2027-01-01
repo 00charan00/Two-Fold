@@ -36,7 +36,7 @@ internal fun officeBoardFlow(
         repository.observeLeaves(),
         repository.observeAllowances(),
     ) { patterns, exceptions, holidays, leaves, allowances -> OfficeData(patterns, exceptions, holidays, leaves, allowances) }
-    return combine(data, directory.names, holder.space) { d, names, space ->
+    return combine(data, repository.observeSchedules(), directory.names, holder.space) { d, periods, names, space ->
         val me = space?.uid
         val partner = names.keys.firstOrNull { it != me }
         OfficeBoard(
@@ -49,6 +49,7 @@ internal fun officeBoardFlow(
             holidays = d.holidays,
             leaves = d.leaves,
             allowances = d.allowances,
+            periods = periods,
         )
     }
 }

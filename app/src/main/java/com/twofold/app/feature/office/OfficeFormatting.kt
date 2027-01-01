@@ -15,6 +15,7 @@ import com.twofold.app.domain.model.LeavePart
 import com.twofold.app.domain.model.LeaveValidationError
 import com.twofold.app.domain.model.OfficeBoard
 import com.twofold.app.domain.model.OfficeException
+import com.twofold.app.domain.model.PeriodValidationError
 import com.twofold.app.domain.model.WorkMode
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -38,6 +39,13 @@ internal fun DayKind.mark(): String = when (this) {
     DayKind.LEAVE -> "L"
     DayKind.HOLIDAY -> "★"
     DayKind.UNSET -> ""
+}
+
+/** One-character mark for a usual-week day, so a whole week fits on a line: O office, H home, – off. */
+internal fun WorkMode.mark(): String = when (this) {
+    WorkMode.OFFICE -> "O"
+    WorkMode.HOME -> "H"
+    WorkMode.OFF -> "–"
 }
 
 @StringRes
@@ -134,6 +142,11 @@ internal fun Throwable.officeMessageRes(): Int = when (this) {
         AllowanceValidationError.NegativeOrTooBig -> R.string.office_err_allowance_amount
         AllowanceValidationError.WrongMonthCount, AllowanceValidationError.UnknownKind -> R.string.err_unknown
     }
+    is OfficeException.InvalidPeriod -> when (error) {
+        PeriodValidationError.BadRepeat, PeriodValidationError.IncompleteWeek, PeriodValidationError.BadAnchor ->
+            R.string.office_err_schedule_invalid
+    }
+    is OfficeException.ScheduleStartTaken -> R.string.office_err_schedule_taken
     is OfficeException.InvalidException -> R.string.office_err_note_long
     else -> R.string.err_unknown
 }

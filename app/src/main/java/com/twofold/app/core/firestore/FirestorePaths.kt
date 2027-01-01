@@ -48,6 +48,10 @@ class FirestorePaths(private val db: FirebaseFirestore) {
     /** A pattern's document id is its owner's uid. */
     fun officePattern(coupleId: String, uid: String): DocumentReference = officePatterns(coupleId).document(uid)
 
+    /** A quarter schedule (a usual week that starts on a date); the document id is `<uid>_<startDate>`. */
+    fun officeSchedules(coupleId: String): CollectionReference = couple(coupleId).collection(OFFICE_SCHEDULES)
+    fun officeSchedule(coupleId: String, id: String): DocumentReference = officeSchedules(coupleId).document(id)
+
     fun officeExceptions(coupleId: String): CollectionReference = couple(coupleId).collection(OFFICE_EXCEPTIONS)
 
     /** An exception's document id is `<uid>_<date>`. */
@@ -122,6 +126,7 @@ class FirestorePaths(private val db: FirebaseFirestore) {
         const val TRIP_BUDGETS = "tripBudgets"
         const val OFFICE_PATTERNS = "officePatterns"
         const val OFFICE_EXCEPTIONS = "officeExceptions"
+        const val OFFICE_SCHEDULES = "officeSchedules"
         const val HOLIDAYS = "holidays"
         const val LEAVES = "leaves"
         const val LEAVE_ALLOWANCES = "leaveAllowances"

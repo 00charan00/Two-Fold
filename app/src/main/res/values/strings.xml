@@ -583,6 +583,30 @@
     <string name="office_partner_week_title">%1$s&#8217;s usual week</string>
     <string name="office_partner_week_unset">%1$s hasn&#8217;t saved a usual week yet.</string>
     <string name="office_week_line">%1$s: %2$s</string>
+
+    <!-- Quarter schedules: a usual week that starts on a date and can alternate over several weeks -->
+    <string name="office_schedules_title">Quarter schedules</string>
+    <string name="office_schedules_hint">When your office gives you new days for a quarter, add them here. A schedule starts on a date you pick and can repeat over up to 4 weeks, for example one week with 3 office days and the next with 2. Days before it keep the schedule before it, or your usual week above.</string>
+    <string name="office_schedules_empty">No quarter schedule yet. Your usual week above applies.</string>
+    <string name="office_schedules_legend">O office &#183; H home &#183; &#8211; off</string>
+    <string name="office_schedule_add">Add a quarter schedule</string>
+    <string name="office_schedule_edit">Edit quarter schedule</string>
+    <string name="office_schedule_from">From %1$s</string>
+    <string name="office_schedule_in_use">In use now</string>
+    <plurals name="office_schedule_repeats">
+        <item quantity="one">Repeats every week</item>
+        <item quantity="other">Repeats every %1$d weeks</item>
+    </plurals>
+    <string name="office_schedule_week_line">Week %1$d: %2$s</string>
+    <string name="office_schedule_starts">Starts on</string>
+    <string name="office_schedule_repeat_label">Repeats over how many weeks?</string>
+    <string name="office_schedule_week_heading">Week %1$d</string>
+    <string name="office_schedule_anchor">The week of the start date is</string>
+    <string name="office_schedule_dialog_hint">Fill in each week of the repeat. The weeks go round by calendar week, Monday to Sunday.</string>
+    <string name="office_partner_schedules">%1$s&#8217;s quarter schedules</string>
+    <string name="office_err_schedule_taken">You already have a schedule that starts on that date.</string>
+    <string name="office_err_schedule_invalid">That schedule can&#8217;t be saved.</string>
+    <string name="backup_table_office_schedules">Quarter schedules</string>
     <string name="office_holidays_hint">You work at different offices, so each of you has your own holidays. A holiday is a day off for the person who added it and doesn&#8217;t use up their leave. You can see each other&#8217;s, but only change your own.</string>
     <string name="office_holidays_mine">Your holidays</string>
     <string name="office_holidays_partner">%1$s&#8217;s holidays</string>

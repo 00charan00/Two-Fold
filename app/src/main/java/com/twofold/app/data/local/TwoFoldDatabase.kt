@@ -16,7 +16,8 @@ import androidx.room.RoomDatabase
  * 18 = + periods, cycle_settings, weights, heights, medications, medication_logs;
  * 19 = + vault_entries, vault_meta (the encrypted password vault);
  * 20 = cycle_settings.safeDays; 21 = + app_visits (each time someone opens the app, shown to both partners);
- * 22 = leaves.part (half-day leave) + leave_allowances (yearly leave allowance and balance).
+ * 22 = leaves.part (half-day leave) + leave_allowances (yearly leave allowance and balance);
+ * 23 = + office_schedules (a usual week that starts on a date and can alternate over several weeks, for each quarter).
  */
 @Database(
     entities = [
@@ -48,8 +49,9 @@ import androidx.room.RoomDatabase
         VaultMetaEntity::class,
         AppVisitEntity::class,
         LeaveAllowanceEntity::class,
+        OfficeScheduleEntity::class,
     ],
-    version = 22,
+    version = 23,
     exportSchema = true,
 )
 abstract class TwoFoldDatabase : RoomDatabase() {
@@ -81,4 +83,5 @@ abstract class TwoFoldDatabase : RoomDatabase() {
     abstract fun vaultMetaDao(): VaultMetaDao
     abstract fun appVisitDao(): AppVisitDao
     abstract fun leaveAllowanceDao(): LeaveAllowanceDao
+    abstract fun officeScheduleDao(): OfficeScheduleDao
 }

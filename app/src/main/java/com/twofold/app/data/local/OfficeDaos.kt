@@ -34,6 +34,33 @@ interface OfficePatternDao {
 }
 
 @Dao
+interface OfficeScheduleDao {
+    @Query("SELECT * FROM office_schedules")
+    fun observeAll(): Flow<List<OfficeScheduleEntity>>
+
+    @Query("SELECT * FROM office_schedules WHERE id = :id")
+    suspend fun get(id: String): OfficeScheduleEntity?
+
+    @Upsert
+    suspend fun upsert(entity: OfficeScheduleEntity)
+
+    @Upsert
+    suspend fun upsertAll(entities: List<OfficeScheduleEntity>)
+
+    @Query("DELETE FROM office_schedules WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("DELETE FROM office_schedules WHERE id IN (:ids)")
+    suspend fun deleteAll(ids: List<String>)
+
+    @Query("SELECT id FROM office_schedules WHERE coupleId = :coupleId AND pendingSync = 0")
+    suspend fun confirmedIds(coupleId: String): List<String>
+
+    @Query("SELECT COUNT(*) FROM office_schedules WHERE pendingSync = 1")
+    fun observePendingCount(): Flow<Int>
+}
+
+@Dao
 interface OfficeExceptionDao {
     @Query("SELECT * FROM office_exceptions")
     fun observeAll(): Flow<List<OfficeExceptionEntity>>

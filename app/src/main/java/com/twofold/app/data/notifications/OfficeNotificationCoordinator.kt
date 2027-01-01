@@ -6,6 +6,7 @@ import com.twofold.app.data.local.HolidayDao
 import com.twofold.app.data.local.LeaveDao
 import com.twofold.app.data.local.OfficeExceptionDao
 import com.twofold.app.data.local.OfficePatternDao
+import com.twofold.app.data.local.OfficeScheduleDao
 import com.twofold.app.data.session.MemberDirectory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -25,6 +26,7 @@ import javax.inject.Singleton
 @Singleton
 class OfficeNotificationCoordinator @Inject constructor(
     private val patterns: OfficePatternDao,
+    private val schedules: OfficeScheduleDao,
     private val exceptions: OfficeExceptionDao,
     private val holidays: HolidayDao,
     private val leaves: LeaveDao,
@@ -47,7 +49,8 @@ class OfficeNotificationCoordinator @Inject constructor(
             exceptions.observeAll(),
             holidays.observeAll(),
             leaves.observeAll(),
-        ) { _, _, _, _ -> }
+            schedules.observeAll(),
+        ) { _, _, _, _, _ -> }
 
         // Signing out wipes the local data, so the remembered picture of the partner's schedule no longer matches it: forget
         // it, or the refilling data would look like a pile of removals. (Not at start-up: the space is null until the

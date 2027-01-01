@@ -26,6 +26,28 @@ data class OfficePatternEntity(
 )
 
 /**
+ * Local copy of `couples/{coupleId}/officeSchedules/{uid}_{startDate}`: a usual week that starts on [startDate] and can repeat
+ * over [repeatWeeks] weeks (1 to 4; the office gives new days every quarter, and one week can have 3 office days, the next 2).
+ * [anchorWeek] says which week of the repeat the week containing [startDate] is (0 = the first). Each week is seven letters,
+ * Monday first: `o` office, `h` home, `x` off. Weeks after [repeatWeeks] are kept as `xxxxxxx` and ignored.
+ */
+@Entity(tableName = "office_schedules", indices = [Index("coupleId"), Index("uid")])
+data class OfficeScheduleEntity(
+    @PrimaryKey val id: String,
+    val coupleId: String,
+    val uid: String,
+    val startDate: String,
+    val repeatWeeks: Int,
+    val anchorWeek: Int,
+    val w1: String,
+    val w2: String,
+    val w3: String,
+    val w4: String,
+    val updatedAtMs: Long,
+    val pendingSync: Boolean,
+)
+
+/**
  * Local copy of `couples/{coupleId}/officeExceptions/{uid}_{date}`: a one-off change for one person on one day. The id
  * is built from the owner and the date, so there is at most one per person per day. [date] is date-only ISO text.
  */

@@ -220,7 +220,7 @@ The trip must exist on create. The first save is a create, later saves are updat
 code is a real ISO currency, and that the currency is not changed once the trip has expenses, are enforced by the app
 only (the rules cannot look up other documents' counts).
 
-## Office schedule (four collections)
+## Office schedule (six collections)
 
 Both partners can **read** all four, and only the owner writes their own records (you work at different offices, so
 holidays are per person too). Dates are date-only text `YYYY-MM-DD`, never timestamps.
@@ -233,6 +233,26 @@ One person's usual week. **The document id is the owner's uid**, so a person has
 |---|---|---|
 | `mon` `tue` `wed` `thu` `fri` `sat` `sun` | string | each `office`, `home` or `off` |
 | `updatedAt` | timestamp | server time on every write |
+
+### `couples/{coupleId}/officeSchedules/{uid}_{startDate}`
+
+A **quarter schedule**: a usual week that starts on a date and can repeat over up to four weeks (for example one week of 3
+office days, the next of 2). The office gives new days every quarter, so a person adds one each time. For any date the
+latest schedule that started on or before it applies, so **past days keep their old pattern**; before the first one (or
+when there is none) the plain `officePatterns` week is used. **The id is `<uid>_<startDate>`** (the rules check it).
+Both partners read it; only the owner writes it; `uid` and `startDate` never change.
+
+| Field | Type | Notes |
+|---|---|---|
+| `uid` | string | the owner |
+| `startDate` | string | `YYYY-MM-DD`, the first day it applies |
+| `repeat` | int | 1 to 4, how many weeks the pattern goes round over |
+| `anchor` | int | 0 to `repeat - 1`: which week of the repeat the week containing `startDate` is (0 = the first) |
+| `w1` `w2` `w3` `w4` | string | each exactly seven letters, Monday first: `o` office, `h` home, `x` off. Weeks after `repeat` are stored as `xxxxxxx` and ignored |
+| `updatedAt` | timestamp | server time on every write |
+
+Weeks count from Monday, and the rotation goes on by calendar week whatever holidays or leave fall in it. Room table:
+`office_schedules` (v23).
 
 ### `couples/{coupleId}/officeExceptions/{uid}_{date}`
 

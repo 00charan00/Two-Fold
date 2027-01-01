@@ -372,9 +372,23 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
     }
 }
 
+/** v22 -> v23: a usual week that starts on a date and can alternate over several weeks (`office_schedules`). Nothing existing changes. */
+val MIGRATION_22_23 = object : Migration(22, 23) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `office_schedules` (`id` TEXT NOT NULL, `coupleId` TEXT NOT NULL, `uid` TEXT NOT NULL, " +
+                "`startDate` TEXT NOT NULL, `repeatWeeks` INTEGER NOT NULL, `anchorWeek` INTEGER NOT NULL, `w1` TEXT NOT NULL, " +
+                "`w2` TEXT NOT NULL, `w3` TEXT NOT NULL, `w4` TEXT NOT NULL, `updatedAtMs` INTEGER NOT NULL, " +
+                "`pendingSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_office_schedules_coupleId` ON `office_schedules` (`coupleId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_office_schedules_uid` ON `office_schedules` (`uid`)")
+    }
+}
+
 val ALL_MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
     MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
     MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
-    MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
+    MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23,
 )

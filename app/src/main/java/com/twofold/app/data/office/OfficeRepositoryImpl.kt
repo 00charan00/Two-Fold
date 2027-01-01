@@ -10,6 +10,7 @@ import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionDao
 import com.twofold.app.data.local.OfficeExceptionEntity
 import com.twofold.app.data.local.OfficePatternDao
+import com.twofold.app.data.local.OfficeScheduleDao
 import com.twofold.app.domain.model.DayException
 import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.Leave
@@ -19,6 +20,8 @@ import com.twofold.app.domain.model.LeaveEdit
 import com.twofold.app.domain.model.OfficeException
 import com.twofold.app.domain.model.OfficeLogic
 import com.twofold.app.domain.model.OfficeValidation
+import com.twofold.app.domain.model.PatternPeriod
+import com.twofold.app.domain.model.PatternPeriodEdit
 import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
 import com.twofold.app.domain.repository.OfficeRepository
@@ -46,6 +49,7 @@ class OfficeRepositoryImpl @Inject constructor(
     private val holidayDao: HolidayDao,
     private val leaveDao: LeaveDao,
     private val allowanceDao: LeaveAllowanceDao,
+    private val scheduleDao: OfficeScheduleDao,
     private val remote: OfficeRemote,
     private val holder: ActiveSpaceHolder,
     private val tracker: WriteTracker,
@@ -55,6 +59,9 @@ class OfficeRepositoryImpl @Inject constructor(
     override fun observePatterns(): Flow<Map<String, WeeklyPattern>> = patternDao.observeAll().map { rows ->
         rows.mapNotNull { it.toDomain() }.associateBy { it.uid }
     }
+
+    override fun observeSchedules(): Flow<List<PatternPeriod>> =
+        scheduleDao.observeAll().map { rows -> rows.mapNotNull { it.toDomain() } }
 
     override fun observeExceptions(): Flow<List<DayException>> =
         exceptionDao.observeAll().map { rows -> rows.mapNotNull { it.toDomain() } }
@@ -83,6 +90,45 @@ class OfficeRepositoryImpl @Inject constructor(
         if (changes.isEmpty()) return Result.success(Unit)
         patternDao.upsert(fresh)
         tracker.track(remote.updatePattern(space, space.uid, changes))
+        return Result.success(Unit)
+    }
+
+    // ---- quarter schedules (own only) ---------------------------------------------------------------------------------
+
+    override suspend fun saveSchedule(edit: PatternPeriodEdit, replacing: LocalDate?): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        OfficeValidation.validatePeriod(edit)?.let { return Result.failure(OfficeException.InvalidPeriod(it)) }
+        val fresh = scheduleEntity(space.uid, space.coupleId, edit, clock.millis(), pending = true)
+        val existing = scheduleDao.get(fresh.id)
+        // Adding on, or moving to, a date another of my schedules already starts on would silently replace that one.
+        if (existing != null && edit.startDate != replacing) return Result.failure(OfficeException.ScheduleStartTaken())
+        if (existing == null) {
+            scheduleDao.upsert(fresh)
+            tracker.track(remote.createSchedule(space, fresh))
+        } else {
+            val changes = scheduleChanges(existing, fresh)
+            if (changes.isNotEmpty()) {
+                scheduleDao.upsert(fresh)
+                tracker.track(remote.updateSchedule(space, fresh.id, changes))
+            }
+        }
+        // A schedule whose start date was changed is a new document; the old one goes.
+        if (replacing != null && replacing != edit.startDate) {
+            val oldId = PatternPeriod.id(space.uid, replacing)
+            if (scheduleDao.get(oldId) != null) {
+                scheduleDao.delete(oldId)
+                tracker.track(remote.deleteSchedule(space, oldId))
+            }
+        }
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteSchedule(startDate: LocalDate): Result<Unit> {
+        val space = holder.space.value ?: return Result.failure(OfficeException.NoActiveSpace())
+        val id = PatternPeriod.id(space.uid, startDate)
+        scheduleDao.get(id) ?: return Result.failure(OfficeException.NotFound())
+        scheduleDao.delete(id)
+        tracker.track(remote.deleteSchedule(space, id))
         return Result.success(Unit)
     }
 

@@ -10,6 +10,7 @@ import com.twofold.app.data.local.HolidayDao
 import com.twofold.app.data.local.LeaveDao
 import com.twofold.app.data.local.OfficeExceptionDao
 import com.twofold.app.data.local.OfficePatternDao
+import com.twofold.app.data.local.OfficeScheduleDao
 import com.twofold.app.data.office.toDomain
 import com.twofold.app.domain.OfficeChangeDetector
 import com.twofold.app.domain.OfficeReminderPlanner
@@ -35,6 +36,7 @@ class OfficeAlarmScheduler @Inject constructor(
     private val store: OfficeReminderStore,
     private val notifier: OfficeNotifier,
     private val patterns: OfficePatternDao,
+    private val schedules: OfficeScheduleDao,
     private val exceptions: OfficeExceptionDao,
     private val holidays: HolidayDao,
     private val leaves: LeaveDao,
@@ -88,6 +90,7 @@ class OfficeAlarmScheduler @Inject constructor(
             exceptions = exceptions.observeAll().first().mapNotNull { it.toDomain() },
             holidays = holidays.observeAll().first().mapNotNull { it.toDomain() },
             leaves = leaves.observeAll().first().mapNotNull { it.toDomain() },
+            periods = schedules.observeAll().first().mapNotNull { it.toDomain() },
         )
     }
 

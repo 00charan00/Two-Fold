@@ -18,6 +18,8 @@ class OfficeBoard(
     val leaves: List<Leave>,
     /** Both people's yearly leave allowances (one per person per year). */
     val allowances: List<LeaveAllowance> = emptyList(),
+    /** Both people's quarter schedules (a usual week that starts on a date and can alternate over several weeks). */
+    val periods: List<PatternPeriod> = emptyList(),
 ) {
     private val exceptionsByUid = exceptions.groupBy { it.uid }
     private val leavesByUid = leaves.groupBy { it.uid }
@@ -28,15 +30,34 @@ class OfficeBoard(
     /** The holidays [uid] added, i.e. that person's own holidays. */
     fun holidaysOf(uid: String?): List<Holiday> = holidaysByUid[uid].orEmpty()
 
+    private val periodsByUid = periods.groupBy { it.uid }
+
+    /** Each person's whole usual-week picture (their plain week plus their quarter schedules), built once. */
+    private val schedules: Map<String, PatternSchedule> =
+        (patterns.keys + periodsByUid.keys).associateWith { PatternSchedule(patterns[it], periodsByUid[it].orEmpty()) }
+
+    /** The plain usual week [uid] saved (used before their first quarter schedule, or when they have none). */
     fun patternOf(uid: String?): WeeklyPattern? = uid?.let { patterns[it] }
 
-    fun hasPattern(uid: String?): Boolean = patternOf(uid) != null
+    /** [uid]'s quarter schedules, earliest first. */
+    fun periodsOf(uid: String?): List<PatternPeriod> = schedules[uid]?.periods.orEmpty()
+
+    /** What [uid] usually does on each date: their quarter schedules and plain week together; null when they set nothing. */
+    fun scheduleOf(uid: String?): PatternSchedule? = schedules[uid]
+
+    /** True when [uid] has set any usual week at all (a plain one or a quarter schedule). */
+    fun hasPattern(uid: String?): Boolean = scheduleOf(uid) != null
+
+    private fun modeFunction(uid: String?): (LocalDate) -> WorkMode? {
+        val schedule = scheduleOf(uid)
+        return { date -> schedule?.modeOn(date) }
+    }
 
     fun statusOf(uid: String?, date: LocalDate): DayStatus {
         if (uid == null) return DayStatus(date, DayKind.UNSET, DaySource.NONE)
-        return OfficeLogic.statusOn(
+        return OfficeLogic.statusOnBy(
             date = date,
-            pattern = patterns[uid],
+            modeOn = modeFunction(uid),
             exceptions = exceptionsByUid[uid].orEmpty(),
             holidays = holidaysOf(uid),
             leaves = leavesByUid[uid].orEmpty(),
@@ -58,7 +79,7 @@ class OfficeBoard(
      * [uid]'s own holidays are skipped.
      */
     fun leaveUsed(uid: String?, year: Int): Map<LeaveKind, Int> =
-        OfficeLogic.leaveUsed(year, patternOf(uid), holidaysOf(uid), leavesOf(uid))
+        OfficeLogic.leaveUsedBy(year, modeFunction(uid), holidaysOf(uid), leavesOf(uid))
 
     private val allowancesByKey = allowances.associateBy { it.uid to it.year }
 
@@ -94,7 +115,7 @@ class OfficeBoard(
         for (year in candidate.startDate.year..candidate.endDate.year) {
             val allowance = allowanceOf(uid, year) ?: continue
             if (!allowance.isEnabled(candidate.kind)) continue
-            val used = OfficeLogic.leaveUsed(year, patternOf(uid), holidaysOf(uid), leavesAfter)[candidate.kind] ?: 0
+            val used = OfficeLogic.leaveUsedBy(year, modeFunction(uid), holidaysOf(uid), leavesAfter)[candidate.kind] ?: 0
             worst = maxOf(worst, used - allowance.allowedFor(candidate.kind))
         }
         return worst

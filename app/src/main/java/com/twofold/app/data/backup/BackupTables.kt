@@ -249,6 +249,17 @@ object BackupTables {
                 )
             },
         ),
+        // A person's quarter schedules (a usual week that starts on a date and can alternate). A backup made before them has none.
+        BackupTable(
+            "office_schedules", "id", ownerColumn = "uid",
+            build = { r ->
+                com.twofold.app.data.local.OfficeScheduleEntity(
+                    id = r.str("id"), coupleId = r.str("coupleId"), uid = r.str("uid"), startDate = r.str("startDate"),
+                    repeatWeeks = r.int("repeatWeeks"), anchorWeek = r.int("anchorWeek"), w1 = r.str("w1"), w2 = r.str("w2"),
+                    w3 = r.str("w3"), w4 = r.str("w4"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                )
+            },
+        ),
         // A person's yearly leave allowance (added with half days and the leave balance). A backup made before it simply has none.
         BackupTable(
             "leave_allowances", "id", ownerColumn = "uid",

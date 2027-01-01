@@ -115,6 +115,8 @@ enum class LeaveValidationError { EndBeforeStart, TooLong, NoteTooLong, TypeName
 
 enum class AllowanceValidationError { NegativeOrTooBig, WrongMonthCount, UnknownKind }
 
+enum class PeriodValidationError { BadRepeat, IncompleteWeek, BadAnchor }
+
 enum class ExceptionValidationError { NoteTooLong }
 
 object OfficeValidation {
@@ -151,6 +153,14 @@ object OfficeValidation {
 
     fun validateException(note: String): ExceptionValidationError? =
         if (note.trim().length > MAX_NOTE) ExceptionValidationError.NoteTooLong else null
+
+    /** A quarter schedule repeats over 1 to [PatternPeriod.MAX_WEEKS] weeks, each week fills all seven days, and the start falls in one of them. */
+    fun validatePeriod(edit: PatternPeriodEdit): PeriodValidationError? = when {
+        edit.weeks.size !in 1..PatternPeriod.MAX_WEEKS -> PeriodValidationError.BadRepeat
+        edit.weeks.any { week -> DayOfWeek.entries.any { it !in week.keys } } -> PeriodValidationError.IncompleteWeek
+        edit.anchorWeek !in edit.weeks.indices -> PeriodValidationError.BadAnchor
+        else -> null
+    }
 
     /** A yearly allowance: every amount 0 to [LeaveAmount.MAX_UNITS], twelve Earned months, and only the five balance kinds. */
     fun validateAllowance(edit: LeaveAllowanceEdit): AllowanceValidationError? = when {
@@ -189,6 +199,10 @@ sealed class OfficeException(message: String) : Exception(message) {
     class InvalidLeave(val error: LeaveValidationError) : OfficeException("Invalid leave: $error")
     class InvalidException(val error: ExceptionValidationError) : OfficeException("Invalid exception: $error")
     class InvalidAllowance(val error: AllowanceValidationError) : OfficeException("Invalid allowance: $error")
+    class InvalidPeriod(val error: PeriodValidationError) : OfficeException("Invalid schedule: $error")
+
+    /** Another of the person's quarter schedules already starts on that date. */
+    class ScheduleStartTaken : OfficeException("A schedule already starts on that date")
 }
 
 // ---- logic ----------------------------------------------------------------------------------------------------
@@ -229,12 +243,15 @@ object OfficeLogic {
         exceptions: Collection<DayException>,
         holidays: Collection<Holiday>,
         leaves: Collection<Leave>,
-    ): DayStatus = statusOnBy(date, pattern?.let { p -> { d: LocalDate -> p.modeOn(d.dayOfWeek) } }, exceptions, holidays, leaves)
+    ): DayStatus = statusOnBy(date, { d -> pattern?.modeOn(d.dayOfWeek) }, exceptions, holidays, leaves)
 
-    /** Same as [statusOn], for any way of knowing the person's usual mode on a date ([modeOn] is null when nothing is known). */
+    /**
+     * Same as [statusOn], for any way of knowing the person's usual mode on a date ([modeOn] returns null for a date where
+     * nothing is known, which then shows as "not set").
+     */
     fun statusOnBy(
         date: LocalDate,
-        modeOn: ((LocalDate) -> WorkMode)?,
+        modeOn: (LocalDate) -> WorkMode?,
         exceptions: Collection<DayException>,
         holidays: Collection<Holiday>,
         leaves: Collection<Leave>,
@@ -247,7 +264,7 @@ object OfficeLogic {
 
     private fun baseStatus(
         date: LocalDate,
-        modeOn: ((LocalDate) -> WorkMode)?,
+        modeOn: (LocalDate) -> WorkMode?,
         exceptions: Collection<DayException>,
         holidays: Collection<Holiday>,
         leaves: Collection<Leave>,
@@ -261,9 +278,7 @@ object OfficeLogic {
         leaves.firstOrNull { it.part == LeavePart.FULL && !date.isBefore(it.startDate) && !date.isAfter(it.endDate) }?.let {
             return DayStatus(date, DayKind.LEAVE, DaySource.LEAVE, it.note, it.kind, it.typeName)
         }
-        if (modeOn != null) {
-            return DayStatus(date, modeOn(date).toKind(), DaySource.PATTERN)
-        }
+        modeOn(date)?.let { return DayStatus(date, it.toKind(), DaySource.PATTERN) }
         return DayStatus(date, DayKind.UNSET, DaySource.NONE)
     }
 
@@ -314,12 +329,12 @@ object OfficeLogic {
         pattern: WeeklyPattern?,
         holidays: Collection<Holiday>,
         leaves: Collection<Leave>,
-    ): Map<LeaveKind, Int> = leaveUsedBy(year, pattern?.let { p -> { d: LocalDate -> p.modeOn(d.dayOfWeek) } }, holidays, leaves)
+    ): Map<LeaveKind, Int> = leaveUsedBy(year, { d -> pattern?.modeOn(d.dayOfWeek) }, holidays, leaves)
 
-    /** Same as [leaveUsed], for any way of knowing the person's usual mode on a date ([modeOn] null = not known). */
+    /** Same as [leaveUsed], for any way of knowing the person's usual mode on a date ([modeOn] null = not known, so it counts). */
     fun leaveUsedBy(
         year: Int,
-        modeOn: ((LocalDate) -> WorkMode)?,
+        modeOn: (LocalDate) -> WorkMode?,
         holidays: Collection<Holiday>,
         leaves: Collection<Leave>,
     ): Map<LeaveKind, Int> {
@@ -332,7 +347,7 @@ object OfficeLogic {
             val to = minOf(leave.endDate, yearEnd)
             for (d in datesBetween(from, to)) {
                 if (d in holidayDates) continue
-                if (modeOn != null && modeOn(d) == WorkMode.OFF) continue
+                if (modeOn(d) == WorkMode.OFF) continue
                 result[leave.kind] = (result[leave.kind] ?: 0) + leave.part.units
             }
         }

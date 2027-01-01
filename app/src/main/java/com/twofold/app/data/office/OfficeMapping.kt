@@ -8,6 +8,7 @@ import com.twofold.app.data.local.LeaveAllowanceEntity
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionEntity
 import com.twofold.app.data.local.OfficePatternEntity
+import com.twofold.app.data.local.OfficeScheduleEntity
 import com.twofold.app.domain.model.DayException
 import com.twofold.app.domain.model.Holiday
 import com.twofold.app.domain.model.Leave
@@ -15,6 +16,9 @@ import com.twofold.app.domain.model.LeaveAllowance
 import com.twofold.app.domain.model.LeaveAllowanceEdit
 import com.twofold.app.domain.model.LeaveKind
 import com.twofold.app.domain.model.LeavePart
+import com.twofold.app.domain.model.PatternPeriod
+import com.twofold.app.domain.model.PatternPeriodEdit
+import com.twofold.app.domain.model.WeekLetters
 import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
 import java.time.DayOfWeek
@@ -57,6 +61,18 @@ internal object LeaveFields {
     const val PART = "part"
     const val NOTE = "note"
     const val CREATED_AT = "createdAt"
+    const val UPDATED_AT = "updatedAt"
+}
+
+/** Firestore field names for `officeSchedules/{uid}_{startDate}`. Keep in sync with `firestore.rules`. */
+internal object ScheduleFields {
+    const val UID = "uid"
+    const val START_DATE = "startDate"
+    const val REPEAT = "repeat"
+    const val ANCHOR = "anchor"
+
+    /** The four weeks of the repeat (`w1` to `w4`), each seven letters, Monday first. Weeks past `repeat` are ignored. */
+    val WEEKS = listOf("w1", "w2", "w3", "w4")
     const val UPDATED_AT = "updatedAt"
 }
 
@@ -278,6 +294,74 @@ internal fun DocumentSnapshot.toLeaveEntity(coupleId: String, pending: Boolean):
         note = getString(LeaveFields.NOTE).orEmpty(),
         createdAtMs = millis(LeaveFields.CREATED_AT) ?: now,
         updatedAtMs = millis(LeaveFields.UPDATED_AT) ?: now,
+        pendingSync = pending,
+    )
+}
+
+// ---- quarter schedules (a usual week that starts on a date and can alternate over several weeks) ----------------------
+
+/** A week as seven letters (see [WeekLetters]); weeks past the repeat are stored as [WeekLetters.OFF_WEEK]. */
+internal fun encodeWeek(modes: Map<DayOfWeek, WorkMode>): String = WeekLetters.encode(modes)
+
+internal fun decodeWeek(text: String): Map<DayOfWeek, WorkMode>? = WeekLetters.decode(text)
+
+internal fun OfficeScheduleEntity.weekTexts(): List<String> = listOf(w1, w2, w3, w4)
+
+internal fun scheduleEntity(
+    uid: String,
+    coupleId: String,
+    edit: PatternPeriodEdit,
+    nowMs: Long,
+    pending: Boolean,
+): OfficeScheduleEntity {
+    fun week(i: Int) = edit.weeks.getOrNull(i)?.let(::encodeWeek) ?: WeekLetters.OFF_WEEK
+    return OfficeScheduleEntity(
+        id = PatternPeriod.id(uid, edit.startDate), coupleId = coupleId, uid = uid, startDate = edit.startDate.toString(),
+        repeatWeeks = edit.weeks.size, anchorWeek = edit.anchorWeek,
+        w1 = week(0), w2 = week(1), w3 = week(2), w4 = week(3), updatedAtMs = nowMs, pendingSync = pending,
+    )
+}
+
+/** Null when the stored data is unreadable, so one bad schedule is skipped instead of crashing the screen. */
+internal fun OfficeScheduleEntity.toDomain(): PatternPeriod? {
+    if (repeatWeeks !in 1..PatternPeriod.MAX_WEEKS || anchorWeek !in 0 until repeatWeeks) return null
+    val weeks = weekTexts().take(repeatWeeks).map { decodeWeek(it) ?: return null }
+    return PatternPeriod(
+        uid = uid,
+        startDate = parseDate(startDate) ?: return null,
+        weeks = weeks,
+        anchorWeek = anchorWeek,
+        updatedAt = Instant.ofEpochMilli(updatedAtMs),
+        pendingSync = pendingSync,
+    )
+}
+
+internal fun scheduleChanges(old: OfficeScheduleEntity, new: OfficeScheduleEntity): Map<String, Any?> = buildMap {
+    if (old.repeatWeeks != new.repeatWeeks) put(ScheduleFields.REPEAT, new.repeatWeeks)
+    if (old.anchorWeek != new.anchorWeek) put(ScheduleFields.ANCHOR, new.anchorWeek)
+    val before = old.weekTexts()
+    new.weekTexts().forEachIndexed { i, value -> if (before[i] != value) put(ScheduleFields.WEEKS[i], value) }
+}
+
+internal fun OfficeScheduleEntity.toFirestoreCreate(): Map<String, Any?> = buildMap {
+    put(ScheduleFields.UID, uid)
+    put(ScheduleFields.START_DATE, startDate)
+    put(ScheduleFields.REPEAT, repeatWeeks)
+    put(ScheduleFields.ANCHOR, anchorWeek)
+    weekTexts().forEachIndexed { i, value -> put(ScheduleFields.WEEKS[i], value) }
+    put(ScheduleFields.UPDATED_AT, FieldValue.serverTimestamp())
+}
+
+internal fun DocumentSnapshot.toScheduleEntity(coupleId: String, pending: Boolean): OfficeScheduleEntity? {
+    val uid = getString(ScheduleFields.UID)?.takeIf { it.isNotBlank() } ?: return null
+    val start = getString(ScheduleFields.START_DATE)?.takeIf { parseDate(it) != null } ?: return null
+    val repeat = getLong(ScheduleFields.REPEAT)?.toInt()?.takeIf { it in 1..PatternPeriod.MAX_WEEKS } ?: return null
+    val anchor = getLong(ScheduleFields.ANCHOR)?.toInt()?.takeIf { it in 0 until repeat } ?: return null
+    val weeks = ScheduleFields.WEEKS.map { getString(it)?.takeIf { text -> decodeWeek(text) != null } ?: return null }
+    return OfficeScheduleEntity(
+        id = id, coupleId = coupleId, uid = uid, startDate = start, repeatWeeks = repeat, anchorWeek = anchor,
+        w1 = weeks[0], w2 = weeks[1], w3 = weeks[2], w4 = weeks[3],
+        updatedAtMs = millis(ScheduleFields.UPDATED_AT) ?: System.currentTimeMillis(),
         pendingSync = pending,
     )
 }

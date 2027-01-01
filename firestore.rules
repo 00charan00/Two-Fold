@@ -870,6 +870,43 @@ service cloud.firestore {
         allow delete: if isMember(coupleId) && ownerUid == request.auth.uid;
       }
 
+      // A quarter schedule: a usual week that starts on a date and can repeat over up to four weeks (one week 3 office days,
+      // the next 2). The id is `<uid>_<startDate>`, so a person has at most one per start date. Each week is seven letters,
+      // Monday first: o office, h home, x off. Both partners read it; only the owner writes it.
+      match /officeSchedules/{scheduleId} {
+        function validSchedule(d) {
+          return d.keys().hasOnly(['uid', 'startDate', 'repeat', 'anchor', 'w1', 'w2', 'w3', 'w4', 'updatedAt'])
+            && d.keys().hasAll(['uid', 'startDate', 'repeat', 'anchor', 'w1', 'w2', 'w3', 'w4', 'updatedAt'])
+            && d.uid is string
+            && d.startDate is string
+            && d.startDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
+            && scheduleId == d.uid + '_' + d.startDate
+            && d.repeat is int && d.repeat >= 1 && d.repeat <= 4
+            && d.anchor is int && d.anchor >= 0 && d.anchor < d.repeat
+            && d.w1 is string && d.w1.matches('[ohx]{7}')
+            && d.w2 is string && d.w2.matches('[ohx]{7}')
+            && d.w3 is string && d.w3.matches('[ohx]{7}')
+            && d.w4 is string && d.w4.matches('[ohx]{7}');
+        }
+
+        allow read: if isMember(coupleId);
+
+        allow create: if isMember(coupleId)
+          && validSchedule(request.resource.data)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.updatedAt == request.time;
+
+        // Who and which start date never change (they are in the id); only the weeks and the anchor do.
+        allow update: if isMember(coupleId)
+          && resource.data.uid == request.auth.uid
+          && validSchedule(request.resource.data)
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.startDate == resource.data.startDate
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isMember(coupleId) && (resource == null || resource.data.uid == request.auth.uid);
+      }
+
       // One-off change for one person on one date. The id is `<uid>_<date>`, so there is at most one per person per day.
       match /officeExceptions/{exceptionId} {
         function validException(d) {

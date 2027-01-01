@@ -6,6 +6,8 @@ import com.twofold.app.domain.model.Leave
 import com.twofold.app.domain.model.LeaveAllowance
 import com.twofold.app.domain.model.LeaveAllowanceEdit
 import com.twofold.app.domain.model.LeaveEdit
+import com.twofold.app.domain.model.PatternPeriod
+import com.twofold.app.domain.model.PatternPeriodEdit
 import com.twofold.app.domain.model.WeeklyPattern
 import com.twofold.app.domain.model.WorkMode
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +25,9 @@ interface OfficeRepository {
     /** Every saved pattern, keyed by the owner's uid. A person without an entry has not set a pattern yet. */
     fun observePatterns(): Flow<Map<String, WeeklyPattern>>
 
+    /** Everyone's quarter schedules (a usual week that starts on a date and can alternate over several weeks). */
+    fun observeSchedules(): Flow<List<PatternPeriod>>
+
     fun observeExceptions(): Flow<List<DayException>>
 
     fun observeHolidays(): Flow<List<Holiday>>
@@ -34,6 +39,16 @@ interface OfficeRepository {
 
     /** Saves the signed-in person's usual week. A no-op change writes nothing. */
     suspend fun savePattern(modes: Map<DayOfWeek, WorkMode>): Result<Unit>
+
+    /**
+     * Saves one of the signed-in person's quarter schedules. [replacing] is the start date of the schedule being edited (null
+     * when adding): changing the start date moves it, and it is refused with `ScheduleStartTaken` if another of my schedules
+     * already starts on the new date. A no-op edit writes nothing.
+     */
+    suspend fun saveSchedule(edit: PatternPeriodEdit, replacing: LocalDate? = null): Result<Unit>
+
+    /** Removes my quarter schedule that starts on [startDate]. */
+    suspend fun deleteSchedule(startDate: LocalDate): Result<Unit>
 
     /** Sets (creates or changes) the signed-in person's exception for [date]. */
     suspend fun setException(date: LocalDate, mode: WorkMode, note: String): Result<Unit>

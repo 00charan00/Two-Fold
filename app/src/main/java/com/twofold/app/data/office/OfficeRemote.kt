@@ -8,6 +8,7 @@ import com.twofold.app.data.local.LeaveAllowanceEntity
 import com.twofold.app.data.local.LeaveEntity
 import com.twofold.app.data.local.OfficeExceptionEntity
 import com.twofold.app.data.local.OfficePatternEntity
+import com.twofold.app.data.local.OfficeScheduleEntity
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,6 +31,12 @@ interface OfficeRemote {
     fun createLeave(space: ActiveSpace, entity: LeaveEntity): RemoteWrite
     fun updateLeave(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite
     fun deleteLeave(space: ActiveSpace, id: String): RemoteWrite
+
+    fun createSchedule(space: ActiveSpace, entity: OfficeScheduleEntity): RemoteWrite
+
+    /** [changes] holds only the fields that changed (see [scheduleChanges]). */
+    fun updateSchedule(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite
+    fun deleteSchedule(space: ActiveSpace, id: String): RemoteWrite
 
     fun createAllowance(space: ActiveSpace, entity: LeaveAllowanceEntity): RemoteWrite
 
@@ -99,6 +106,21 @@ class FirestoreOfficeRemote @Inject constructor(
 
     override fun deleteLeave(space: ActiveSpace, id: String): RemoteWrite {
         val task = paths.leave(space.coupleId, id).delete()
+        return RemoteWrite { task.await() }
+    }
+
+    override fun createSchedule(space: ActiveSpace, entity: OfficeScheduleEntity): RemoteWrite {
+        val task = paths.officeSchedule(space.coupleId, entity.id).set(entity.toFirestoreCreate())
+        return RemoteWrite { task.await() }
+    }
+
+    override fun updateSchedule(space: ActiveSpace, id: String, changes: Map<String, Any?>): RemoteWrite {
+        val task = paths.officeSchedule(space.coupleId, id).update(changes.withServerUpdateTime())
+        return RemoteWrite { task.await() }
+    }
+
+    override fun deleteSchedule(space: ActiveSpace, id: String): RemoteWrite {
+        val task = paths.officeSchedule(space.coupleId, id).delete()
         return RemoteWrite { task.await() }
     }
 
