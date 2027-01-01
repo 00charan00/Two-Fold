@@ -48,14 +48,6 @@ class CycleCalendarViewModelTest {
     private val settings = FakeSettingsDao()
     private val remote = FakeCycleRemote()
 
-    private class FakeDisplay : CycleDisplaySettings {
-        val values = MutableStateFlow<Map<String, Boolean>>(emptyMap())
-        override fun safeDaysEnabled(uid: String): Flow<Boolean> = values.map { it[uid] ?: false }
-        override suspend fun setSafeDaysEnabled(uid: String, enabled: Boolean) { values.value = values.value + (uid to enabled) }
-    }
-
-    private val display = FakeDisplay()
-
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
@@ -71,7 +63,7 @@ class CycleCalendarViewModelTest {
     private fun TestScope.viewModel(): CycleCalendarViewModel {
         val holder = ActiveSpaceHolder().also { it.set(ActiveSpace("couple1", "alice")) }
         val repo = PeriodRepositoryImpl(periods, settings, remote, holder, session, WriteTracker(QuietReporter(), backgroundScope), clock)
-        return CycleCalendarViewModel(session, repo, display, clock)
+        return CycleCalendarViewModel(repo, clock)
     }
 
     private fun TestScope.collected(vm: CycleCalendarViewModel): List<Int> {
@@ -89,14 +81,24 @@ class CycleCalendarViewModelTest {
         assertEquals(LocalDate.of(2027, 3, 10), s.today); assertEquals(5, s.usualDays)
     }
 
-    @Test fun safeDaysCanBeSwitchedOnAndOff_andAreKeptPerAccount() = runTest {
+    @Test fun safeDaysCanBeSwitchedOnAndOff_andAreSavedInHerSharedSettings() = runTest {
         val vm = viewModel(); collected(vm)
         vm.setSafeDays(true); runCurrent()
         assertTrue(vm.state.value.safeDays)
-        assertTrue(display.values.value["alice"] == true)
-        assertFalse(display.values.value.containsKey("bob"))      // another account on the phone is not affected
+        // The switch lives in her settings row (which syncs), so his phone reads the same value.
+        assertTrue(settings.rows.value["alice"]?.safeDays == true)
         vm.setSafeDays(false); runCurrent()
         assertFalse(vm.state.value.safeDays)
+        assertTrue(settings.rows.value["alice"]?.safeDays == false)
+    }
+
+    @Test fun savingTheUsualLengthsKeepsTheSafeDaysSwitch() = runTest {
+        val holder = ActiveSpaceHolder().also { it.set(ActiveSpace("couple1", "alice")) }
+        val repo = PeriodRepositoryImpl(periods, settings, remote, holder, session, WriteTracker(QuietReporter(), backgroundScope), clock)
+        repo.setSafeDays(true)
+        repo.saveSettings(com.twofold.app.domain.model.CycleSettings(avgCycleLength = 30, avgPeriodLength = 6))
+        assertTrue(settings.rows.value["alice"]?.safeDays == true)
+        assertEquals(30, settings.rows.value["alice"]?.avgCycleLength)
     }
 
     @Test fun loggingAFlowOnADayStartsAPeriodThatTheStateThenShows() = runTest {

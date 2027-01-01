@@ -45,7 +45,7 @@ import androidx.room.RoomDatabase
         VaultEntryEntity::class,
         VaultMetaEntity::class,
     ],
-    version = 19,
+    version = 20,
     exportSchema = true,
 )
 abstract class TwoFoldDatabase : RoomDatabase() {

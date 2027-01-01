@@ -99,7 +99,33 @@ class PeriodRepositoryImpl @Inject constructor(
         HealthValidation.settings(settings)?.let { return Result.failure(HealthException.Invalid(it)) }
         val now = clock.millis()
         val existing = settingsDao.get(space.uid)
-        val fresh = CycleSettingsEntity(space.uid, space.coupleId, settings.avgCycleLength, settings.avgPeriodLength, now, pendingSync = true)
+        // Saving the usual lengths never changes the safe-days switch; that has its own method.
+        val fresh = CycleSettingsEntity(
+            space.uid, space.coupleId, settings.avgCycleLength, settings.avgPeriodLength, now, pendingSync = true,
+            safeDays = existing?.safeDays ?: false,
+        )
+        if (existing == null) {
+            settingsDao.upsert(fresh)
+            tracker.track(remote.create(space, CycleCollection.CYCLE_SETTINGS, space.uid, fresh.toFirestoreCreate()))
+            return Result.success(Unit)
+        }
+        val changes = cycleSettingsChanges(existing, fresh)
+        if (changes.isEmpty()) return Result.success(Unit)
+        settingsDao.upsert(fresh)
+        tracker.track(remote.update(space, CycleCollection.CYCLE_SETTINGS, space.uid, changes))
+        return Result.success(Unit)
+    }
+
+    override suspend fun setSafeDays(enabled: Boolean): Result<Unit> {
+        val space = writer() ?: return notAllowedOrNoSpace()
+        val now = clock.millis()
+        val existing = settingsDao.get(space.uid)
+        val defaults = CycleSettings()
+        val fresh = existing?.copy(safeDays = enabled, updatedAtMs = now, pendingSync = true)
+            ?: CycleSettingsEntity(
+                space.uid, space.coupleId, defaults.avgCycleLength, defaults.avgPeriodLength, now, pendingSync = true,
+                safeDays = enabled,
+            )
         if (existing == null) {
             settingsDao.upsert(fresh)
             tracker.track(remote.create(space, CycleCollection.CYCLE_SETTINGS, space.uid, fresh.toFirestoreCreate()))

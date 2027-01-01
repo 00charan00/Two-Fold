@@ -36,6 +36,9 @@ interface PeriodRepository {
     fun observeSettings(): Flow<CycleSettings?>
 
     suspend fun saveSettings(settings: CycleSettings): Result<Unit>
+
+    /** Turns the safe-days estimate on or off for both of them. Only she can do it. */
+    suspend fun setSafeDays(enabled: Boolean): Result<Unit>
 }
 
 /**

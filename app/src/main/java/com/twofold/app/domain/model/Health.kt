@@ -16,8 +16,11 @@ import java.time.LocalTime
 /** A record together with the person who owns it (and so the only one who may change it). */
 data class Owned<T>(val ownerUid: String, val value: T)
 
-/** The usual lengths her cycle falls back on until enough periods are logged. */
-data class CycleSettings(val avgCycleLength: Int = 28, val avgPeriodLength: Int = 5)
+/**
+ * The usual lengths her cycle falls back on until enough periods are logged, and whether safe days are shown. [safeDays]
+ * is her switch: only she can change it, and when it is on both of them see the safe-day estimate in the Health calendar.
+ */
+data class CycleSettings(val avgCycleLength: Int = 28, val avgPeriodLength: Int = 5, val safeDays: Boolean = false)
 
 /** Why a period, health record or setting was refused. The screen turns it into text from `strings.xml`. */
 enum class HealthProblem {

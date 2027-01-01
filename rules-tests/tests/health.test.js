@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
@@ -155,6 +156,25 @@ describe('cycle settings (her usual lengths)', () => {
     }
     await assertSucceeds(setDoc(ref(db, 'cycleSettings', ALICE), settings(ALICE, { avgCycleLength: 15, avgPeriodLength: 1 })));
     await assertSucceeds(setDoc(ref(db, 'cycleSettings', ALICE), settings(ALICE, { avgCycleLength: 60, avgPeriodLength: 14 })));
+  });
+});
+
+describe('cycle settings: her safe-days switch (shown to both)', () => {
+  it('lets her write a true or false switch, and lets him read it but not change it', async () => {
+    await assertSucceeds(setDoc(ref(dbFor(ALICE), 'cycleSettings', ALICE), settings(ALICE, { safeDays: true })));
+    await assertSucceeds(updateDoc(ref(dbFor(ALICE), 'cycleSettings', ALICE), { safeDays: false, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref(dbFor(ALICE), 'cycleSettings', ALICE), { safeDays: true, updatedAt: serverTimestamp() }));
+    const seen = await assertSucceeds(getDoc(ref(dbFor(BOB), 'cycleSettings', ALICE)));
+    assert.equal(seen.data().safeDays, true);
+    await assertFails(updateDoc(ref(dbFor(BOB), 'cycleSettings', ALICE), { safeDays: false, updatedAt: serverTimestamp() }));
+    await assertFails(getDoc(ref(dbFor(CAROL), 'cycleSettings', ALICE)));
+  });
+
+  it('accepts settings without the switch (older ones) and refuses a switch that is not true or false', async () => {
+    await assertSucceeds(setDoc(ref(dbFor(ALICE), 'cycleSettings', ALICE), settings(ALICE)));
+    for (const safeDays of ['yes', 1, null]) {
+      await assertFails(setDoc(ref(dbFor(ALICE), 'cycleSettings', ALICE), settings(ALICE, { safeDays })));
+    }
   });
 });
 

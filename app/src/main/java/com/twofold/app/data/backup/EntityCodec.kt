@@ -61,4 +61,7 @@ class RowReader(private val owner: String, private val row: BackupRow) {
         null -> bad(name, if (row.containsKey(name)) "is empty" else "is missing")
         else -> bad(name, "has the wrong kind of value")
     }
+
+    /** A yes/no for a column that older backups may not have: [default] when it is absent. */
+    fun bool(name: String, default: Boolean): Boolean = if (row.containsKey(name)) bool(name) else default
 }

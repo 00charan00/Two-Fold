@@ -2,7 +2,7 @@
 
 Rewritten 2027-01-01 after the password vault; **revised 2027-01-01 (later) with the user's new change list (emoji, custom values, navigation, period
 fixes, sync indicator, delete icons, logo, and more). AWAITING THE USER'S APPROVAL: nothing in tasks 39 to 54 is started.**
-This is the one table to look at to see where the project stands. Weights are points (a rough effort estimate, not exact). **Total 239 points.**
+This is the one table to look at to see where the project stands. Weights are points (a rough effort estimate, not exact). **Total 238 points.**
 Update the Status column in the same commit as any change.
 Details: `SPEC_CHECKLIST.md` (what was asked), `TEST_STATUS.md` (what is proven on a phone), `CLAUDE.md` (where we stopped,
 how to work), `CYCLE_INTEGRATION_PLAN.md` (Floralis details).
@@ -58,9 +58,9 @@ Items 1 to 38 are unchanged.
 | **41** | **Custom value option** in every dropdown/category (text field, not saved to the list) | 40 | 2 | 100% | Done for all category dropdowns (Bucket, Places, Expenses, Subscriptions, Packing items); stored as `other|text` on the item only, rules changed (re-publish needed), 365 rules tests pass. Not offered where a fixed choice is the point (repeat, status, frequency, units, flow, trip status, packing template rows). Seen on a phone in task 52 |
 | **42** | **Navigation rules:** tab tap opens the section's default view; Home re-tap scrolls to top | 39 | 4 | 100% | Done, seen on emulator 5554 (Home scroll-to-top, Planner from Reminders) |
 | **43** | **Fix calendar with more than 6 icons in a day** | - | 2 | 100% | Done: a day now shows up to 18 icons (was 5 + "+N"), seen with 8 icons on emulator 5554 |
-| **44** | **Period cards:** hide date when flow is None, "Add next day" replaces "5 days / average" | - | 2 | 0% | To do |
-| **45** | **Remove the safe-days disclaimer text** (and update its guarding test) | - | 1 | 0% | To do |
-| **46** | **Safe days shown to both when she turns the switch on (synced setting), Health tab calendar only, never on Home** | 39, 45 | 3 | 0% | To do (needs a rules re-publish) |
+| **44** | **Period cards:** hide date when flow is None, "Add next day" replaces "5 days / average" | - | 2 | 100% | Done: a day recorded as None is not shown on the card, the "N days" line is replaced by an "Add next day" button that asks for the flow (no None offered); unit tested, seen on a phone in task 52 |
+| **45** | **Remove the safe-days disclaimer text** (and update its guarding test) | - | 1 | 100% | Done: the one-line text and its string are gone, the test now checks it is absent; the "Before you turn this on" confirmation is kept |
+| **46** | **Safe days shown to both when she turns the switch on (synced setting), Health tab calendar only, never on Home** | 39, 45 | 3 | 100% | Built and unit/rules tested (Room v20, `safeDays` field); NEEDS YOUR RULES RE-PUBLISH before it works on phones, then seen on both emulators |
 | **47** | **Delete icons with confirmation (and partner approval for shared items) on cards and every relevant place** | 15 | 5 | 0% | To do |
 | **48** | **Redesign Health statistics** (clear labels, values, units, meanings) | 44 | 4 | 0% | To do |
 | **49** | **Global sync-status indicator** (top right dot/hexagon/Wi-Fi-off, accessible text) replacing "All changes synced" | - | 3 | 0% | To do |
@@ -69,7 +69,7 @@ Items 1 to 38 are unchanged.
 | **52** | **FINAL full end-to-end test pass** on both emulators (see below) | 39-51 | 6 | 0% | To do (always last but two) |
 | **53** | **Fix everything task 52 finds** (was 37d) | 52 | 3 | 0% | To do |
 | **54** | **Docs:** README, ARCHITECTURE, SECURITY, FIRESTORE_SCHEMA, BACKUP_FORMAT, TEST_STATUS, this plan (was 37e) | 53 | 1 | 0% | To do |
-| | **WHOLE PROJECT** | | **239** | **82%** | **205 done (86%), 34 to do (14%)**. The 34 = tasks 44-54 (32 points) + item 21 leftovers (1) + vault live test (1); the last two are done inside task 52 |
+| | **WHOLE PROJECT** | | **238** | **89%** | **211 done (89%), 27 to do (11%)** (corrected: an earlier sum was off by one point). The 27 = tasks 47-54 (25 points) + item 21 leftovers (1) + vault live test (1); the last two are done inside task 52 |
 
 Order of work: 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54. One task at a time. Each task is one commit (pushed, no co-author lines).
 Tasks 39 to 51 are all implementation; **no end-to-end testing is left for the end of those tasks except their own quick checks; the full test is 52.**

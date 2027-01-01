@@ -268,6 +268,8 @@ object BackupTables {
                 com.twofold.app.data.local.CycleSettingsEntity(
                     ownerUid = r.str("ownerUid"), coupleId = r.str("coupleId"), avgCycleLength = r.int("avgCycleLength"),
                     avgPeriodLength = r.int("avgPeriodLength"), updatedAtMs = r.long("updatedAtMs"), pendingSync = false,
+                    // Backups made before safe days were shared have no such column: off.
+                    safeDays = r.bool("safeDays", false),
                 )
             },
         ),

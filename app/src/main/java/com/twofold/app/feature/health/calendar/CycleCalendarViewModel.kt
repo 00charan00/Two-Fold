@@ -6,10 +6,8 @@ import com.twofold.app.domain.cycle.CycleEngine
 import com.twofold.app.domain.model.CycleSettings
 import com.twofold.app.domain.model.DailyFlow
 import com.twofold.app.domain.model.PeriodRecord
-import com.twofold.app.domain.model.SessionState
-import com.twofold.app.domain.repository.CycleDisplaySettings
 import com.twofold.app.domain.repository.PeriodRepository
-import com.twofold.app.domain.repository.SessionRepository
+import com.twofold.app.feature.health.healthMessageRes
 import com.twofold.app.feature.health.period.recordDay
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,7 +32,7 @@ data class CalendarUiState(
     val today: LocalDate,
     val periods: List<PeriodRecord> = emptyList(),
     val settings: CycleSettings? = null,
-    /** Safe days are an estimate, off until she switches them on, and kept on this phone only. */
+    /** Safe days are an estimate, off until she switches them on; her switch is shared, so both of them see the result. */
     val safeDays: Boolean = false,
     /** The usual period length, as the period editing rule needs it. */
     val usualDays: Int = 5,
@@ -44,18 +42,11 @@ data class CalendarUiState(
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
 class CycleCalendarViewModel @Inject constructor(
-    session: SessionRepository,
     private val repository: PeriodRepository,
-    private val display: CycleDisplaySettings,
     clock: Clock,
 ) : ViewModel() {
 
     private val today: LocalDate = LocalDate.now(clock)
-    private val uid: Flow<String> = session.session
-        .map { (it as? SessionState.Paired)?.me?.uid }
-        .filterNotNull()
-        .distinctUntilChanged()
-    private var currentUid: String? = null
     private val messageChannel = Channel<Int>(Channel.BUFFERED)
 
     /** A one-off message (a string resource) for the snackbar. */
@@ -64,13 +55,12 @@ class CycleCalendarViewModel @Inject constructor(
     val state: StateFlow<CalendarUiState> = combine(
         repository.observePeriods(),
         repository.observeSettings(),
-        uid.flatMapLatest { id -> currentUid = id; display.safeDaysEnabled(id) },
-    ) { periods, settings, safe ->
+    ) { periods, settings ->
         CalendarUiState(
             today = today,
             periods = periods,
             settings = settings,
-            safeDays = safe,
+            safeDays = settings?.safeDays ?: false,
             usualDays = CycleEngine(periods, settings?.avgCycleLength ?: 28, settings?.avgPeriodLength ?: 5).stats.avgPeriod,
             isLoading = false,
         )
@@ -89,8 +79,10 @@ class CycleCalendarViewModel @Inject constructor(
         }
     }
 
+    /** Her switch. It is saved with her cycle settings, so his phone shows safe days too while it is on. */
     fun setSafeDays(enabled: Boolean) {
-        val id = currentUid ?: return
-        viewModelScope.launch { display.setSafeDaysEnabled(id, enabled) }
+        viewModelScope.launch {
+            repository.setSafeDays(enabled).exceptionOrNull()?.let { messageChannel.send(it.healthMessageRes()) }
+        }
     }
 }

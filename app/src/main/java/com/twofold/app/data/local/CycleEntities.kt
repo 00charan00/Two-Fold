@@ -36,6 +36,8 @@ data class CycleSettingsEntity(
     val avgPeriodLength: Int,
     val updatedAtMs: Long,
     val pendingSync: Boolean,
+    /** Her switch for showing safe days to both of them. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val safeDays: Boolean = false,
 )
 
 /** `couples/{id}/weights/{id}` */

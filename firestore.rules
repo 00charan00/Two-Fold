@@ -1091,8 +1091,10 @@ service cloud.firestore {
       // Her usual cycle and period length. The document id is the owner's uid.
       match /cycleSettings/{ownerId} {
         function validCycleSettings(d) {
-          return d.keys().hasOnly(['ownerUid', 'avgCycleLength', 'avgPeriodLength', 'updatedAt'])
+          // `safeDays` is her switch for showing safe days to both of them; optional so older settings stay valid.
+          return d.keys().hasOnly(['ownerUid', 'avgCycleLength', 'avgPeriodLength', 'safeDays', 'updatedAt'])
             && d.keys().hasAll(['ownerUid', 'avgCycleLength', 'avgPeriodLength', 'updatedAt'])
+            && (!d.keys().hasAny(['safeDays']) || d.safeDays is bool)
             && d.ownerUid == ownerId
             && d.avgCycleLength is int && d.avgCycleLength >= 15 && d.avgCycleLength <= 60
             && d.avgPeriodLength is int && d.avgPeriodLength >= 1 && d.avgPeriodLength <= 14;

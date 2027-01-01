@@ -37,6 +37,7 @@ internal object CycleFields {
     // cycleSettings
     const val AVG_CYCLE = "avgCycleLength"
     const val AVG_PERIOD = "avgPeriodLength"
+    const val SAFE_DAYS = "safeDays"
 
     // weights, heights
     const val DATE = "date"
@@ -119,17 +120,19 @@ internal fun PeriodEntity.toFirestoreCreate(): Map<String, Any?> = mapOf(
 
 // ---- cycle settings --------------------------------------------------------------------------------------------
 
-internal fun CycleSettingsEntity.toDomain() = CycleSettings(avgCycleLength, avgPeriodLength)
+internal fun CycleSettingsEntity.toDomain() = CycleSettings(avgCycleLength, avgPeriodLength, safeDays)
 
 internal fun cycleSettingsChanges(old: CycleSettingsEntity, new: CycleSettingsEntity): Map<String, Any?> = buildMap {
     if (old.avgCycleLength != new.avgCycleLength) put(CycleFields.AVG_CYCLE, new.avgCycleLength)
     if (old.avgPeriodLength != new.avgPeriodLength) put(CycleFields.AVG_PERIOD, new.avgPeriodLength)
+    if (old.safeDays != new.safeDays) put(CycleFields.SAFE_DAYS, new.safeDays)
 }
 
 internal fun CycleSettingsEntity.toFirestoreCreate(): Map<String, Any?> = mapOf(
     CycleFields.OWNER_UID to ownerUid,
     CycleFields.AVG_CYCLE to avgCycleLength,
     CycleFields.AVG_PERIOD to avgPeriodLength,
+    CycleFields.SAFE_DAYS to safeDays,
     CycleFields.UPDATED_AT to FieldValue.serverTimestamp(),
 )
 
@@ -248,6 +251,8 @@ internal fun DocumentSnapshot.toCycleSettingsEntity(coupleId: String, pending: B
     return CycleSettingsEntity(
         ownerUid = id, coupleId = coupleId, avgCycleLength = cycle, avgPeriodLength = period,
         updatedAtMs = millis(CycleFields.UPDATED_AT) ?: System.currentTimeMillis(), pendingSync = pending,
+        // Settings saved before safe days were shared have no such field: off.
+        safeDays = getBoolean(CycleFields.SAFE_DAYS) ?: false,
     )
 }
 
