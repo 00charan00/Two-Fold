@@ -168,6 +168,7 @@ fun WatchlistScreen(
                     names = state.names,
                     onClick = { onEdit(item.id) },
                     onChangeStatus = { viewModel.changeStatus(item, it) },
+                    onDelete = { viewModel.delete(item) },
                 )
             }
         }
@@ -307,6 +308,7 @@ private fun WatchCard(
     names: Map<String, String>,
     onClick: () -> Unit,
     onChangeStatus: (WatchStatus) -> Unit,
+    onDelete: () -> Unit,
 ) {
     val done = item.status == WatchStatus.WATCHED || item.status == WatchStatus.DROPPED
     // The partner's "Just me" title: visible, but only they can change it.
@@ -368,6 +370,13 @@ private fun WatchCard(
                 }
             }
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                if (partnerOnly == null) {
+                    com.twofold.app.ui.components.DeleteIconButton(
+                        itemName = item.title,
+                        needsPartner = item.scope == ItemScope.SHARED,
+                        onConfirm = onDelete,
+                    )
+                }
                 var menuOpen by remember { mutableStateOf(false) }
                 Box {
                     IconButton(onClick = { menuOpen = true }, enabled = partnerOnly == null) {

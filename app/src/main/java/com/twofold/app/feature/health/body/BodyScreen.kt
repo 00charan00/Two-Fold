@@ -183,6 +183,7 @@ fun BodyScreen(viewModel: BodyViewModel = hiltViewModel()) {
                         format = format,
                         locale = locale,
                         onClick = if (person.isMe) ({ weightDialog = entry.id }) else null,
+                        onDelete = if (person.isMe) ({ viewModel.deleteWeight(entry.id) {} }) else null,
                     )
                 }
             }
@@ -289,18 +290,29 @@ private fun signed(value: Float, locale: Locale): String =
     String.format(locale, "%+.1f", value)
 
 @Composable
-private fun WeightRow(entry: WeightEntry, format: java.time.format.DateTimeFormatter, locale: Locale, onClick: (() -> Unit)?) {
+private fun WeightRow(
+    entry: WeightEntry,
+    format: java.time.format.DateTimeFormatter,
+    locale: Locale,
+    onClick: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+) {
     val base = Modifier.fillMaxWidth()
     Card(
         modifier = if (onClick != null) base.clickable(onClick = onClick) else base,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp).fillMaxWidth(),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
-            Text(LocalDate.parse(entry.date).format(format), style = MaterialTheme.typography.bodyLarge)
+            val date = LocalDate.parse(entry.date).format(format)
+            Text(date, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Text(stringResource(R.string.body_kg, oneDecimal(entry.kg.toDouble(), locale)), style = MaterialTheme.typography.titleMedium)
+            // Your own entries only; health data is private to each person, so no partner approval is needed.
+            if (onDelete != null) {
+                com.twofold.app.ui.components.DeleteIconButton(itemName = date, needsPartner = false, onConfirm = onDelete)
+            }
         }
     }
 }

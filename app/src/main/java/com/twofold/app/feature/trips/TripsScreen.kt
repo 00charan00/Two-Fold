@@ -101,6 +101,7 @@ fun TripsScreen(
                         myUid = state.myUid,
                         names = state.names,
                         onClick = { onOpen(trip.id) },
+                        onDelete = { viewModel.delete(trip) },
                     )
                 }
             }
@@ -123,6 +124,7 @@ private fun TripCard(
     myUid: String?,
     names: Map<String, String>,
     onClick: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val status = TripLogic.status(trip, today)
     val isPast = status == TripStatus.COMPLETED || status == TripStatus.CANCELLED
@@ -180,6 +182,8 @@ private fun TripCard(
                     modifier = Modifier.size(18.dp),
                 )
             }
+            // Trips are always shared, so deleting one asks the partner too.
+            com.twofold.app.ui.components.DeleteIconButton(itemName = trip.name, needsPartner = true, onConfirm = onDelete)
         }
     }
 }

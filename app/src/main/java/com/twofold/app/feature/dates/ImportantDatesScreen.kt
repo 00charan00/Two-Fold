@@ -171,7 +171,11 @@ fun ImportantDatesScreen(
                 }
             }
             items(state.upcoming, key = { it.item.id }) { entry ->
-                UpcomingRow(entry, onClick = { target = DateDialogTarget.Existing(entry.item.id) })
+                UpcomingRow(
+                    entry,
+                    onClick = { target = DateDialogTarget.Existing(entry.item.id) },
+                    onDelete = { viewModel.delete(entry.item.id) {} },
+                )
             }
             if (state.past.isNotEmpty()) {
                 item(key = "past-header") {
@@ -183,7 +187,11 @@ fun ImportantDatesScreen(
                     )
                 }
                 items(state.past, key = { it.id }) { item ->
-                    PastRow(item, onClick = { target = DateDialogTarget.Existing(item.id) })
+                    PastRow(
+                        item,
+                        onClick = { target = DateDialogTarget.Existing(item.id) },
+                        onDelete = { viewModel.delete(item.id) {} },
+                    )
                 }
             }
         }
@@ -258,13 +266,13 @@ private fun TogetherCard(together: ImportantDate?, duration: TogetherFor?, onCli
 }
 
 @Composable
-private fun UpcomingRow(entry: UpcomingDate, onClick: () -> Unit) {
+private fun UpcomingRow(entry: UpcomingDate, onClick: () -> Unit, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -289,6 +297,8 @@ private fun UpcomingRow(entry: UpcomingDate, onClick: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
+            // Special days are shared, so deleting one asks the partner too.
+            com.twofold.app.ui.components.DeleteIconButton(itemName = entry.item.title, needsPartner = true, onConfirm = onDelete)
         }
     }
 }
@@ -297,18 +307,24 @@ private fun UpcomingRow(entry: UpcomingDate, onClick: () -> Unit) {
 private fun kindLabel0(entry: UpcomingDate): String = kindLabel(entry.item.kind)
 
 @Composable
-private fun PastRow(item: ImportantDate, onClick: () -> Unit) {
+private fun PastRow(item: ImportantDate, onClick: () -> Unit, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(item.title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                item.date.formatTripDate(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Row(
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(item.title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    item.date.formatTripDate(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            com.twofold.app.ui.components.DeleteIconButton(itemName = item.title, needsPartner = true, onConfirm = onDelete)
         }
     }
 }

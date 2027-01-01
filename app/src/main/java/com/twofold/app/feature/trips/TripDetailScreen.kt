@@ -125,6 +125,7 @@ fun TripDetailScreen(
                     onAdd = { onAddItem(trip.id, day.date) },
                     onOpen = { item -> onOpenItem(trip.id, item.id) },
                     onMove = viewModel::move,
+                    onDelete = viewModel::deleteItem,
                 )
             }
             if (schedule.outsideTrip.isNotEmpty()) {
@@ -144,7 +145,12 @@ fun TripDetailScreen(
                     }
                 }
                 items(schedule.outsideTrip, key = { "outside-${it.id}" }) { item ->
-                    ItemRow(item = item, showDate = true, onClick = { onOpenItem(trip.id, item.id) })
+                    ItemRow(
+                        item = item,
+                        showDate = true,
+                        onClick = { onOpenItem(trip.id, item.id) },
+                        onDelete = { viewModel.deleteItem(item) },
+                    )
                 }
             }
         }
@@ -254,6 +260,7 @@ private fun DaySection(
     onAdd: () -> Unit,
     onOpen: (ItineraryItem) -> Unit,
     onMove: (ItineraryItem, up: Boolean) -> Unit,
+    onDelete: (ItineraryItem) -> Unit,
 ) {
     Column(modifier = Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -290,6 +297,7 @@ private fun DaySection(
                     item = item,
                     showDate = false,
                     onClick = { onOpen(item) },
+                    onDelete = { onDelete(item) },
                     onMoveUp = if (ItineraryLogic.canMove(day.items, item.id, up = true)) ({ onMove(item, true) }) else null,
                     onMoveDown = if (ItineraryLogic.canMove(day.items, item.id, up = false)) ({ onMove(item, false) }) else null,
                 )
@@ -303,6 +311,7 @@ private fun ItemRow(
     item: ItineraryItem,
     showDate: Boolean,
     onClick: () -> Unit,
+    onDelete: () -> Unit,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
 ) {
@@ -371,6 +380,8 @@ private fun ItemRow(
                     }
                 }
             }
+            // Itinerary items belong to the shared trip, so deleting one asks the partner too.
+            com.twofold.app.ui.components.DeleteIconButton(itemName = item.title, needsPartner = true, onConfirm = onDelete)
         }
     }
 }

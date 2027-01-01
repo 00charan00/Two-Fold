@@ -171,6 +171,7 @@ fun PlacesScreen(
                     onClick = { onEdit(place.id) },
                     onFavourite = { viewModel.toggleFavourite(place) },
                     onVisited = { viewModel.markVisited(place) },
+                    onDelete = { viewModel.delete(place) },
                     onMaps = {
                         // No maps app and no browser: say so rather than do nothing.
                         if (!openInMaps(context, place)) {
@@ -330,6 +331,7 @@ private fun PlaceCard(
     onFavourite: () -> Unit,
     onVisited: () -> Unit,
     onMaps: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val visited = place.status == PlaceStatus.VISITED
     // The partner's "Just me" place: visible, but only they can change it (opening it in Maps still works).
@@ -406,6 +408,13 @@ private fun PlaceCard(
                         Icons.Rounded.Map,
                         contentDescription = stringResource(R.string.place_action_maps, place.name),
                         tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (partnerOnly == null) {
+                    com.twofold.app.ui.components.DeleteIconButton(
+                        itemName = place.name,
+                        needsPartner = place.scope == ItemScope.SHARED,
+                        onConfirm = onDelete,
                     )
                 }
                 IconButton(onClick = onFavourite, enabled = partnerOnly == null) {

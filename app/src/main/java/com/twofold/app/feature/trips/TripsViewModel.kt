@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
@@ -35,7 +36,7 @@ data class TripsUiState(
 
 @HiltViewModel
 class TripsViewModel @Inject constructor(
-    repository: TripRepository,
+    private val repository: TripRepository,
     directory: MemberDirectory,
     holder: ActiveSpaceHolder,
     private val clock: Clock,
@@ -56,4 +57,9 @@ class TripsViewModel @Inject constructor(
             isLoading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TripsUiState())
+
+    /** The delete icon on a card. Trips are shared, so the repository asks the partner first. */
+    fun delete(trip: Trip) {
+        viewModelScope.launch { repository.delete(trip.id) }
+    }
 }

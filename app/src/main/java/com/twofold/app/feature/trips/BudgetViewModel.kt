@@ -56,7 +56,7 @@ data class BudgetUiState(
 class BudgetViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val budgets: BudgetRepository,
-    expenses: ExpenseRepository,
+    private val expenses: ExpenseRepository,
     tripRepository: TripRepository,
     directory: MemberDirectory,
     holder: ActiveSpaceHolder,
@@ -94,6 +94,11 @@ class BudgetViewModel @Inject constructor(
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BudgetUiState())
+
+    /** The delete icon on an expense. Expenses are shared, so the repository asks the partner first. */
+    fun deleteExpense(expense: Expense) {
+        viewModelScope.launch { expenses.delete(expense.id) }
+    }
 
     /** Saves the currency and budget (null budget = none). The dialog has already checked the input. */
     fun saveBudget(currency: String, budgetMinor: Long?) {

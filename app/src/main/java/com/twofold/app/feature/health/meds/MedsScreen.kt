@@ -162,6 +162,7 @@ fun MedsScreen(viewModel: MedsViewModel = hiltViewModel()) {
                         isMe = person.isMe,
                         onAnswer = { viewModel.answer(item, it) },
                         onEdit = { dialog = item.medication.id },
+                        onDelete = { viewModel.delete(item.medication.id) {} },
                         format = format,
                     )
                 }
@@ -192,7 +193,14 @@ fun MedsScreen(viewModel: MedsViewModel = hiltViewModel()) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MedCard(item: MedItem, isMe: Boolean, onAnswer: (MedicationStatus) -> Unit, onEdit: () -> Unit, format: java.time.format.DateTimeFormatter) {
+private fun MedCard(
+    item: MedItem,
+    isMe: Boolean,
+    onAnswer: (MedicationStatus) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    format: java.time.format.DateTimeFormatter,
+) {
     val med = item.medication
     val base = Modifier.fillMaxWidth()
     Card(
@@ -202,7 +210,11 @@ private fun MedCard(item: MedItem, isMe: Boolean, onAnswer: (MedicationStatus) -
         ),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(med.name, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(med.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                // Your own medication only (health data is private to each person); no partner approval is needed.
+                if (isMe) com.twofold.app.ui.components.DeleteIconButton(itemName = med.name, needsPartner = false, onConfirm = onDelete)
+            }
             val dosage = med.dosage.takeIf { it.isNotBlank() }
             Text(
                 listOfNotNull(dosage, stringResource(R.string.meds_at_time, med.time), stringResource(med.repeat.labelRes())).joinToString(" · "),

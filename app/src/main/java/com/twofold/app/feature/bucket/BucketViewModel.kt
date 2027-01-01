@@ -77,6 +77,11 @@ class BucketViewModel @Inject constructor(
     fun setPriority(priority: BucketPriority?) = filter.update { it.copy(priority = priority) }
     fun setShowCompleted(show: Boolean) = showCompleted.update { show }
 
+    /** The delete icon on a row. A shared item goes through the partner-approval gate inside the repository. */
+    fun delete(item: BucketItem) {
+        viewModelScope.launch { repository.delete(item.id) }
+    }
+
     fun toggleCompleted(item: BucketItem) {
         viewModelScope.launch {
             val completing = !item.completed

@@ -122,7 +122,7 @@ fun HolidaysScreen(
                 }
             }
             items(state.holidays, key = { it.id }) { holiday ->
-                HolidayRow(holiday, past = holiday.date.isBefore(state.today), onClick = { target = HolidayDialogTarget.Existing(holiday.id) })
+                HolidayRow(holiday, past = holiday.date.isBefore(state.today), onClick = { target = HolidayDialogTarget.Existing(holiday.id) }, onDelete = { viewModel.delete(holiday.id) {} })
             }
         }
     }
@@ -152,20 +152,27 @@ fun HolidaysScreen(
 }
 
 @Composable
-private fun HolidayRow(holiday: Holiday, past: Boolean, onClick: () -> Unit) {
+private fun HolidayRow(holiday: Holiday, past: Boolean, onClick: () -> Unit, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor = if (past) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(holiday.name, style = MaterialTheme.typography.titleMedium)
-            Text(
-                holiday.date.formatTripDate(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(holiday.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    holiday.date.formatTripDate(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // Holidays are shared, so deleting one asks the partner too.
+            com.twofold.app.ui.components.DeleteIconButton(itemName = holiday.name, needsPartner = true, onConfirm = onDelete)
         }
     }
 }

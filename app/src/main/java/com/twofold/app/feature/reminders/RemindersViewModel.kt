@@ -86,6 +86,11 @@ class RemindersViewModel @Inject constructor(
 
     fun setShowCompleted(show: Boolean) = showCompleted.update { show }
 
+    /** The delete icon on a row. A shared reminder goes through the partner-approval gate inside the repository. */
+    fun delete(reminder: Reminder) {
+        viewModelScope.launch { repository.delete(reminder.id) }
+    }
+
     fun toggleCompleted(reminder: Reminder) {
         viewModelScope.launch {
             val completing = !reminder.completed

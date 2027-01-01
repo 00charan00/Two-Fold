@@ -141,6 +141,7 @@ fun BucketScreen(
                     names = state.names,
                     onToggle = { viewModel.toggleCompleted(item) },
                     onClick = { onEdit(item.id) },
+                    onDelete = { viewModel.delete(item) },
                 )
             }
         }
@@ -283,6 +284,7 @@ private fun BucketRow(
     names: Map<String, String>,
     onToggle: () -> Unit,
     onClick: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val toggleDescription = stringResource(
         if (item.completed) R.string.reminders_mark_open else R.string.reminders_mark_done,
@@ -356,5 +358,12 @@ private fun BucketRow(
             tint = MaterialTheme.colorScheme.secondary,
             modifier = Modifier.padding(horizontal = 8.dp).size(20.dp),
         )
+        if (partnerOnly == null) {
+            com.twofold.app.ui.components.DeleteIconButton(
+                itemName = item.title,
+                needsPartner = item.scope == ItemScope.SHARED,
+                onConfirm = onDelete,
+            )
+        }
     }
 }

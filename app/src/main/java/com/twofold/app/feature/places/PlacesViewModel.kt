@@ -102,6 +102,11 @@ class PlacesViewModel @Inject constructor(
         }
     }
 
+    /** The delete icon on a card. A shared place goes through the partner-approval gate inside the repository. */
+    fun delete(place: Place) {
+        viewModelScope.launch { repository.delete(place.id).onFailure { fail(it) } }
+    }
+
     fun markVisited(place: Place) {
         viewModelScope.launch {
             repository.markVisited(place.id, LocalDate.now(clock))

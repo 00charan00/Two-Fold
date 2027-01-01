@@ -87,7 +87,7 @@
     <string name="session_error_body">We couldn\'t load your space. Check your connection and try again.</string>
 
     <!-- Sync status -->
-    <string name="sync_synced">All changes synced</string>
+    <string name="sync_synced">All changes saved and synced</string>
     <string name="sync_offline">Offline. Your data is saved on this device.</string>
     <plurals name="sync_offline_pending">
         <item quantity="one">Offline. %1$d change will sync when you reconnect.</item>
@@ -97,16 +97,35 @@
         <item quantity="one">Syncing %1$d change…</item>
         <item quantity="other">Syncing %1$d changes…</item>
     </plurals>
-    <string name="sync_failed_rejected">A change was refused by the server and undone. Tap to dismiss.</string>
-    <string name="sync_failed_gone">Your partner deleted something you edited. Tap to dismiss.</string>
-    <string name="sync_failed_connection">Can\'t reach the server. Retrying… Tap to dismiss.</string>
-    <string name="sync_failed_unreadable">Some items couldn\'t be read. Tap to dismiss.</string>
-    <string name="sync_failed_other">Sync failed. Tap to dismiss.</string>
+    <string name="sync_failed_rejected">Sync problem: a change was refused by the server and undone.</string>
+    <string name="sync_failed_gone">Sync problem: your partner deleted something you edited.</string>
+    <string name="sync_failed_connection">Sync problem: can\'t reach the server. Retrying…</string>
+    <string name="sync_failed_unreadable">Sync problem: some items couldn\'t be read.</string>
+    <string name="sync_failed_other">Sync problem: sync failed.</string>
+    <string name="syncnow_title">Sync</string>
+    <string name="syncnow_last">Last fully synced: %1$s</string>
+    <string name="syncnow_last_never">Not fully synced yet since the app was opened.</string>
+    <string name="syncnow_button">Sync now</string>
+    <string name="syncnow_running">Syncing…</string>
+    <string name="syncnow_done">Done. Everything is on the server.</string>
+    <string name="syncnow_offline">No connection right now, so nothing could be sent. Your changes are saved on this phone and will sync when you are back online.</string>
+    <string name="syncnow_timed_out">The server has not confirmed yet. Your changes are saved on this phone and keep retrying.</string>
+    <string name="syncnow_failed">Something went wrong while syncing. Your changes are saved on this phone; try again in a moment.</string>
+    <string name="sync_indicator_details">Show sync details</string>
+    <string name="sync_dialog_title">Sync status</string>
+    <string name="sync_dialog_title_failed">Sync problem</string>
+    <string name="sync_dialog_close">Close</string>
+    <string name="sync_dialog_dismiss">Dismiss this message</string>
 
     <!-- Common additions -->
     <string name="common_back">Back</string>
     <string name="common_save">Save</string>
     <string name="common_delete">Delete</string>
+    <string name="delete_icon_cd">Delete %1$s</string>
+    <string name="delete_confirm_title">Delete “%1$s”?</string>
+    <string name="delete_confirm_shared">This is shared, so your partner has to say yes before it is removed. They will see your request on their Home screen.</string>
+    <string name="delete_confirm_personal">This is only yours. It will be removed and cannot be brought back.</string>
+    <string name="delete_confirm_ask">Ask my partner</string>
     <string name="common_ok">OK</string>
     <string name="common_undo">Undo</string>
     <string name="category_custom">Custom</string>

@@ -86,6 +86,11 @@ class SubscriptionsViewModel @Inject constructor(
     fun onPayerFilter(uid: String?) = controls.update { it.copy(payer = uid) }
     fun onCategoryFilter(category: SubscriptionCategory?) = controls.update { it.copy(category = category) }
 
+    /** The delete icon on a card. Subscriptions are shared, so the repository asks the partner first. */
+    fun delete(sub: Subscription) {
+        viewModelScope.launch { repository.delete(sub.id) }
+    }
+
     fun markRenewed(sub: Subscription) {
         viewModelScope.launch {
             repository.markRenewed(sub.id).onSuccess {

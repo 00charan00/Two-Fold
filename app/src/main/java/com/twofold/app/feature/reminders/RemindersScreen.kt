@@ -129,6 +129,7 @@ fun RemindersScreen(
                                 partnerOnly = partnerOnlyNote(reminder.scope == ReminderScope.PERSONAL, reminder.ownerUid, myUid, names),
                                 onToggle = viewModel::toggleCompleted,
                                 onClick = { onEdit(reminder.id) },
+                                onDelete = { viewModel.delete(reminder) },
                             )
                         }
                     } else {
@@ -169,6 +170,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
             partnerOnly = partnerOnlyNote(reminder.scope == ReminderScope.PERSONAL, reminder.ownerUid, myUid, names),
             onToggle = viewModel::toggleCompleted,
             onClick = { onEdit(reminder.id) },
+            onDelete = { viewModel.delete(reminder) },
         )
     }
 }
@@ -236,6 +238,7 @@ private fun ReminderRow(
     partnerOnly: String?,
     onToggle: (Reminder) -> Unit,
     onClick: () -> Unit,
+    onDelete: () -> Unit,
     overdue: Boolean = false,
 ) {
     val toggleDescription = stringResource(
@@ -288,5 +291,13 @@ private fun ReminderRow(
             tint = MaterialTheme.colorScheme.secondary,
             modifier = Modifier.padding(horizontal = 8.dp).size(20.dp),
         )
+        // The partner's "just me" reminder can be seen but not deleted.
+        if (partnerOnly == null) {
+            com.twofold.app.ui.components.DeleteIconButton(
+                itemName = reminder.title,
+                needsPartner = reminder.scope == ReminderScope.SHARED,
+                onConfirm = onDelete,
+            )
+        }
     }
 }

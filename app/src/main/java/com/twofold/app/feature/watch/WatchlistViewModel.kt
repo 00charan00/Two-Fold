@@ -132,6 +132,11 @@ class WatchlistViewModel @Inject constructor(
     /** Clears the search and every filter; the chosen order is kept. */
     fun clearFilters() = filter.update { WatchFilter(sort = it.sort) }
 
+    /** The delete icon on a card. A shared title goes through the partner-approval gate inside the repository. */
+    fun delete(item: WatchItem) {
+        viewModelScope.launch { repository.delete(item.id) }
+    }
+
     /** Moves [item] to [status]; a title put to "watched" gets today as its watched date. Offers Undo afterwards. */
     fun changeStatus(item: WatchItem, status: WatchStatus) {
         if (item.status == status) return

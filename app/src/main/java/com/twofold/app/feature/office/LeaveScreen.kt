@@ -131,6 +131,7 @@ fun LeaveScreen(
                     owner = if (mine) stringResource(R.string.office_you) else state.partnerName ?: stringResource(R.string.budget_partner_fallback),
                     past = leave.endDate.isBefore(state.today),
                     onClick = if (mine) ({ target = LeaveDialogTarget.Existing(leave.id) }) else null,
+                    onDelete = if (mine) ({ viewModel.delete(leave.id) {} }) else null,
                 )
             }
         }
@@ -199,14 +200,18 @@ private fun TotalsCard(state: LeaveUiState) {
 }
 
 @Composable
-private fun LeaveRow(leave: Leave, owner: String, past: Boolean, onClick: (() -> Unit)?) {
+private fun LeaveRow(leave: Leave, owner: String, past: Boolean, onClick: (() -> Unit)?, onDelete: (() -> Unit)?) {
     Card(
         modifier = Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it },
         colors = CardDefaults.cardColors(
             containerColor = if (past) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 stringResource(R.string.office_leave_row_title, owner, leaveTitle(leave.kind, leave.typeName)),
                 style = MaterialTheme.typography.titleMedium,
@@ -227,6 +232,15 @@ private fun LeaveRow(leave: Leave, owner: String, past: Boolean, onClick: (() ->
             )
             if (leave.note.isNotBlank()) {
                 Text(leave.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+            // Only the person who owns the leave can delete it; leave is not shared data, so no partner approval.
+            if (onDelete != null) {
+                com.twofold.app.ui.components.DeleteIconButton(
+                    itemName = leaveTitle(leave.kind, leave.typeName),
+                    needsPartner = false,
+                    onConfirm = onDelete,
+                )
             }
         }
     }

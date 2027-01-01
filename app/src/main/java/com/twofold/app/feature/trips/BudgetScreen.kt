@@ -151,6 +151,7 @@ fun BudgetScreen(
                         )
                     },
                     onClick = { onOpenExpense(expense.id) },
+                    onDelete = { viewModel.deleteExpense(expense) },
                 )
             }
         }
@@ -274,7 +275,7 @@ private fun BalanceCard(balanceMinor: Long, partnerName: String, currency: Strin
 }
 
 @Composable
-private fun ExpenseRow(expense: Expense, currency: String, paidByText: String, onClick: () -> Unit) {
+private fun ExpenseRow(expense: Expense, currency: String, paidByText: String, onClick: () -> Unit, onDelete: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -324,6 +325,7 @@ private fun ExpenseRow(expense: Expense, currency: String, paidByText: String, o
                     modifier = Modifier.size(18.dp),
                 )
             }
+            com.twofold.app.ui.components.DeleteIconButton(itemName = expense.title, needsPartner = true, onConfirm = onDelete)
         }
     }
 }

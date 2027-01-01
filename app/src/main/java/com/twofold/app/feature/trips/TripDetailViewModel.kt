@@ -83,6 +83,11 @@ class TripDetailViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TripDetailUiState())
 
     /** Moves an item one place up or down among the items of its day that share its time. */
+    /** The delete icon on an itinerary item. It is shared, so the repository asks the partner first. */
+    fun deleteItem(item: ItineraryItem) {
+        viewModelScope.launch { itineraryRepository.delete(item.id) }
+    }
+
     fun move(item: ItineraryItem, up: Boolean) {
         viewModelScope.launch { itineraryRepository.move(item.id, up) }
     }

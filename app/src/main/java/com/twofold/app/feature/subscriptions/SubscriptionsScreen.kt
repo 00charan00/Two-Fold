@@ -144,6 +144,7 @@ fun SubscriptionsScreen(
                     state = state,
                     onClick = { onOpen(sub.id) },
                     onMarkRenewed = { viewModel.markRenewed(sub) },
+                    onDelete = { viewModel.delete(sub) },
                 )
             }
         }
@@ -277,6 +278,7 @@ private fun SubscriptionCard(
     state: SubscriptionsUiState,
     onClick: () -> Unit,
     onMarkRenewed: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val isCurrent = sub.status.isCurrent
     Card(
@@ -353,6 +355,8 @@ private fun SubscriptionCard(
                     modifier = Modifier.size(18.dp),
                 )
             }
+            // Subscriptions are always shared, so deleting one asks the partner too.
+            com.twofold.app.ui.components.DeleteIconButton(itemName = sub.name, needsPartner = true, onConfirm = onDelete)
         }
     }
 }
