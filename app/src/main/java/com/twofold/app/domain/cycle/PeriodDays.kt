@@ -153,6 +153,17 @@ object PeriodDays {
         return DayEdit(result.sortedBy { it.start })
     }
 
+    /**
+     * The day that "Add next day" adds to a finished period: the day after its end, as long as that day has already
+     * arrived. Null for a period still in progress (its days are recorded through the flow buttons) and when the next
+     * day is still in the future.
+     */
+    fun nextDayToAdd(p: PeriodRecord, today: LocalDate): LocalDate? {
+        val end = parse(p.end) ?: return null
+        val next = end.plusDays(1)
+        return if (next.isAfter(today)) null else next
+    }
+
     /** Sets (or, with a null [flow], clears) the flow for [date]. Returns null if [date] isn't an editable day of the period. */
     fun withFlow(p: PeriodRecord, date: LocalDate, flow: DailyFlow?, today: LocalDate): PeriodRecord? {
         if (editable(p, today)?.contains(date) != true) return null

@@ -75,6 +75,7 @@ fun PeriodScreen(viewModel: PeriodViewModel = hiltViewModel()) {
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var addingNextId by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0), // the app shell already applies the system-bar insets
@@ -134,6 +135,7 @@ fun PeriodScreen(viewModel: PeriodViewModel = hiltViewModel()) {
                     period, state.today, format,
                     onClick = { editingId = period.id },
                     onDelete = { deletingId = period.id },
+                    onAddNextDay = { addingNextId = period.id },
                 )
             }
             item(key = "add") {
@@ -142,6 +144,20 @@ fun PeriodScreen(viewModel: PeriodViewModel = hiltViewModel()) {
                 }
             }
         }
+    }
+
+    val addingNext = state.periods.firstOrNull { it.id == addingNextId }
+    val nextDate = addingNext?.let { PeriodDays.nextDayToAdd(it, state.today) }
+    if (addingNext != null && nextDate != null) {
+        AddNextDayDialog(
+            date = nextDate,
+            format = format,
+            onPick = { flow ->
+                viewModel.setFlow(nextDate, flow)
+                addingNextId = null
+            },
+            onDismiss = { addingNextId = null },
+        )
     }
 
     val deleting = state.periods.firstOrNull { it.id == deletingId }
@@ -234,6 +250,34 @@ private fun TodayFlowCard(selected: DailyFlow?, onPick: (DailyFlow) -> Unit) {
     }
 }
 
+/** "Add next day": the day after the period's end, and how heavy the flow was on it. "None" is not offered: it is not a period day. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AddNextDayDialog(
+    date: LocalDate,
+    format: java.time.format.DateTimeFormatter,
+    onPick: (DailyFlow) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.period_add_next_day)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(date.format(format), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.period_add_next_day_ask), style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    DailyFlow.entries.filter { it != DailyFlow.NONE }.forEach { flow ->
+                        FilterChip(selected = false, onClick = { onPick(flow) }, label = { Text(stringResource(flow.labelRes())) })
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
+}
+
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 internal fun HistoryItem(
@@ -243,6 +287,8 @@ internal fun HistoryItem(
     /** Null on the read-only view (his view of her cycle): the card is then not tappable and has no delete button. */
     onClick: (() -> Unit)?,
     onDelete: (() -> Unit)?,
+    /** Null on the read-only view. Otherwise tapping "Add next day" asks for the flow of the day after the period's end. */
+    onAddNextDay: (() -> Unit)? = null,
 ) {
     val start = LocalDate.parse(period.start)
     val end = period.end?.let { LocalDate.parse(it) }
@@ -267,9 +313,8 @@ internal fun HistoryItem(
                     }
                 }
             }
-            if (end != null) {
-                val days = (ChronoUnit.DAYS.between(start, end) + 1).toInt()
-                Text(pluralStringResource(R.plurals.period_days_count, days, days), style = MaterialTheme.typography.bodySmall)
+            if (onAddNextDay != null && PeriodDays.nextDayToAdd(period, today) != null) {
+                TextButton(onClick = onAddNextDay) { Text(stringResource(R.string.period_add_next_day)) }
             }
             // A week-style strip: one calendar cell per day with the flow as drops. It wraps after seven or so days.
             // A period still going lists the days up to today.
@@ -288,7 +333,9 @@ internal fun HistoryItem(
                 ) {
                     var day = start
                     while (!day.isAfter(last)) {
-                        DayFlowCell(day, PeriodDays.flowOn(period, day))
+                        // A day recorded as "none" is not shown (no date, no cell); days not recorded at all show a dash.
+                        val flow = PeriodDays.flowOn(period, day)
+                        if (flow != DailyFlow.NONE) DayFlowCell(day, flow)
                         day = day.plusDays(1)
                     }
                 }
